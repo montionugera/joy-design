@@ -684,6 +684,6 @@
     "id": "I-112",
     "title": "Gate 1: cross-project quality gates (fix needs a test), warn mode",
     "created_at": "2026-11-29T00:48:53.244565+00:00",
-    "promoted_to": null
+    "promoted_to": "F-101"
   }
 ]
