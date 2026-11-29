@@ -150,6 +150,7 @@ Also available:
 - `bash scripts/epic-check.sh` runs the design-system subset: colour lint, parity, design doc drift, type check, workspace tests, hub build and Playwright.
 - `bash scripts/integration.sh` runs the token build, the package tests and Gate 1, then checks that the k8s manifests exist. This is what CI runs.
 - CI (`.github/workflows/ci.yml`) runs `pnpm check`, then `scripts/integration.sh`.
+- **Quality gates (F-101):** `scripts/precheck.sh` step 0a runs two steps from `scripts/quality-gates/` (copies of the central scripts in `~/.claude/scripts/quality-gates/`; refresh them by hand with `cp`): `test-quality-gates.sh`, the gates' own self-test (blocking), and `qg-bugfix-needs-test.sh`, which flags a commit whose subject starts with `fix:`, `bugfix:` or `hotfix:` made on the feature branch since it left `release/<version>` with no new or changed test file. It runs in **warn mode** (`QG_MODE=warn`): it prints the commit and Gate 1 still passes. It is skipped, with a line saying why, when there is no release branch, no common commit, or HEAD is the release branch itself. To exempt a commit, add a body line `No-Test: <reason>` or a line `<sha> <reason>` to `scripts/quality-gates/fix-exempt.txt`. These gates run through `psrw ship` only, not in CI.
 
 ## What production-grade means here
 
