@@ -18,12 +18,12 @@ public extension JoyDesign {
         public var foreground: Color {
             switch self {
             case .gold:    return Palette.gold500
-            case .bronze:  return Palette.bronze400
+            case .bronze:  return Colors.primary
             case .success: return Palette.success
             case .danger:  return Palette.danger
             case .warn:    return Palette.warn
             case .info:    return Palette.info
-            case .neutral: return Palette.sand200
+            case .neutral: return JoyColorRamps.cream300
             }
         }
 

@@ -17,7 +17,6 @@ test('Swift token generator produces JoyTokens.g.swift and passes --check', () =
   assert.ok(content.includes('public enum JoyColorRamps'), 'must emit JoyColorRamps');
   assert.ok(content.includes('public struct JoyThemeTokens: Sendable'), 'must emit JoyThemeTokens');
   assert.ok(content.includes('public enum JoyDesign'), 'must emit JoyDesign namespace');
-  assert.ok(content.includes('public static let gold500 = Color(joyHex: 0xFFD700)'), 'must emit canonical gold500');
   assert.ok(content.includes('public static let modernLight = JoyThemeTokens('), 'must emit JoyThemeTokens.modernLight');
   assert.ok(content.includes('public static let modernDark = JoyThemeTokens('), 'must emit JoyThemeTokens.modernDark');
   assert.ok(content.includes('public static func modern(isDark: Bool = false) -> JoyThemeTokens'), 'must emit JoyThemeTokens.modern(isDark:)');
@@ -34,4 +33,51 @@ test('Swift token generator produces JoyTokens.g.swift and passes --check', () =
   ]) {
     assert.ok(content.includes(`Color(joyHex: ${hexLiteral})`), `JoyTokens.g.swift must emit ${hexLiteral}`);
   }
+});
+
+test('JoyDesign namespace is generated from tokens.json with no off-brand gold', () => {
+  const tokens = JSON.parse(fs.readFileSync(path.join(__dirname, '../src/tokens.json'), 'utf8'));
+  const content = fs.readFileSync(generatedPath, 'utf8');
+  const block = content.slice(content.indexOf('public enum JoyDesign {'), content.indexOf('public enum Space'));
+  const resolve = (v) => {
+    const m = /^\{(.+)\}$/.exec(v);
+    if (!m) return v;
+    const node = m[1].split('.').reduce((o, k) => o[k], tokens);
+    return resolve(node.value);
+  };
+  const hex = (v) => '0x' + resolve(v).slice(1).toUpperCase();
+  const dark = tokens.semantic.dark;
+  const line = (name, h) => new RegExp(`static let ${name}\\s*= Color\\(joyHex: ${h}\\)`);
+
+  for (const banned of ['0xFFD700', '0xFFE24D', '0xE6C200']) {
+    assert.ok(!content.includes(banned), `${banned} must be absent`);
+  }
+  for (const step of ['400', '500', '600']) {
+    assert.match(block, line(`gold${step}`, hex(tokens.color.gold[step].value)));
+  }
+  for (const step of ['950', '900', '800', '700', '600', '500']) {
+    assert.match(block, line(`navy${step}`, hex(tokens.color.navy[step].value)));
+  }
+  assert.match(block, line('gold500', hex('{color.gold.500}')));
+  assert.match(block, line('primary', hex(dark.accent.default.value)));
+  assert.match(block, line('focusRing', hex(dark.border.focus.value)));
+  assert.match(block, line('background', hex(dark.surface.canvas.value)));
+  assert.match(block, line('onPrimary', hex(dark.text['on-accent'].value)));
+
+  const allowed = new Set();
+  const collect = (o) => {
+    for (const v of Object.values(o)) {
+      if (v && typeof v === 'object') {
+        if (typeof v.value === 'string') {
+          try { allowed.add(hex(v.value)); } catch { /* non-color */ }
+        }
+        collect(v);
+      }
+    }
+  };
+  collect(tokens.color);
+  collect(tokens.semantic.dark);
+  const literals = block.match(/0x[0-9A-F]{6}/g) ?? [];
+  assert.ok(literals.length > 0);
+  for (const lit of literals) assert.ok(allowed.has(lit), `${lit} not derived from tokens.json`);
 });

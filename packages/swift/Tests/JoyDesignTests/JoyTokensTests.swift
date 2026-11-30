@@ -138,4 +138,11 @@ final class JoyTokensTests: XCTestCase {
         XCTAssertNotNil(primaryStyle)
         XCTAssertTrue(ghostStyle.isActive)
     }
+
+    func testJoyDesignNamespaceUsesCanonicalTokens() {
+        XCTAssertEqual(JoyDesign.Colors.primary, Color(joyHex: 0xDAB362))
+        XCTAssertEqual(JoyDesign.Colors.focusRing, Color(joyHex: 0xDAB362))
+        XCTAssertEqual(JoyDesign.Palette.gold500, JoyColorRamps.gold500)
+        XCTAssertEqual(JoyDesign.Palette.navy900, JoyColorRamps.navy900)
+    }
 }
