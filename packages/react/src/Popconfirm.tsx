@@ -54,9 +54,21 @@ export const Popconfirm = React.forwardRef<HTMLDivElement, PopconfirmProps>(
       onOpenChange?.(next);
     };
 
-    // The trigger wrapper is not focusable itself; focus goes back to the control inside it.
+    // A trigger without its own focusable control (plain text, an icon) makes the wrapper the button.
+    const [selfTrigger, setSelfTrigger] = React.useState(false);
+    React.useEffect(() => {
+      if (triggerRef.current) setSelfTrigger(!triggerRef.current.querySelector(FOCUSABLE));
+    });
+
     const focusTrigger = () => {
-      triggerRef.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+      const trigger = triggerRef.current;
+      (trigger?.querySelector<HTMLElement>(FOCUSABLE) ?? (selfTrigger ? trigger : null))?.focus();
+    };
+
+    const handleTriggerKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+      if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
+      e.preventDefault();
+      setOpen(!isOpen);
     };
 
     // useOverlay gives Escape + outside-click dismissal and fixed positioning (above the trigger's
@@ -83,7 +95,16 @@ export const Popconfirm = React.forwardRef<HTMLDivElement, PopconfirmProps>(
 
     return (
       <div {...rest} ref={ref} className={cx('joy-popconfirm', className)}>
-        <div ref={triggerRef} className="joy-popconfirm__trigger" onClick={() => setOpen(!isOpen)}>
+        <div
+          ref={triggerRef}
+          className="joy-popconfirm__trigger"
+          role={selfTrigger ? 'button' : undefined}
+          tabIndex={selfTrigger ? 0 : undefined}
+          aria-haspopup={selfTrigger ? 'dialog' : undefined}
+          aria-expanded={selfTrigger ? isOpen : undefined}
+          onClick={() => setOpen(!isOpen)}
+          onKeyDown={handleTriggerKeyDown}
+        >
           {children}
         </div>
 

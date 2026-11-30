@@ -719,7 +719,7 @@ Read from the stylesheet (`packages/tokens/dist/theme.css`): for each component,
 | AudioPlayer | `.joy-audio-player` | - | playing | hover, focus-visible, active |
 | FilterChips | `.joy-filter-chips` | - | empty | hover, focus-visible |
 | InspectorPane | `.joy-inspector-pane` | - | closed | hover, focus-visible, open |
-| CommandPalette | `.joy-command-palette` | - | - | hover, active |
+| CommandPalette | `.joy-command-palette` | - | - | hover, focus-visible, active |
 
 ## Brand
 

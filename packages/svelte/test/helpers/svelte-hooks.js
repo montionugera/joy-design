@@ -34,7 +34,10 @@ export function registerSvelteHooks() {
     load(url, context, nextLoad) {
       if (url.startsWith('file:') && url.endsWith('.svelte')) {
         const file = fileURLToPath(url);
-        const { js } = compileServer(fs.readFileSync(file, 'utf8'), file);
+        const source = fs.readFileSync(file, 'utf8');
+        const { js } = globalThis.__svelteCompile === 'client'
+          ? compile(source, { generate: 'client', filename: file, dev: false })
+          : compileServer(source, file);
         return { format: 'module', source: js.code, shortCircuit: true };
       }
       return nextLoad(url, context);

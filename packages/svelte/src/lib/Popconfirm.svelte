@@ -52,9 +52,21 @@
 
   const FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
 
-  // The trigger wrapper is not focusable itself; focus goes back to the control inside it.
+  // A trigger without its own focusable control (plain text, an icon) makes the wrapper the button.
+  let selfTrigger = $state(false);
+  $effect(() => {
+    void children;
+    if (triggerEl) selfTrigger = !triggerEl.querySelector(FOCUSABLE);
+  });
+
   function focusTrigger() {
-    triggerEl?.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+    (triggerEl?.querySelector<HTMLElement>(FOCUSABLE) ?? (selfTrigger ? triggerEl : null))?.focus();
+  }
+
+  function handleTriggerKeydown(e: KeyboardEvent) {
+    if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault();
+    setOpen(!open);
   }
 
   // openOverlay gives Escape + outside-click dismissal and fixed positioning (above the trigger's
@@ -82,8 +94,17 @@
 </script>
 
 <div bind:this={ref} class="joy-popconfirm {className}" {...rest}>
-  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-  <div bind:this={triggerEl} class="joy-popconfirm__trigger" onclick={() => setOpen(!open)}>
+  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions, a11y_no_noninteractive_tabindex -->
+  <div
+    bind:this={triggerEl}
+    class="joy-popconfirm__trigger"
+    role={selfTrigger ? 'button' : undefined}
+    tabindex={selfTrigger ? 0 : undefined}
+    aria-haspopup={selfTrigger ? 'dialog' : undefined}
+    aria-expanded={selfTrigger ? open : undefined}
+    onclick={() => setOpen(!open)}
+    onkeydown={handleTriggerKeydown}
+  >
     {#if children}
       {@render children()}
     {/if}

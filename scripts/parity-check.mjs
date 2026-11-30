@@ -239,7 +239,6 @@ export const NORMALISE = {
 // undefined-class check). Do not add a class here to silence a missing style.
 export const STRUCTURAL_CLASSES = new Set([
   'joy-dropdown-trigger',
-  'joy-popconfirm__trigger',
   'joy-markdown__pre',
   'joy-markdown__table',
   'joy-menu__item-icon',

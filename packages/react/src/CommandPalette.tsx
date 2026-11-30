@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { Search, Close } from '@montionugera/joy-icons/react';
+import { useDialog, useMergedRef } from './dialog-hooks.js';
 
 const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(' ');
 
@@ -55,13 +56,19 @@ export const CommandPalette = React.forwardRef<HTMLDivElement, CommandPalettePro
       );
     }, [items, query]);
 
-    if (!open) return null;
-
-    const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const dialogRef = React.useRef<HTMLDivElement | null>(null);
+    const setDialogRef = useMergedRef(ref, dialogRef);
+    useDialog(open, dialogRef, (e) => {
       if (e.key === 'Escape') {
         e.preventDefault();
         onClose?.();
-      } else if (e.key === 'ArrowDown') {
+      }
+    });
+
+    if (!open) return null;
+
+    const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+      if (e.key === 'ArrowDown') {
         e.preventDefault();
         if (filteredItems.length > 0) {
           setActiveIndex((prev) => (prev + 1) % filteredItems.length);
@@ -87,7 +94,7 @@ export const CommandPalette = React.forwardRef<HTMLDivElement, CommandPalettePro
         }}
       >
         <div
-          ref={ref}
+          ref={setDialogRef}
           className={cx('joy-command-palette', className)}
           role="dialog"
           aria-modal="true"
