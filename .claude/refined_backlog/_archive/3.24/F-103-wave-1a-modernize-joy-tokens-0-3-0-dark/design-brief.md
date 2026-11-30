@@ -1,0 +1,10 @@
+# Design Brief: F-103 Wave 1A modernize — joy-tokens 0.3.0 + joy-svelte/joy-react 0.3.0 (`I-114`)
+
+- **Source:** design locked by Umi (UX/UI), `OpenBot/Shared/platform/joy-design-modernize-wave1-spec.md` §2 Part A; restated in `spec.md`. Design change 2026-11-30 (Umi): dark `surface.overlay` = `{color.navy.500}` (#14253e), not navy.700.
+- **Optical depth:** dark overlays (Modal, Drawer, Popconfirm, CommandPalette) move from the card surface to `--joy-surface-overlay` (navy.500, 1.12:1 against the navy.800 card) with a 1px `--joy-border-bevel` top edge (dark `rgba(255,255,255,.14)`, light `rgba(255,255,255,.7)`) instead of a heavier blur. Light overlays stay white.
+- **Concentric radii and tracking:** `--joy-radius-control-sm` 6px (dense), `--joy-radius-control` 8px (was 6px), `--joy-radius-control-tactile` 12px; `--joy-tracking-display` -0.028em, `--joy-tracking-tight` -0.018em.
+- **Motion:** overlays enter and exit over `--joy-duration-overlay` 140ms with `--joy-ease-overlay` cubic-bezier(0.22,1,0.36,1): fade + scale(0.97→1), Drawer slides. Standard buttons and filter chips press to scale(0.98); `.joy-card--interactive` shifts to `--joy-border-strong` + elevation-2 on hover/focus-within. Every transform has a `prefers-reduced-motion` branch; under reduced motion, closing overlays unmount at once.
+- **Honey tactile lip:** solid + outline buttons get a 2px `--joy-button-lip` rim and a `0 4px 0` ledge; hover lifts 1px (`0 5px 0`), press sinks 3px (`0 1px 0`, 80ms), release springs back (220ms). Disabled stays flat. Honey buttons wrap instead of the genre-wide `nowrap`. Lip: light #a87406 (3.77:1 on canvas), dark #c98f0f (6.11:1).
+- **New primitive:** `<ThinkingDots size="sm|md" label="Thinking..." />`: 3 dots, 0/140/280ms stagger, -3px lift, `role="status"` + `aria-live="polite"`, opacity-only under reduced motion.
+- **Numbers:** `.joy-tabular-nums` on Table, MetricTile and Statistic by default.
+- **Delivery:** `dist/tokens.css` (variables + light/dark, 18,740 bytes) + `dist/presets.css` + `dist/components/*.css`; `dist/theme.css` stays the full backward-compatible bundle.
