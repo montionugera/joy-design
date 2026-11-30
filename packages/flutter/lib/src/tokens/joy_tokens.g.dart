@@ -335,6 +335,7 @@ class JoyBorderTokens {
   final Color strong;
   final Color focus;
   final Color disabled;
+  final Color bevel;
 
   const JoyBorderTokens({
     required this.subtle,
@@ -342,6 +343,7 @@ class JoyBorderTokens {
     required this.strong,
     required this.focus,
     required this.disabled,
+    required this.bevel,
   });
 
   JoyBorderTokens copyWith({
@@ -350,6 +352,7 @@ class JoyBorderTokens {
     Color? strong,
     Color? focus,
     Color? disabled,
+    Color? bevel,
   }) {
     return JoyBorderTokens(
       subtle: subtle ?? this.subtle,
@@ -357,6 +360,7 @@ class JoyBorderTokens {
       strong: strong ?? this.strong,
       focus: focus ?? this.focus,
       disabled: disabled ?? this.disabled,
+      bevel: bevel ?? this.bevel,
     );
   }
 
@@ -368,6 +372,7 @@ class JoyBorderTokens {
       strong: Color.lerp(strong, other.strong, t) ?? strong,
       focus: Color.lerp(focus, other.focus, t) ?? focus,
       disabled: Color.lerp(disabled, other.disabled, t) ?? disabled,
+      bevel: Color.lerp(bevel, other.bevel, t) ?? bevel,
     );
   }
 }
