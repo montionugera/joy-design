@@ -51,6 +51,9 @@ const press = async (el, key, init = {}) => {
   await settle();
 };
 
+// Reduced motion: no 140ms exit (overlay-motion.ts), so a closed overlay leaves the DOM at once.
+window.matchMedia = (query) => ({ matches: query.includes("prefers-reduced-motion") });
+
 const snippet = (html) => createRawSnippet(() => ({ render: () => html }));
 
 const items = [

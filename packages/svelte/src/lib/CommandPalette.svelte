@@ -3,6 +3,7 @@
 	import { Search, Close } from '@montionugera/joy-icons';
 	import { lockBodyScroll, registerDialog, trapFocus, type DialogHandle } from './overlay-utils.js';
 	import { createOpenerTracker } from './dialog-opener.js';
+	import { overlayExitMs } from './overlay-motion.js';
 
 	export interface CommandPaletteItem {
 		id: string;
@@ -72,6 +73,21 @@
 	const opener = createOpenerTracker();
 	$effect.pre(() => opener.sync(open));
 
+	let present = $state(false);
+	$effect(() => {
+		if (open) {
+			present = true;
+			return;
+		}
+		const ms = overlayExitMs();
+		if (ms === 0) {
+			present = false;
+			return;
+		}
+		const timer = setTimeout(() => (present = false), ms);
+		return () => clearTimeout(timer);
+	});
+
 	$effect(() => {
 		if (!open || !ref) return;
 		const previouslyFocused = opener.current;
@@ -110,16 +126,19 @@
 
 <svelte:window onkeydown={handleWindowKeydown} />
 
-{#if open}
+{#if open || present}
 	<div
 		class="joy-command-palette-backdrop"
 		role="presentation"
+		data-state={open ? 'open' : 'closed'}
+		inert={!open}
 		onclick={(e) => {
-			if (e.target === e.currentTarget) onclose?.();
+			if (open && e.target === e.currentTarget) onclose?.();
 		}}
 	>
 		<div
 			bind:this={ref}
+			data-state={open ? 'open' : 'closed'}
 			class="joy-command-palette {className}"
 			role="dialog"
 			aria-modal="true"

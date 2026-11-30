@@ -2,6 +2,7 @@
   import type { Snippet } from 'svelte';
   import { AlertCircle } from '@montionugera/joy-icons';
   import { openOverlay } from './overlay-utils.js';
+  import { overlayExitMs } from './overlay-motion.js';
 
   interface Props {
     title?: string;
@@ -80,10 +81,28 @@
       onClose: () => {
         setOpen(false);
         focusTrigger();
-      }
+      },
+      // The panel lingers 140ms with data-state="closed" and must not jump while it fades.
+      keepPlacement: true
     });
     panelEl.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
     return () => handle.dispose();
+  });
+
+  // Keeps the panel mounted with data-state="closed" for the 140ms exit animation (0 under reduced motion).
+  let present = $state(false);
+  $effect(() => {
+    if (open) {
+      present = true;
+      return;
+    }
+    const ms = overlayExitMs();
+    if (ms === 0) {
+      present = false;
+      return;
+    }
+    const timer = setTimeout(() => (present = false), ms);
+    return () => clearTimeout(timer);
   });
 
   function settle(callback?: () => void) {
@@ -110,8 +129,8 @@
     {/if}
   </div>
 
-  {#if open}
-    <div bind:this={panelEl} class="joy-popconfirm__panel" role="alertdialog" aria-labelledby={titleId}>
+  {#if open || present}
+    <div bind:this={panelEl} class="joy-popconfirm__panel" data-state={open ? 'open' : 'closed'} inert={!open} role="alertdialog" aria-labelledby={titleId}>
       <div class="joy-popconfirm__title">
         <span class="joy-popconfirm__icon"><AlertCircle size="1rem" /></span>
         <span id={titleId}>{title}</span>

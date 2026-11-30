@@ -67,7 +67,7 @@
   class="joy-table-container {isStack ? 'joy-table-container--responsive-stack' : ''} {isScroll ? 'joy-table-container--scroll' : ''} {className}"
   {...rest}
 >
-  <table class="joy-table joy-table--{density} {isStack ? 'joy-table--responsive-stack' : ''} {isScroll ? 'joy-table--scroll' : ''}">
+  <table class="joy-table joy-tabular-nums joy-table--{density} {isStack ? 'joy-table--responsive-stack' : ''} {isScroll ? 'joy-table--scroll' : ''}">
     <thead>
       <tr>
         {#each columns as col}

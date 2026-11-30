@@ -76,7 +76,7 @@ colors:
   surface-raised-dark: "#14253e"
   surface-sunken-dark: "#0a121f"
   surface-disabled-dark: "#111b2b"
-  surface-overlay-dark: "#111b2b"
+  surface-overlay-dark: "#14253e"
   surface-inverse-dark: "#f8f3e8"
   surface-thumb-dark: "#f8f3e8"
   surface-clay-bg-dark: "#63311B"
@@ -174,7 +174,9 @@ typography:
     lineHeight: 1.5
     letterSpacing: "0em"
 rounded:
-  control: "6px"
+  control-sm: "6px"
+  control: "8px"
+  control-tactile: "12px"
   card: "12px"
   overlay: "16px"
   pill: "9999px"
@@ -269,10 +271,12 @@ One ordered scale; never a raw `999`.
 | `--joy-duration-fast` | 150ms |
 | `--joy-duration-normal` | 250ms |
 | `--joy-duration-slow` | 400ms |
+| `--joy-duration-overlay` | 140ms |
 | `--joy-ease-out` | `cubic-bezier(0.0, 0.0, 0.2, 1)` |
 | `--joy-ease-in-out` | `cubic-bezier(0.4, 0.0, 0.2, 1)` |
 | `--joy-ease-emphasized` | `cubic-bezier(0.2, 0.0, 0, 1)` |
 | `--joy-ease-out-quint` | `cubic-bezier(0.23, 1, 0.32, 1)` |
+| `--joy-ease-overlay` | `cubic-bezier(0.22, 1, 0.36, 1)` |
 | `--joy-ease-in-out-quint` | `cubic-bezier(0.86, 0, 0.07, 1)` |
 
 Transitions use these durations with `--joy-ease-out`. Animate `transform`, `opacity` and colour, never layout. Every animation has a `prefers-reduced-motion: reduce` branch.
@@ -301,7 +305,7 @@ The contract. Light and dark values for every role.
 | `--joy-surface-raised` | `#ffffff` | `#14253e` |
 | `--joy-surface-sunken` | `#efe9dc` | `#0a121f` |
 | `--joy-surface-disabled` | `#efe9dc` | `#111b2b` |
-| `--joy-surface-overlay` | `#ffffff` | `#111b2b` |
+| `--joy-surface-overlay` | `#ffffff` | `#14253e` |
 | `--joy-surface-inverse` | `#14253e` | `#f8f3e8` |
 | `--joy-surface-thumb` | `#ffffff` | `#f8f3e8` |
 | `--joy-surface-clay-bg` | `#F0D8C9` | `#63311B` |
@@ -324,6 +328,7 @@ The contract. Light and dark values for every role.
 | `--joy-border-strong` | `#52504a` | `#7487a5` |
 | `--joy-border-focus` | `#856515` | `#dab362` |
 | `--joy-border-disabled` | `#e3dccc` | `#132033` |
+| `--joy-border-bevel` | `rgba(255, 255, 255, 0.7)` | `rgba(255, 255, 255, 0.14)` |
 | `--joy-accent-default` | `#c49a3a` | `#dab362` |
 | `--joy-accent-hover` | `#a5802b` | `#e9cd94` |
 | `--joy-accent-active` | `#856515` | `#c49a3a` |
@@ -603,7 +608,9 @@ One radius per role.
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `--joy-radius-control` | 6px | buttons, inputs, selects |
+| `--joy-radius-control-sm` | 6px | dense tables, compact controls |
+| `--joy-radius-control` | 8px | buttons, inputs, selects |
+| `--joy-radius-control-tactile` | 12px | Honey tactile buttons |
 | `--joy-radius-card` | 12px | cards, panels |
 | `--joy-radius-overlay` | 16px | modals, drawers, popovers |
 | `--joy-radius-pill` | 9999px | tags, badges, switches |
@@ -674,6 +681,7 @@ Read from the stylesheet (`packages/tokens/dist/theme.css`): for each component,
 | Table | `.joy-table` | - | compact, responsive-stack, scroll | hover, focus-visible |
 | Tabs | `.joy-tabs` | - | - | hover, focus-visible, active |
 | Tag | `.joy-tag` | - | checkable, danger, primary, success, warning | hover, focus-visible, selected |
+| ThinkingDots | `.joy-thinking-dots` | md | - | - |
 | Timeline | `.joy-timeline` | - | - | - |
 | Toast | `.joy-toast` | - | danger, info, success, warning | hover, focus-visible |
 | Tooltip | `.joy-tooltip` | - | - | - |

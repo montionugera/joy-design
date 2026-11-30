@@ -576,7 +576,7 @@ test('F-038 C-L2: metric twins render SVG trend icons + sr text, forward refs, a
   }
 
   // rest props + className land on the root
-  assert.match(html(React.createElement(MetricTile, { title: 'T', value: 1, 'data-x': '1', className: 'z' })), /^<div class="joy-metric-tile joy-metric-tile--neutral z"[^>]*data-x="1"/);
+  assert.match(html(React.createElement(MetricTile, { title: 'T', value: 1, 'data-x': '1', className: 'z' })), /^<div class="joy-metric-tile joy-tabular-nums joy-metric-tile--neutral z"[^>]*data-x="1"/);
   assert.match(html(React.createElement(StatCard, { label: 'L', value: '1', 'data-x': '1' })), /^<div class="joy-stat-card"[^>]*data-x="1"/);
 
   // MetricTile: SVG icon + sr text, no unicode triangles, change wrapped in a span
@@ -1264,7 +1264,7 @@ test('F-038 C-L6: Drawer renders the Svelte contract (placement is a backdrop cl
 
   const right = html({ open: true, title: 'Filters', 'data-x': '1' });
   const rightNoSvg = noSvg(right);
-  assert.match(right, /^<div class="joy-drawer-backdrop" role="presentation"><div [^>]*class="joy-drawer"/);
+  assert.match(right, /^<div class="joy-drawer-backdrop" role="presentation" data-state="open"><div [^>]*data-state="open" class="joy-drawer"/);
   assert.ok(!rightNoSvg.includes('style=') && !right.includes('joy-drawer--left') && !right.includes('joy-drawer-backdrop--left'));
   const id = idOf(right, /aria-labelledby="([^"]+)"/);
   assert.ok(id && right.includes(`id="${id}" class="joy-drawer__title"`) && id !== 'drawer-title');
@@ -1290,7 +1290,7 @@ test('F-038 C-L6: Popconfirm renders role=alertdialog with a labelled title, Ale
   assert.ok(!closed.includes('joy-popconfirm__panel'));
 
   const open = html({ open: true, title: 'Sure?', okText: 'Yes', cancelText: 'No' });
-  assert.match(open, /<div class="joy-popconfirm__panel" role="alertdialog" aria-labelledby="([^"]+)">/);
+  assert.match(open, /<div class="joy-popconfirm__panel" data-state="open" role="alertdialog" aria-labelledby="([^"]+)">/);
   const id = idOf(open, /aria-labelledby="([^"]+)"/);
   assert.ok(open.includes(`<span id="${id}">Sure?</span>`) && !open.includes('aria-modal'));
   assert.match(open, /<span class="joy-popconfirm__icon"><svg [^>]*width="1rem"/);
@@ -1459,6 +1459,8 @@ test('F-038 C-L6: Modal/Drawer/ImagePreview run the shared useDialog lifecycle, 
 
 test('F-038 C-L6: Popconfirm opens/closes through useOverlay, focuses the first button, returns focus, and reports every change via onOpenChange', () => {
   withDom(({ doc, win, mk }) => {
+    // Reduced motion: no 140ms exit (overlay-motion.ts), so a closed panel unmounts in the same render.
+    win.matchMedia = (q) => ({ matches: q.includes('prefers-reduced-motion') });
     const triggerBtn = mk(); const cancelBtn = mk(); const panelNode = mk({ querySelector: () => cancelBtn });
     const triggerNode = mk({ querySelector: () => triggerBtn });
     const refNode = (el) => (el.props.className === 'joy-popconfirm__trigger' ? triggerNode : el.props.className === 'joy-popconfirm__panel' ? panelNode : mk());
@@ -1922,7 +1924,7 @@ test('F-038 C-L7: Table renders the Svelte class/aria contract (variants, aria-s
 
   const stack = html({});
   assert.ok(stack.startsWith('<div class="joy-table-container joy-table-container--responsive-stack"'), stack);
-  assert.ok(stack.includes('<table class="joy-table joy-table--compact joy-table--responsive-stack">'), stack);
+  assert.ok(stack.includes('<table class="joy-table joy-tabular-nums joy-table--compact joy-table--responsive-stack">'), stack);
   assert.ok(!/tabindex="0"[^>]*class="joy-table-container|role="region"|joy-table--scroll/.test(stack), 'stack: no scroll region attributes');
   // sortable th: tabindex + aria-sort=none; non-sortable th: neither, and no role attribute anywhere on th
   assert.match(stack, /<th class="joy-table-th--sortable" style="text-align:left" tabindex="0" aria-sort="none">/);
@@ -1933,7 +1935,7 @@ test('F-038 C-L7: Table renders the Svelte class/aria contract (variants, aria-s
 
   const scroll = html({ variant: 'scroll' });
   assert.match(scroll, /^<div tabindex="0" role="region" aria-label="Scrollable table" class="joy-table-container joy-table-container--scroll">/);
-  assert.ok(scroll.includes('<table class="joy-table joy-table--compact joy-table--scroll">'), scroll);
+  assert.ok(scroll.includes('<table class="joy-table joy-tabular-nums joy-table--compact joy-table--scroll">'), scroll);
   assert.ok(!scroll.includes('responsive-stack'), 'variant=scroll forces off stack');
 
   assert.ok(html({ variant: 'stack', responsive: false }).includes('joy-table-container--responsive-stack'), 'variant=stack forces stack');

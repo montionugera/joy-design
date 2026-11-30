@@ -73,6 +73,7 @@ export { Message, type MessageProps } from './Message.js';
 export { Notification, type NotificationProps } from './Notification.js';
 export { Popconfirm, type PopconfirmProps } from './Popconfirm.js';
 export { Spin, type SpinProps } from './Spin.js';
+export { ThinkingDots, type ThinkingDotsProps } from './ThinkingDots.js';
 // Wave 10: Rich Media, Hierarchical Select & Accessible Overlay Suite
 export { Image, type ImageProps } from './Image.js';
 export { ImagePreview, type ImagePreviewProps, type ImageItem } from './ImagePreview.js';

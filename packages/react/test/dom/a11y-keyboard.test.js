@@ -44,6 +44,9 @@ const press = (el, key, init = {}) =>
     ),
   );
 
+// Reduced motion: no 140ms exit (overlay-motion.ts), so a closed overlay leaves the DOM at once.
+window.matchMedia = (query) => ({ matches: query.includes("prefers-reduced-motion") });
+
 const items = [
   { id: "a", label: "Alpha" },
   { id: "b", label: "Beta" },

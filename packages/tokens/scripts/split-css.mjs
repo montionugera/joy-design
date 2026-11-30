@@ -48,8 +48,8 @@ function topLevelItems(css) {
 
 const UTILITIES = new Set(["tabular-nums", "bevel"]);
 const FAMILIES = [
-  [/^syntax-/, "syntax"],
-  [/^prop-/, "props-table"],
+  { prefix: "syntax-", name: "syntax" },
+  { prefix: "prop-", name: "props-table" },
 ];
 
 /** Block names a selector list touches: the first .joy- class of each comma-separated selector. */
@@ -61,7 +61,7 @@ function blocksOf(selectorList) {
     names.add(
       UTILITIES.has(name)
         ? "base"
-        : (FAMILIES.find(([re]) => re.test(name))?.[1] ?? name),
+        : (FAMILIES.find((f) => name.startsWith(f.prefix))?.name ?? name),
     );
   }
   return [...names];

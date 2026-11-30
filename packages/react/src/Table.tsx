@@ -75,7 +75,7 @@ function TableInner<T extends Record<string, any>>(
       className={cx('joy-table-container', isStack && 'joy-table-container--responsive-stack', isScroll && 'joy-table-container--scroll', className)}
       {...rest}
     >
-      <table className={cx('joy-table', `joy-table--${density}`, isStack && 'joy-table--responsive-stack', isScroll && 'joy-table--scroll')}>
+      <table className={cx('joy-table', 'joy-tabular-nums', `joy-table--${density}`, isStack && 'joy-table--responsive-stack', isScroll && 'joy-table--scroll')}>
         <thead>
           <tr>
             {columns.map((col, idx) => {
