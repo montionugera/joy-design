@@ -43,12 +43,12 @@ Components (`packages/svelte`, `packages/react`, parity):
 
 ## Acceptance criteria
 
-- [ ] Dark `--joy-surface-overlay` resolves to navy.500 and `contrast.test.js` passes (text primary/secondary/muted on overlay >= 4.5:1).
-- [ ] `--joy-border-bevel`, `--joy-radius-control-sm|control|control-tactile` (6/8/12px), `--joy-tracking-display|tight` exist in light and dark output, covered by tests.
-- [ ] `.joy-tabular-nums` exported; Table, MetricTile, Statistic render with `tabular-nums` by default in svelte and react.
-- [ ] Honey solid + outline buttons have lip rest/hover/active states; no forced `white-space: nowrap`; reduced-motion disables transforms.
-- [ ] `dist/tokens.css` exists (< 20 KB) and `dist/components/*.css` exist; `dist/theme.css` still contains every selector it had before (backward-compat test).
-- [ ] Modal/Drawer/Popconfirm/CommandPalette animate in and out over 140ms out-quint in svelte and react; no motion under `prefers-reduced-motion: reduce`.
-- [ ] Standard buttons scale to 0.98 on `:active`; interactive Card shifts border on hover.
-- [ ] `<ThinkingDots />` exists in svelte and react with a story, `role="status"`, and unit tests.
-- [ ] `pnpm build`, `pnpm test`, and `apps/storybook-hub` `a11y.spec.ts` pass.
+- [x] Dark `--joy-surface-overlay` resolves to navy.500 and `contrast.test.js` passes (text primary/secondary/muted on overlay >= 4.5:1).
+- [x] `--joy-border-bevel`, `--joy-radius-control-sm|control|control-tactile` (6/8/12px), `--joy-tracking-display|tight` exist in light and dark output, covered by tests.
+- [x] `.joy-tabular-nums` exported; Table, MetricTile, Statistic render with `tabular-nums` by default in svelte and react.
+- [x] Honey solid + outline buttons have lip rest/hover/active states; no forced `white-space: nowrap`; reduced-motion disables transforms.
+- [x] `dist/tokens.css` exists (< 20 KB) and `dist/components/*.css` exist; `dist/theme.css` still contains every selector it had before (backward-compat test).
+- [x] Modal/Drawer/Popconfirm/CommandPalette animate in and out over 140ms out-quint in svelte and react; no motion under `prefers-reduced-motion: reduce`.
+- [x] Standard buttons scale to 0.98 on `:active`; interactive Card shifts border on hover.
+- [x] `<ThinkingDots />` exists in svelte and react with a story, `role="status"`, and unit tests.
+- [x] `pnpm build`, `pnpm test`, and `apps/storybook-hub` `a11y.spec.ts` pass.
