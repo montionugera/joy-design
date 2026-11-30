@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { AlertCircle } from '@montionugera/joy-icons';
-  import { openOverlay } from './overlay-utils.js';
+  import { openOverlay, trapFocus } from './overlay-utils.js';
   import { overlayExitMs } from './overlay-motion.js';
 
   interface Props {
@@ -85,8 +85,12 @@
       // The panel lingers 140ms with data-state="closed" and must not jump while it fades.
       keepPlacement: true
     });
+    const release = trapFocus(panelEl);
     panelEl.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
-    return () => handle.dispose();
+    return () => {
+      release();
+      handle.dispose();
+    };
   });
 
   // Keeps the panel mounted with data-state="closed" for the 140ms exit animation (0 under reduced motion).

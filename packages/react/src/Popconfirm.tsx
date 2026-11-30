@@ -2,6 +2,7 @@ import * as React from 'react';
 import { AlertCircle } from '@montionugera/joy-icons/react';
 import { useOverlay } from './useOverlay.js';
 import { usePresence } from './dialog-hooks.js';
+import { trapFocus } from './overlay-utils.js';
 
 const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(' ');
 
@@ -88,8 +89,8 @@ export const Popconfirm = React.forwardRef<HTMLDivElement, PopconfirmProps>(
     );
 
     React.useEffect(() => {
-      if (!isOpen) return;
-      panelRef.current?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
+      if (!isOpen || !panelRef.current) return;
+      return trapFocus(panelRef.current);
     }, [isOpen]);
 
     const present = usePresence(isOpen);
