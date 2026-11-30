@@ -1232,7 +1232,7 @@ test('F-038 C-L6: Modal renders the Svelte contract (unique label id, aria-label
   assert.strictEqual(html({ open: false, title: 'x' }), '', 'renders nothing when closed');
 
   const titled = html({ open: true, title: 'Delete?', footer: React.createElement('button', null, 'ok'), className: 'mine', 'data-x': '1' }, 'body');
-  assert.match(titled, /^<div class="joy-modal-backdrop" role="presentation"><div [^>]*class="joy-modal mine"/);
+  assert.match(titled, /^<div class="joy-modal-backdrop" role="presentation" data-state="open"><div [^>]*data-state="open" class="joy-modal mine"/);
   assert.ok(titled.includes('role="dialog"') && titled.includes('aria-modal="true"'));
   const labelledby = idOf(titled, /aria-labelledby="([^"]+)"/);
   assert.ok(labelledby && titled.includes(`<h3 id="${labelledby}" class="joy-modal__title">Delete?</h3>`), 'aria-labelledby resolves to the title');
@@ -1374,6 +1374,8 @@ test('F-038 C-L6: Modal and Drawer effects lock scroll, trap focus, register in 
   const overlay = loadFile(fileURLToPath(new URL('../src/overlay-utils.ts', import.meta.url)));
   for (const name of ['Modal', 'Drawer']) {
     withDom(({ doc, win, mk }) => {
+      // Reduced motion: no 140ms exit (overlay-motion.ts), so a closed dialog unmounts in the same render.
+      win.matchMedia = (q) => ({ matches: q.includes('prefers-reduced-motion') });
       const opener = mk(); doc.activeElement = opener;
       const firstFocusable = mk();
       const dialogNode = mk({ querySelector: () => firstFocusable });
@@ -1830,7 +1832,9 @@ test('F-038 C-L6 fix: focus returns to the opener even when the dialog content a
 
 test('F-038 C-L6 fix: forwarded refs attach once per mount and are null while closed (no per-render churn, no cast)', () => {
   for (const name of ['Modal', 'Drawer', 'ImagePreview']) {
-    withDom(({ mk }) => {
+    withDom(({ win, mk }) => {
+      // Reduced motion: no 140ms exit (overlay-motion.ts), so the ref clears in the render that closes.
+      win.matchMedia = (q) => ({ matches: q.includes('prefers-reduced-motion') });
       const calls = [];
       const spy = (n) => calls.push(n === null ? null : 'node');
       const node = mk({ querySelector: () => mk() });
