@@ -1,0 +1,33 @@
+{
+  "$schema": "./contract-schema-v2.json",
+  "component": "JoyBentoCard",
+  "version": "2.0.0",
+  "a11y": {
+    "role": null,
+    "keyboard": [],
+    "aria": []
+  },
+  "tokens": [
+    "--joy-duration-normal",
+    "--joy-ease-out",
+    "--joy-radius-card",
+    "--joy-surface-raised",
+    "--joy-border-default",
+    "--joy-elevation-3",
+    "--joy-accent-subtle",
+    "--joy-text-primary"
+  ],
+  "scenarios": [
+    {
+      "id": "render_default",
+      "description": "BentoCard renders title and description",
+      "props": {
+        "title": "Card",
+        "description": "Body",
+        "colSpan": 4
+      },
+      "actions": [],
+      "expect": {}
+    }
+  ]
+}

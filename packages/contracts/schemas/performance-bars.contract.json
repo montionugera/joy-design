@@ -1,0 +1,33 @@
+{
+  "$schema": "./contract-schema-v2.json",
+  "component": "JoyPerformanceBars",
+  "version": "2.0.0",
+  "a11y": {
+    "role": null,
+    "keyboard": [],
+    "aria": ["each bar carries aria-label win, loss or neutral"]
+  },
+  "tokens": [
+    "--joy-space-2",
+    "--joy-font-family-sans",
+    "--joy-font-size-xs",
+    "--joy-text-muted",
+    "--joy-space-1",
+    "--joy-result-won",
+    "--joy-result-lost",
+    "--joy-surface-sunken",
+    "--joy-border-subtle"
+  ],
+  "scenarios": [
+    {
+      "id": "render_default",
+      "description": "Renders win and loss bars",
+      "props": {
+        "outcomes": ["win", "loss", true, false],
+        "label": "Form"
+      },
+      "actions": [],
+      "expect": {}
+    }
+  ]
+}

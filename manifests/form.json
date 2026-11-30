@@ -1,0 +1,42 @@
+{
+  "component": "Form",
+  "targets": {
+    "react": "JoyForm",
+    "svelte": "Form",
+    "flutter": false
+  },
+  "props": {
+    "layout": {
+      "type": "enum",
+      "values": [
+        "vertical",
+        "horizontal",
+        "inline"
+      ]
+    },
+    "colon": {
+      "type": "boolean",
+      "default": true
+    },
+    "labelAlign": {
+      "type": "enum",
+      "values": [
+        "left",
+        "right"
+      ]
+    },
+    "labelWidth": {
+      "type": "string"
+    },
+    "disabled": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "events": {
+    "submit": {
+      "react": "onSubmit",
+      "svelte": "onsubmit"
+    }
+  }
+}

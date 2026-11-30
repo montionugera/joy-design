@@ -2,6 +2,24 @@
   "$schema": "./contract-schema-v2.json",
   "component": "JoyBadge",
   "version": "2.0.0",
+  "a11y": {
+    "role": null,
+    "keyboard": [],
+    "aria": [
+      "icon wrapper and dot are aria-hidden"
+    ]
+  },
+  "tokens": [
+    "--joy-font-family-sans",
+    "--joy-radius-pill",
+    "--joy-accent-subtle",
+    "--joy-accent-text",
+    "--joy-surface-sunken",
+    "--joy-text-primary",
+    "--joy-border-subtle",
+    "--joy-status-success-bg",
+    "--joy-status-success-fg"
+  ],
   "scenarios": [
     {
       "id": "badge_count_default",

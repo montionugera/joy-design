@@ -2,6 +2,35 @@
   "$schema": "./contract-schema-v2.json",
   "component": "JoyInput",
   "version": "2.0.0",
+  "a11y": {
+    "role": "textbox",
+    "keyboard": [
+      {
+        "key": "Tab",
+        "action": "moves focus into and out of the field"
+      },
+      {
+        "key": "Any character",
+        "action": "edits the value when not disabled or readonly"
+      }
+    ],
+    "aria": [
+      "aria-invalid is set when error is true",
+      "aria-describedby links the field to the message text when message and id are set"
+    ]
+  },
+  "tokens": [
+    "--joy-space-3",
+    "--joy-control-height-md",
+    "--joy-font-size-md",
+    "--joy-duration-fast",
+    "--joy-text-muted",
+    "--joy-border-focus",
+    "--joy-surface-sunken",
+    "--joy-text-disabled",
+    "--joy-border-subtle",
+    "--joy-status-danger-border"
+  ],
   "scenarios": [
     {
       "id": "input_default",
@@ -13,7 +42,10 @@
       "actions": [],
       "expect": {
         "events": {},
-        "minTouchTarget": { "width": 44.0, "height": 44.0 }
+        "minTouchTarget": {
+          "width": 44,
+          "height": 44
+        }
       }
     },
     {
@@ -23,9 +55,15 @@
         "placeholder": "Disabled",
         "disabled": true
       },
-      "actions": [{ "type": "tap" }],
+      "actions": [
+        {
+          "type": "tap"
+        }
+      ],
       "expect": {
-        "events": { "change": 0 }
+        "events": {
+          "change": 0
+        }
       }
     },
     {

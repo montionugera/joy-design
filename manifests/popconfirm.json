@@ -6,9 +6,22 @@
     "flutter": "JoyPopconfirm"
   },
   "props": {
-    "title": { "type": "string", "default": "Are you sure?" },
-    "okText": { "type": "string", "default": "Confirm" },
-    "cancelText": { "type": "string", "default": "Cancel" }
+    "title": {
+      "type": "string",
+      "default": "Are you sure?"
+    },
+    "okText": {
+      "type": "string",
+      "default": "Confirm"
+    },
+    "cancelText": {
+      "type": "string",
+      "default": "Cancel"
+    },
+    "open": {
+      "type": "boolean",
+      "default": false
+    }
   },
   "events": {
     "confirm": {
@@ -20,6 +33,10 @@
       "react": "onCancel",
       "svelte": "oncancel",
       "flutter": "onCancel"
+    },
+    "openchange": {
+      "react": "onOpenChange",
+      "svelte": "onopenchange"
     }
   },
   "slots": {

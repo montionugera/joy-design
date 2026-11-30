@@ -2,6 +2,34 @@
   "$schema": "./contract-schema-v2.json",
   "component": "JoyTable",
   "version": "2.0.0",
+  "a11y": {
+    "role": "table",
+    "keyboard": [
+      {
+        "key": "Enter",
+        "action": "sorts by the focused sortable column header"
+      },
+      {
+        "key": "Space",
+        "action": "sorts by the focused sortable column header"
+      }
+    ],
+    "aria": [
+      "aria-sort on sortable column headers reflects sortKey and sortDirection",
+      "aria-label on the scroll region"
+    ]
+  },
+  "tokens": [
+    "--joy-border-default",
+    "--joy-border-subtle",
+    "--joy-z-sticky",
+    "--joy-surface-raised",
+    "--joy-surface-card",
+    "--joy-text-primary",
+    "--joy-accent-subtle",
+    "--joy-font-family-sans",
+    "--joy-duration-fast"
+  ],
   "scenarios": [
     {
       "id": "table_render",
@@ -21,9 +49,15 @@
       "props": {
         "striped": false
       },
-      "actions": [{ "type": "tap_header" }],
+      "actions": [
+        {
+          "type": "tap_header"
+        }
+      ],
       "expect": {
-        "events": { "sort": 1 }
+        "events": {
+          "sort": 1
+        }
       }
     },
     {
@@ -32,9 +66,15 @@
       "props": {
         "bordered": true
       },
-      "actions": [{ "type": "tap_checkbox" }],
+      "actions": [
+        {
+          "type": "tap_checkbox"
+        }
+      ],
       "expect": {
-        "events": { "selection": 1 }
+        "events": {
+          "selection": 1
+        }
       }
     }
   ]

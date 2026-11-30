@@ -1,0 +1,30 @@
+{
+  "$schema": "./contract-schema-v2.json",
+  "component": "JoyEmptyState",
+  "version": "2.0.0",
+  "a11y": {
+    "role": null,
+    "keyboard": [],
+    "aria": []
+  },
+  "tokens": [
+    "--joy-surface-card",
+    "--joy-border-default",
+    "--joy-radius-card",
+    "--joy-text-primary",
+    "--joy-text-secondary",
+    "--joy-text-muted"
+  ],
+  "scenarios": [
+    {
+      "id": "render_default",
+      "description": "Empty state renders title and description",
+      "props": {
+        "title": "No results",
+        "description": "Try a different filter"
+      },
+      "actions": [],
+      "expect": {}
+    }
+  ]
+}

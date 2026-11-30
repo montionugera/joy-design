@@ -2,6 +2,29 @@
   "$schema": "./contract-schema-v2.json",
   "component": "JoyDrawer",
   "version": "2.0.0",
+  "a11y": {
+    "role": "dialog",
+    "keyboard": [
+      {
+        "key": "Escape",
+        "action": "closes the topmost open drawer"
+      }
+    ],
+    "aria": [
+      "aria-modal is true",
+      "aria-labelledby points at the title when title is set",
+      "aria-label defaults to \"Drawer\" when there is no title",
+      "aria-label on the close button is \"Close drawer\""
+    ]
+  },
+  "tokens": [
+    "--joy-text-primary",
+    "--joy-border-subtle",
+    "--joy-surface-sunken",
+    "--joy-radius-overlay",
+    "--joy-duration-overlay",
+    "--joy-ease-overlay"
+  ],
   "scenarios": [
     {
       "id": "drawer_right_placement",
@@ -24,10 +47,19 @@
         "placement": "left",
         "closable": true
       },
-      "actions": [{ "type": "tap" }],
+      "actions": [
+        {
+          "type": "tap"
+        }
+      ],
       "expect": {
-        "events": { "close": 1 },
-        "minTouchTarget": { "width": 44.0, "height": 44.0 }
+        "events": {
+          "close": 1
+        },
+        "minTouchTarget": {
+          "width": 44,
+          "height": 44
+        }
       }
     }
   ]

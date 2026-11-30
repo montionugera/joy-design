@@ -1,0 +1,42 @@
+{
+  "$schema": "./contract-schema-v2.json",
+  "component": "JoyDenseRow",
+  "version": "2.0.0",
+  "a11y": {
+    "role": null,
+    "keyboard": [],
+    "aria": []
+  },
+  "tokens": [
+    "--joy-text-primary",
+    "--joy-border-subtle",
+    "--joy-space-2",
+    "--joy-font-size-sm",
+    "--joy-font-family-mono",
+    "--joy-status-success-fg"
+  ],
+  "scenarios": [
+    {
+      "id": "render_default",
+      "description": "Row renders label and figure",
+      "props": {
+        "label": "Aces",
+        "figure": "12"
+      },
+      "actions": [],
+      "expect": {}
+    },
+    {
+      "id": "render_with_delta",
+      "description": "Row renders a toned delta",
+      "props": {
+        "label": "Win rate",
+        "figure": "64%",
+        "delta": "+3%",
+        "tone": "positive"
+      },
+      "actions": [],
+      "expect": {}
+    }
+  ]
+}

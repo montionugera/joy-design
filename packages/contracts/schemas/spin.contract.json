@@ -1,0 +1,41 @@
+{
+  "$schema": "./contract-schema-v2.json",
+  "component": "JoySpin",
+  "version": "2.0.0",
+  "a11y": {
+    "role": "status",
+    "keyboard": [],
+    "aria": [
+      "role status announces loading",
+      "aria-busy is true while spinning"
+    ]
+  },
+  "tokens": [
+    "--joy-space-2",
+    "--joy-accent-default",
+    "--joy-accent-text",
+    "--joy-surface-overlay"
+  ],
+  "scenarios": [
+    {
+      "id": "render_default",
+      "description": "Renders a spinner at medium size",
+      "props": {
+        "spinning": true,
+        "size": "md"
+      },
+      "actions": [],
+      "expect": {}
+    },
+    {
+      "id": "render_with_tip",
+      "description": "Renders the tip text beside the indicator",
+      "props": {
+        "spinning": true,
+        "tip": "Loading"
+      },
+      "actions": [],
+      "expect": {}
+    }
+  ]
+}

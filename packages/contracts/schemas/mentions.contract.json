@@ -1,0 +1,78 @@
+{
+  "$schema": "./contract-schema-v2.json",
+  "component": "JoyMentions",
+  "version": "2.0.0",
+  "a11y": {
+    "role": "textbox",
+    "keyboard": [
+      {
+        "key": "ArrowDown",
+        "action": "moves the active option down"
+      },
+      {
+        "key": "ArrowUp",
+        "action": "moves the active option up"
+      },
+      {
+        "key": "Enter",
+        "action": "selects the active option"
+      },
+      {
+        "key": "Tab",
+        "action": "selects the active option"
+      },
+      {
+        "key": "Escape",
+        "action": "closes the options list"
+      }
+    ],
+    "aria": [
+      "aria-autocomplete is list",
+      "aria-haspopup is listbox",
+      "aria-controls points at the listbox while it is open with matches",
+      "options use role option with aria-selected for the active one"
+    ]
+  },
+  "tokens": [
+    "--joy-radius-control",
+    "--joy-space-1",
+    "--joy-surface-card",
+    "--joy-border-default",
+    "--joy-elevation-2",
+    "--joy-control-height-sm",
+    "--joy-space-3",
+    "--joy-font-size-sm",
+    "--joy-text-primary",
+    "--joy-accent-subtle"
+  ],
+  "scenarios": [
+    {
+      "id": "render_default",
+      "description": "Renders the textarea with options",
+      "props": {
+        "placeholder": "Type @",
+        "prefix": "@",
+        "options": [
+          {
+            "value": "ann"
+          }
+        ]
+      },
+      "actions": [],
+      "expect": {}
+    },
+    {
+      "id": "disabled_render",
+      "description": "Disabled textarea renders without events",
+      "props": {
+        "disabled": true
+      },
+      "actions": [],
+      "expect": {
+        "events": {
+          "change": 0
+        }
+      }
+    }
+  ]
+}

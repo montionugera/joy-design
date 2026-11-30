@@ -1,0 +1,37 @@
+{
+  "component": "LandingPage",
+  "targets": {
+    "react": "JoyLandingPage",
+    "svelte": "LandingPage",
+    "flutter": false
+  },
+  "props": {
+    "palette": {
+      "type": "enum",
+      "values": [
+        "joymify",
+        "obsidian",
+        "quantum",
+        "cyberpunk",
+        "titanium",
+        "astral"
+      ]
+    }
+  },
+  "events": {
+    "deployClick": {
+      "react": "onDeployClick",
+      "svelte": "ondeployclick"
+    },
+    "docsClick": {
+      "react": "onDocsClick",
+      "svelte": "ondocsclick"
+    }
+  },
+  "slots": {
+    "interactive": {
+      "react": "interactiveSlot",
+      "svelte": "interactiveSlot"
+    }
+  }
+}

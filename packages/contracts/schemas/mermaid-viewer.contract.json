@@ -1,0 +1,56 @@
+{
+  "$schema": "./contract-schema-v2.json",
+  "component": "JoyMermaidViewer",
+  "version": "2.0.0",
+  "a11y": {
+    "role": "region",
+    "keyboard": [
+      {
+        "key": "Enter",
+        "action": "activates the focused toggle or copy button"
+      },
+      {
+        "key": "Space",
+        "action": "activates the focused toggle or copy button"
+      }
+    ],
+    "aria": [
+      "root has role region labelled by the title",
+      "toggle button label reflects the current view",
+      "copy button is labelled Copy mermaid definition",
+      "copy confirmation is announced through role status"
+    ]
+  },
+  "tokens": [
+    "--joy-surface-card",
+    "--joy-duration-fast",
+    "--joy-ease-out",
+    "--joy-radius-control",
+    "--joy-space-2",
+    "--joy-font-family-sans",
+    "--joy-text-primary",
+    "--joy-border-subtle"
+  ],
+  "scenarios": [
+    {
+      "id": "render_default",
+      "description": "Renders the diagram view",
+      "props": {
+        "code": "graph TD; A-->B",
+        "title": "Flow"
+      },
+      "actions": [],
+      "expect": {}
+    },
+    {
+      "id": "render_source",
+      "description": "Renders the source view",
+      "props": {
+        "code": "graph TD; A-->B",
+        "initialView": "source"
+      },
+      "actions": [],
+      "expect": {}
+    }
+  ]
+}

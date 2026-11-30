@@ -1,0 +1,37 @@
+{
+  "$schema": "./contract-schema-v2.json",
+  "component": "JoyBrandBanner",
+  "version": "2.0.0",
+  "a11y": {
+    "role": null,
+    "keyboard": [
+      {
+        "key": "Enter",
+        "action": "follows the focused call-to-action link"
+      }
+    ],
+    "aria": [
+      "lattice overlay is aria-hidden"
+    ]
+  },
+  "tokens": [
+    "--joy-brand-ink-on-tile",
+    "--joy-brand-tile",
+    "--joy-radius-overlay",
+    "--joy-font-size-xs",
+    "--joy-font-family-display",
+    "--joy-font-size-display-md"
+  ],
+  "scenarios": [
+    {
+      "id": "render_default",
+      "description": "BrandBanner renders its title",
+      "props": {
+        "title": "Hello",
+        "align": "start"
+      },
+      "actions": [],
+      "expect": {}
+    }
+  ]
+}

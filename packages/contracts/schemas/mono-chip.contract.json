@@ -1,0 +1,43 @@
+{
+  "$schema": "./contract-schema-v2.json",
+  "component": "JoyMonoChip",
+  "version": "2.0.0",
+  "a11y": {
+    "role": null,
+    "keyboard": [],
+    "aria": []
+  },
+  "tokens": [
+    "--joy-font-family-mono",
+    "--joy-font-size-xs",
+    "--joy-surface-sunken",
+    "--joy-text-secondary",
+    "--joy-border-subtle",
+    "--joy-accent-subtle",
+    "--joy-accent-text",
+    "--joy-accent-default",
+    "--joy-surface-clay-bg",
+    "--joy-status-danger-bg"
+  ],
+  "scenarios": [
+    {
+      "id": "render_default",
+      "description": "Renders a default chip",
+      "props": {
+        "label": "LIVE"
+      },
+      "actions": [],
+      "expect": {}
+    },
+    {
+      "id": "render_variant",
+      "description": "Renders the danger variant",
+      "props": {
+        "label": "OUT",
+        "variant": "danger"
+      },
+      "actions": [],
+      "expect": {}
+    }
+  ]
+}

@@ -5,16 +5,39 @@
     "svelte": "Alert",
     "flutter": "JoyAlert"
   },
-  "variants": ["info", "success", "warning", "danger"],
+  "variants": [
+    "info",
+    "success",
+    "warning",
+    "danger"
+  ],
   "props": {
     "variant": {
       "type": "enum",
-      "values": ["info", "success", "warning", "danger"],
+      "values": [
+        "info",
+        "success",
+        "warning",
+        "danger"
+      ],
       "default": "info"
     },
-    "title": { "type": "string" },
-    "description": { "type": "string" },
-    "closable": { "type": "boolean", "default": false }
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "closable": {
+      "type": "boolean",
+      "default": false
+    },
+    "dismissLabel": {
+      "type": "string"
+    },
+    "actions": {
+      "type": "snippet"
+    }
   },
   "events": {
     "close": {
@@ -28,6 +51,10 @@
       "react": "children",
       "svelte": "children",
       "flutter": "child"
+    },
+    "actions": {
+      "react": "actions",
+      "svelte": "actions"
     }
   }
 }

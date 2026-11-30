@@ -1,0 +1,51 @@
+{
+  "component": "TreeSelect",
+  "targets": {
+    "react": "JoyTreeSelect",
+    "svelte": "TreeSelect",
+    "flutter": false
+  },
+  "props": {
+    "treeData": {
+      "type": "array"
+    },
+    "value": {
+      "type": "string"
+    },
+    "defaultValue": {
+      "type": "string"
+    },
+    "multiple": {
+      "type": "boolean"
+    },
+    "placeholder": {
+      "type": "string"
+    },
+    "allowClear": {
+      "type": "boolean"
+    },
+    "disabled": {
+      "type": "boolean"
+    },
+    "treeDefaultExpandAll": {
+      "type": "boolean"
+    },
+    "searchable": {
+      "type": "enum",
+      "values": [
+        true,
+        false,
+        "auto"
+      ]
+    },
+    "searchPlaceholder": {
+      "type": "string"
+    }
+  },
+  "events": {
+    "change": {
+      "react": "onChange",
+      "svelte": "onchange"
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "$schema": "./contract-schema-v2.json",
+  "component": "JoyDivider",
+  "version": "2.0.0",
+  "a11y": {
+    "role": "separator",
+    "keyboard": [],
+    "aria": ["aria-orientation is vertical when type is vertical"]
+  },
+  "tokens": ["--joy-border-subtle", "--joy-text-muted"],
+  "scenarios": [
+    {
+      "id": "render_default",
+      "description": "Horizontal divider renders",
+      "props": {
+        "type": "horizontal"
+      },
+      "actions": [],
+      "expect": {}
+    },
+    {
+      "id": "render_vertical",
+      "description": "Vertical divider renders",
+      "props": {
+        "type": "vertical",
+        "dashed": true
+      },
+      "actions": [],
+      "expect": {}
+    }
+  ]
+}

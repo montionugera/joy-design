@@ -2,6 +2,46 @@
   "$schema": "./contract-schema-v2.json",
   "component": "JoyBarChart",
   "version": "2.0.0",
+  "a11y": {
+    "role": "region",
+    "keyboard": [
+      {
+        "key": "ArrowLeft",
+        "action": "pans the chart left"
+      },
+      {
+        "key": "ArrowRight",
+        "action": "pans the chart right"
+      },
+      {
+        "key": "+",
+        "action": "zooms in"
+      },
+      {
+        "key": "-",
+        "action": "zooms out"
+      },
+      {
+        "key": "0",
+        "action": "resets pan and zoom"
+      }
+    ],
+    "aria": [
+      "role=region with aria-label describing pan and zoom keys",
+      "chart canvas container role=img labelled by series description",
+      "HUD is aria-live=polite"
+    ]
+  },
+  "tokens": [
+    "--joy-surface-card",
+    "--joy-border-subtle",
+    "--joy-radius-control",
+    "--joy-text-primary",
+    "--joy-font-family-mono",
+    "--joy-elevation-1",
+    "--joy-text-muted",
+    "--joy-accent-text"
+  ],
   "scenarios": [
     {
       "id": "bar_chart_render",
@@ -21,9 +61,15 @@
       "props": {
         "height": 320.0
       },
-      "actions": [{ "type": "hover" }],
+      "actions": [
+        {
+          "type": "hover"
+        }
+      ],
       "expect": {
-        "events": { "hover": 1 }
+        "events": {
+          "hover": 1
+        }
       }
     }
   ]

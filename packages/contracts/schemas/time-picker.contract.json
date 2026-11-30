@@ -1,0 +1,83 @@
+{
+  "$schema": "./contract-schema-v2.json",
+  "component": "JoyTimePicker",
+  "version": "2.0.0",
+  "a11y": {
+    "role": null,
+    "keyboard": [
+      {
+        "key": "Enter",
+        "action": "opens the panel or selects the focused cell"
+      },
+      {
+        "key": "Space",
+        "action": "opens the panel or selects the focused cell"
+      },
+      {
+        "key": "ArrowDown",
+        "action": "opens the panel and moves to the next cell"
+      },
+      {
+        "key": "ArrowUp",
+        "action": "moves to the previous cell"
+      },
+      {
+        "key": "ArrowLeft",
+        "action": "moves to the previous column"
+      },
+      {
+        "key": "ArrowRight",
+        "action": "moves to the next column"
+      }
+    ],
+    "aria": [
+      "aria-expanded reflects panel open state",
+      "aria-haspopup and aria-controls link the input to the listbox panel (Svelte only)",
+      "aria-selected marks the chosen cell",
+      "trigger role diverges: Svelte role=combobox, React role=button (twin gap)"
+    ]
+  },
+  "tokens": [
+    "--joy-space-1",
+    "--joy-space-3",
+    "--joy-radius-control",
+    "--joy-control-height-sm",
+    "--joy-surface-card",
+    "--joy-border-default",
+    "--joy-border-subtle",
+    "--joy-elevation-2",
+    "--joy-text-primary"
+  ],
+  "scenarios": [
+    {
+      "id": "disabled_no_open",
+      "description": "Disabled picker does not open or change",
+      "props": {
+        "disabled": true
+      },
+      "actions": [
+        {
+          "type": "tap"
+        }
+      ],
+      "expect": {
+        "events": {
+          "change": 0
+        }
+      }
+    },
+    {
+      "id": "open_and_select",
+      "description": "Opening then choosing a cell fires change",
+      "props": {
+        "defaultValue": "09:30:00"
+      },
+      "actions": [
+        {
+          "type": "tap"
+        }
+      ],
+      "expect": {}
+    }
+  ]
+}

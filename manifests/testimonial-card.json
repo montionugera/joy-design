@@ -1,0 +1,29 @@
+{
+  "component": "TestimonialCard",
+  "targets": {
+    "react": "JoyTestimonialCard",
+    "svelte": "TestimonialCard",
+    "flutter": false
+  },
+  "props": {
+    "quote": {
+      "type": "string"
+    },
+    "authorName": {
+      "type": "string"
+    },
+    "authorRole": {
+      "type": "string"
+    },
+    "avatarSrc": {
+      "type": "string"
+    },
+    "avatarInitials": {
+      "type": "string"
+    },
+    "rating": {
+      "type": "number",
+      "default": 5
+    }
+  }
+}

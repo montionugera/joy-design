@@ -6,9 +6,31 @@
     "flutter": "JoyModal"
   },
   "props": {
-    "open": { "type": "boolean", "default": false },
-    "title": { "type": "string" },
-    "closable": { "type": "boolean", "default": true }
+    "open": {
+      "type": "boolean",
+      "default": false
+    },
+    "title": {
+      "type": "string"
+    },
+    "titleLevel": {
+      "type": "enum",
+      "values": [2, 3, 4],
+      "default": 3
+    },
+    "role": {
+      "type": "enum",
+      "values": ["dialog", "alertdialog"],
+      "default": "dialog"
+    },
+    "closeLabel": {
+      "type": "string"
+    },
+    "closable": {
+      "type": "boolean",
+      "only": "flutter",
+      "default": true
+    }
   },
   "events": {
     "close": {

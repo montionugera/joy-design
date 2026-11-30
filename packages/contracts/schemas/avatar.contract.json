@@ -2,6 +2,24 @@
   "$schema": "./contract-schema-v2.json",
   "component": "JoyAvatar",
   "version": "2.0.0",
+  "a11y": {
+    "role": "img",
+    "keyboard": [],
+    "aria": [
+      "role=img on root",
+      "aria-label from name, falling back to alt"
+    ]
+  },
+  "tokens": [
+    "--joy-text-primary",
+    "--joy-border-default",
+    "--joy-surface-sunken",
+    "--joy-accent-subtle",
+    "--joy-accent-text",
+    "--joy-surface-card",
+    "--joy-radius-control",
+    "--joy-font-family-sans"
+  ],
   "scenarios": [
     {
       "id": "avatar_initials_render",

@@ -1,0 +1,79 @@
+{
+  "$schema": "./contract-schema-v2.json",
+  "component": "JoyTreeSelect",
+  "version": "2.0.0",
+  "a11y": {
+    "role": "combobox",
+    "keyboard": [
+      {
+        "key": "Enter",
+        "action": "opens the tree or selects the focused node"
+      },
+      {
+        "key": "Space",
+        "action": "opens the tree or selects the focused node"
+      },
+      {
+        "key": "ArrowDown",
+        "action": "moves to the next node"
+      },
+      {
+        "key": "ArrowUp",
+        "action": "moves to the previous node"
+      },
+      {
+        "key": "ArrowRight",
+        "action": "expands the focused node"
+      },
+      {
+        "key": "ArrowLeft",
+        "action": "collapses the focused node"
+      }
+    ],
+    "aria": [
+      "aria-expanded reflects popup open state",
+      "aria-haspopup and aria-controls link the combobox to the tree (Svelte only)",
+      "aria-selected marks selected treeitems",
+      "aria-disabled reflects disabled (Svelte only)"
+    ]
+  },
+  "tokens": [
+    "--joy-space-2",
+    "--joy-space-3",
+    "--joy-radius-control",
+    "--joy-surface-card",
+    "--joy-border-default",
+    "--joy-text-primary",
+    "--joy-text-muted",
+    "--joy-accent-default"
+  ],
+  "scenarios": [
+    {
+      "id": "render_default",
+      "description": "Renders with default props",
+      "props": {
+        "treeData": []
+      },
+      "actions": [],
+      "expect": {}
+    },
+    {
+      "id": "disabled_no_change",
+      "description": "Disabled select suppresses change",
+      "props": {
+        "treeData": [],
+        "disabled": true
+      },
+      "actions": [
+        {
+          "type": "tap"
+        }
+      ],
+      "expect": {
+        "events": {
+          "change": 0
+        }
+      }
+    }
+  ]
+}

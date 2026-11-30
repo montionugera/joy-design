@@ -2,6 +2,32 @@
   "$schema": "./contract-schema-v2.json",
   "component": "JoySwitch",
   "version": "2.0.0",
+  "a11y": {
+    "role": "switch",
+    "keyboard": [
+      {
+        "key": "Enter",
+        "action": "toggles the switch"
+      },
+      {
+        "key": "Space",
+        "action": "toggles the switch"
+      }
+    ],
+    "aria": [
+      "aria-checked reflects checked",
+      "accessible name comes from the visible label or a consumer-supplied aria label"
+    ]
+  },
+  "tokens": [
+    "--joy-radius-pill",
+    "--joy-duration-fast",
+    "--joy-ease-out",
+    "--joy-control-height-md",
+    "--joy-space-2",
+    "--joy-text-primary",
+    "--joy-font-size-md"
+  ],
   "scenarios": [
     {
       "id": "switch_toggle",
@@ -10,10 +36,19 @@
         "value": false,
         "size": "md"
       },
-      "actions": [{ "type": "tap" }],
+      "actions": [
+        {
+          "type": "tap"
+        }
+      ],
       "expect": {
-        "events": { "change": 1 },
-        "minTouchTarget": { "width": 44.0, "height": 44.0 }
+        "events": {
+          "change": 1
+        },
+        "minTouchTarget": {
+          "width": 44,
+          "height": 44
+        }
       }
     },
     {
@@ -23,9 +58,15 @@
         "value": false,
         "disabled": true
       },
-      "actions": [{ "type": "tap" }],
+      "actions": [
+        {
+          "type": "tap"
+        }
+      ],
       "expect": {
-        "events": { "change": 0 }
+        "events": {
+          "change": 0
+        }
       }
     },
     {
@@ -35,9 +76,15 @@
         "value": true,
         "loading": true
       },
-      "actions": [{ "type": "tap" }],
+      "actions": [
+        {
+          "type": "tap"
+        }
+      ],
       "expect": {
-        "events": { "change": 0 }
+        "events": {
+          "change": 0
+        }
       }
     }
   ]

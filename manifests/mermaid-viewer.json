@@ -1,0 +1,30 @@
+{
+  "component": "MermaidViewer",
+  "targets": {
+    "react": "JoyMermaidViewer",
+    "svelte": "MermaidViewer",
+    "flutter": false
+  },
+  "props": {
+    "code": {
+      "type": "string",
+      "default": ""
+    },
+    "title": {
+      "type": "string"
+    },
+    "initialView": {
+      "type": "enum",
+      "values": ["diagram", "source"],
+      "default": "diagram"
+    },
+    "allowCopy": {
+      "type": "boolean",
+      "default": true
+    },
+    "allowToggle": {
+      "type": "boolean",
+      "default": true
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "component": "PerformanceBars",
+  "targets": {
+    "react": "JoyPerformanceBars",
+    "svelte": "PerformanceBars",
+    "flutter": false
+  },
+  "props": {
+    "outcomes": {
+      "type": "array"
+    },
+    "label": {
+      "type": "string"
+    }
+  }
+}

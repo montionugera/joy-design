@@ -8,22 +8,55 @@
   "sizes": ["sm", "md", "lg"],
   "statuses": ["defaultStatus", "error", "warning"],
   "props": {
-    "value": { "type": "number" },
-    "min": { "type": "number" },
-    "max": { "type": "number" },
-    "step": { "type": "number", "default": 1 },
-    "precision": { "type": "number" },
-    "disabled": { "type": "boolean", "default": false },
-    "readonly": { "type": "boolean", "default": false },
+    "value": {
+      "type": "number"
+    },
+    "defaultValue": {
+      "type": "number"
+    },
+    "min": {
+      "type": "number"
+    },
+    "max": {
+      "type": "number"
+    },
+    "step": {
+      "type": "number",
+      "default": 1
+    },
+    "precision": {
+      "type": "number"
+    },
+    "disabled": {
+      "type": "boolean",
+      "default": false
+    },
+    "readonly": {
+      "type": "boolean",
+      "default": false
+    },
+    "error": {
+      "type": "boolean",
+      "default": false
+    },
     "size": {
       "type": "enum",
       "values": ["sm", "md", "lg"],
       "default": "md"
     },
+    "placeholder": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
     "status": {
       "type": "enum",
-      "values": ["defaultStatus", "error", "warning"],
-      "default": "defaultStatus"
+      "only": "flutter",
+      "values": ["defaultStatus", "error", "warning"]
     }
   },
   "events": {

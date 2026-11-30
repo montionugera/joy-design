@@ -1,0 +1,13 @@
+{
+  "component": "StatsSection",
+  "targets": {
+    "react": "JoyStatsSection",
+    "svelte": "StatsSection",
+    "flutter": false
+  },
+  "props": {
+    "stats": {
+      "type": "array"
+    }
+  }
+}

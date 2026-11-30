@@ -2,6 +2,49 @@
   "$schema": "./contract-schema-v2.json",
   "component": "JoySegmented",
   "version": "2.0.0",
+  "a11y": {
+    "role": "radiogroup",
+    "keyboard": [
+      {
+        "key": "ArrowRight",
+        "action": "selects the next enabled option"
+      },
+      {
+        "key": "ArrowDown",
+        "action": "selects the next enabled option"
+      },
+      {
+        "key": "ArrowLeft",
+        "action": "selects the previous enabled option"
+      },
+      {
+        "key": "ArrowUp",
+        "action": "selects the previous enabled option"
+      },
+      {
+        "key": "Home",
+        "action": "selects the first enabled option"
+      },
+      {
+        "key": "End",
+        "action": "selects the last enabled option"
+      }
+    ],
+    "aria": [
+      "each option exposes role radio with aria-checked",
+      "disabled options and a disabled group suppress selection"
+    ]
+  },
+  "tokens": [
+    "--joy-duration-fast",
+    "--joy-ease-out",
+    "--joy-radius-control",
+    "--joy-text-primary",
+    "--joy-space-0-5",
+    "--joy-surface-sunken",
+    "--joy-border-subtle",
+    "--joy-control-height-md"
+  ],
   "scenarios": [
     {
       "id": "segmented_select",
@@ -10,10 +53,19 @@
         "value": "opt1",
         "size": "md"
       },
-      "actions": [{ "type": "tap" }],
+      "actions": [
+        {
+          "type": "tap"
+        }
+      ],
       "expect": {
-        "events": { "change": 1 },
-        "minTouchTarget": { "width": 44.0, "height": 44.0 }
+        "events": {
+          "change": 1
+        },
+        "minTouchTarget": {
+          "width": 44,
+          "height": 44
+        }
       }
     },
     {
@@ -23,9 +75,15 @@
         "value": "opt1",
         "disabled": true
       },
-      "actions": [{ "type": "tap" }],
+      "actions": [
+        {
+          "type": "tap"
+        }
+      ],
       "expect": {
-        "events": { "change": 0 }
+        "events": {
+          "change": 0
+        }
       }
     }
   ]

@@ -6,35 +6,86 @@
     "flutter": "JoyAvatar"
   },
   "variants": [
-    "defaultVariant",
+    "default",
     "neutral",
-    "accent",
+    "brand",
     "info",
     "success",
     "warning",
     "danger"
   ],
-  "sizes": ["sm", "md", "lg"],
-  "shapes": ["circle", "square"],
+  "sizes": [
+    "sm",
+    "md",
+    "lg"
+  ],
+  "shapes": [
+    "circle",
+    "square"
+  ],
   "props": {
     "variant": {
       "type": "enum",
-      "values": ["defaultVariant", "neutral", "accent", "info", "success", "warning", "danger"],
-      "default": "defaultVariant"
+      "values": [
+        "default",
+        "neutral",
+        "brand",
+        "info",
+        "success",
+        "warning",
+        "danger"
+      ],
+      "default": "default"
     },
     "size": {
       "type": "enum",
-      "values": ["sm", "md", "lg"],
+      "values": [
+        "sm",
+        "md",
+        "lg"
+      ],
       "default": "md"
     },
     "shape": {
       "type": "enum",
-      "values": ["circle", "square"],
+      "values": [
+        "circle",
+        "square"
+      ],
       "default": "circle"
     },
-    "imageUrl": { "type": "string" },
-    "name": { "type": "string" },
-    "initials": { "type": "string" },
-    "ringWidth": { "type": "number", "default": 0.0 }
+    "src": {
+      "type": "string",
+      "flutter": "imageUrl"
+    },
+    "alt": {
+      "type": "string",
+      "default": "Avatar"
+    },
+    "name": {
+      "type": "string",
+      "default": ""
+    },
+    "status": {
+      "type": "enum",
+      "values": [
+        "online",
+        "offline",
+        "none"
+      ],
+      "default": "none"
+    },
+    "color": {
+      "type": "string"
+    },
+    "initials": {
+      "type": "string",
+      "only": "flutter"
+    },
+    "ringWidth": {
+      "type": "number",
+      "default": 0.0,
+      "only": "flutter"
+    }
   }
 }

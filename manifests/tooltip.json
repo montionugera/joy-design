@@ -6,7 +6,9 @@
     "flutter": "JoyTooltip"
   },
   "props": {
-    "title": { "type": "string" }
+    "title": {
+      "type": "string"
+    }
   },
   "slots": {
     "content": {

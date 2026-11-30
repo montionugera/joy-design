@@ -5,16 +5,42 @@
     "svelte": "Tag",
     "flutter": "JoyTag"
   },
-  "variants": ["defaultStatus", "accent", "success", "warning", "danger", "info"],
+  "variants": [
+    "primary",
+    "success",
+    "warning",
+    "danger",
+    "default"
+  ],
   "props": {
-    "variant": {
+    "color": {
       "type": "enum",
-      "values": ["defaultStatus", "accent", "success", "warning", "danger", "info"],
-      "default": "defaultStatus"
+      "values": [
+        "primary",
+        "success",
+        "warning",
+        "danger",
+        "default"
+      ],
+      "default": "default",
+      "flutter": "variant"
     },
-    "closable": { "type": "boolean", "default": false },
-    "checkable": { "type": "boolean", "default": false },
-    "checked": { "type": "boolean", "default": false }
+    "closable": {
+      "type": "boolean",
+      "default": false
+    },
+    "checkable": {
+      "type": "boolean",
+      "default": false
+    },
+    "checked": {
+      "type": "boolean",
+      "default": false
+    },
+    "text": {
+      "type": "string",
+      "only": "flutter"
+    }
   },
   "events": {
     "close": {

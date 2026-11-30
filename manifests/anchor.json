@@ -1,0 +1,22 @@
+{
+  "component": "Anchor",
+  "targets": {
+    "react": "JoyAnchor",
+    "svelte": "Anchor",
+    "flutter": false
+  },
+  "props": {
+    "items": {
+      "type": "array"
+    },
+    "activeKey": {
+      "type": "string"
+    }
+  },
+  "events": {
+    "change": {
+      "react": "onChange",
+      "svelte": "onchange"
+    }
+  }
+}

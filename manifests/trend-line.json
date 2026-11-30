@@ -1,0 +1,22 @@
+{
+  "component": "TrendLine",
+  "targets": {
+    "react": "JoyTrendLine",
+    "svelte": "TrendLine",
+    "flutter": false
+  },
+  "props": {
+    "points": {
+      "type": "array"
+    },
+    "label": {
+      "type": "string"
+    },
+    "height": {
+      "type": "number"
+    },
+    "strokeWidth": {
+      "type": "number"
+    }
+  }
+}

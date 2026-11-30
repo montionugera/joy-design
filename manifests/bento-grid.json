@@ -1,0 +1,15 @@
+{
+  "component": "BentoGrid",
+  "targets": {
+    "react": "JoyBentoGrid",
+    "svelte": "BentoGrid",
+    "flutter": false
+  },
+  "props": {},
+  "slots": {
+    "content": {
+      "react": "children",
+      "svelte": "children"
+    }
+  }
+}

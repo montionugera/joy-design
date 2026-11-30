@@ -1,0 +1,36 @@
+{
+  "component": "Statistic",
+  "targets": {
+    "react": "JoyStatistic",
+    "svelte": "Statistic",
+    "flutter": false
+  },
+  "props": {
+    "title": {
+      "type": "string"
+    },
+    "value": {
+      "type": "string",
+      "description": "number or string"
+    },
+    "precision": {
+      "type": "number"
+    },
+    "prefix": {
+      "type": "snippet"
+    },
+    "suffix": {
+      "type": "snippet"
+    }
+  },
+  "slots": {
+    "prefix": {
+      "react": "prefix",
+      "svelte": "prefix"
+    },
+    "suffix": {
+      "react": "suffix",
+      "svelte": "suffix"
+    }
+  }
+}

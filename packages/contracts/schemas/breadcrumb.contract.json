@@ -2,6 +2,29 @@
   "$schema": "./contract-schema-v2.json",
   "component": "JoyBreadcrumb",
   "version": "2.0.0",
+  "a11y": {
+    "role": "navigation",
+    "keyboard": [
+      {
+        "key": "Enter",
+        "action": "follows the focused crumb link"
+      }
+    ],
+    "aria": [
+      "aria-label Breadcrumb on nav",
+      "aria-current=page on the last crumb",
+      "separators are aria-hidden"
+    ]
+  },
+  "tokens": [
+    "--joy-text-muted",
+    "--joy-duration-fast",
+    "--joy-accent-text",
+    "--joy-focus-ring",
+    "--joy-radius-control",
+    "--joy-text-primary",
+    "--joy-border-default"
+  ],
   "scenarios": [
     {
       "id": "breadcrumb_render",
@@ -20,9 +43,15 @@
       "props": {
         "separator": "/"
       },
-      "actions": [{ "type": "tap_item" }],
+      "actions": [
+        {
+          "type": "tap_item"
+        }
+      ],
       "expect": {
-        "events": { "click": 1 }
+        "events": {
+          "click": 1
+        }
       }
     },
     {
@@ -31,9 +60,15 @@
       "props": {
         "separator": "/"
       },
-      "actions": [{ "type": "tap_leaf" }],
+      "actions": [
+        {
+          "type": "tap_leaf"
+        }
+      ],
       "expect": {
-        "events": { "click": 0 }
+        "events": {
+          "click": 0
+        }
       }
     }
   ]
