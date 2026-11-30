@@ -85,8 +85,8 @@
       // The panel lingers 140ms with data-state="closed" and must not jump while it fades.
       keepPlacement: true
     });
-    const release = trapFocus(panelEl);
     panelEl.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
+    const release = trapFocus(panelEl);
     return () => {
       release();
       handle.dispose();

@@ -347,7 +347,7 @@ test("svelte DatePicker: ArrowLeft/ArrowDown/Home/PageUp/Shift+PageDown move the
 });
 
 for (const key of ["Enter", " "]) {
-  test(`svelte DatePicker: ${JSON.stringify(key)} on a focused cell picks it, closes and refocuses the input`, async () => {
+  test(`svelte DatePicker: ${JSON.stringify(key)} on a focused native day button picks it, closes and refocuses the input`, async () => {
     const picked = [];
     const { r, input } = await openDatePicker({
       value: "2026-03-18",
@@ -362,7 +362,13 @@ for (const key of ["Enter", " "]) {
       cancelable: true,
     });
     cell.dispatchEvent(down);
-    if (!down.defaultPrevented) cell.click();
+    assert.strictEqual(
+      cell.tagName,
+      "BUTTON",
+      "native button activates on Enter/Space",
+    );
+    assert.ok(!down.defaultPrevented, "grid leaves native activation alone");
+    cell.click();
     await settle();
     assert.deepStrictEqual(picked, ["2026-03-19"]);
     assert.strictEqual(r.target.querySelector(".joy-calendar-overlay"), null);
@@ -371,15 +377,17 @@ for (const key of ["Enter", " "]) {
   });
 }
 
-test("svelte DatePicker: Space on the input opens, Escape on the input closes", async () => {
+test("svelte DatePicker: Space on the input opens, Escape on the focused cell closes and restores the input", async () => {
   const r = render(DatePicker, { value: "2026-03-18" });
   const input = r.target.querySelector(".joy-date-picker__input");
   input.focus();
   await press(input, " ");
   assert.ok(r.target.querySelector(".joy-calendar-overlay"), "opened by Space");
-  input.focus();
-  await press(input, "Escape");
+  const cell = document.activeElement;
+  assert.ok(cell.dataset.date, "focus moved to a day cell");
+  await press(cell, "Escape");
   assert.strictEqual(r.target.querySelector(".joy-calendar-overlay"), null);
+  assert.strictEqual(document.activeElement, input);
   r.done();
 });
 

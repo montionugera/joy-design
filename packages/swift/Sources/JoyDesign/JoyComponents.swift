@@ -17,8 +17,8 @@ public extension JoyDesign {
 
         public var foreground: Color {
             switch self {
-            case .gold:    return Palette.gold500
-            case .bronze:  return Colors.primary
+            case .gold:    return Colors.primary
+            case .bronze:  return Palette.gold400
             case .success: return Palette.success
             case .danger:  return Palette.danger
             case .warn:    return Palette.warn
