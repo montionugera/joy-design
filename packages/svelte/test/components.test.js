@@ -772,7 +772,7 @@ test('F-038 B-L6: Modal and Drawer lock scroll, trap focus, restore focus, and l
 
 test('F-038 B-L6: Popconfirm and Dropdown go through openOverlay; Popconfirm is an alertdialog, Dropdown a menu button', () => {
   const p = readLib('Popconfirm.svelte');
-  assert.ok(p.includes("import { openOverlay } from './overlay-utils.js'") && p.includes('openOverlay({') && p.includes('handle.dispose()'));
+  assert.ok(p.includes("import { openOverlay, trapFocus } from './overlay-utils.js'") && p.includes('openOverlay({') && p.includes('handle.dispose()'));
   assert.ok(p.includes('role="alertdialog"') && p.includes('aria-labelledby={titleId}') && !p.includes('aria-modal'), 'non-modal alertdialog labelled by its title');
   assert.ok(p.includes("panelEl.querySelector<HTMLElement>('button')?.focus") && p.includes('focusTrigger()'), 'first button focused on open, focus returns to the trigger');
   assert.ok(/import\s*\{\s*AlertCircle\s*\}\s*from\s*'@montionugera\/joy-icons'/.test(p) && !p.includes('#f59e0b') && !p.includes('joy-color-status-warning'), 'warning icon is a token-coloured icon');

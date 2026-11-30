@@ -45,7 +45,9 @@ const press = (el, key, init = {}) =>
   );
 
 // Reduced motion: no 140ms exit (overlay-motion.ts), so a closed overlay leaves the DOM at once.
-window.matchMedia = (query) => ({ matches: query.includes("prefers-reduced-motion") });
+window.matchMedia = (query) => ({
+  matches: query.includes("prefers-reduced-motion"),
+});
 
 const items = [
   { id: "a", label: "Alpha" },
@@ -240,6 +242,24 @@ test("react Popconfirm: a text-only trigger becomes a keyboard button; Escape cl
     trigger,
     "focus back on the trigger",
   );
+  await r.done();
+});
+
+test("react Popconfirm: Tab and Shift+Tab wrap inside the alertdialog", async () => {
+  const r = await render(h(Popconfirm, { title: "Delete?" }, "Delete"));
+  const trigger = r.target.querySelector(".joy-popconfirm__trigger");
+  trigger.focus();
+  await press(trigger, "Enter");
+  const [cancel, confirm] = r.target.querySelectorAll(
+    ".joy-popconfirm__buttons button",
+  );
+  for (const b of [cancel, confirm])
+    Object.defineProperty(b, "offsetParent", { get: () => b.parentNode });
+  confirm.focus();
+  await press(confirm, "Tab");
+  assert.ok(document.activeElement === cancel, "Tab wraps to first");
+  await press(cancel, "Tab", { shiftKey: true });
+  assert.ok(document.activeElement === confirm, "Shift+Tab wraps to last");
   await r.done();
 });
 
