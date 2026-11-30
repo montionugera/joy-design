@@ -1293,8 +1293,10 @@
     "from_idea": "I-113",
     "created_at": "2026-11-30T09:30:19.830165+00:00",
     "claimed_by": "claude-a6c35399",
-    "status": "claimed",
-    "release_version": null,
-    "claimed_at": "2026-11-30T09:30:24.743044+00:00"
+    "status": "shipped",
+    "release_version": "3.24",
+    "claimed_at": "2026-11-30T09:30:24.743044+00:00",
+    "shipped_at": "2026-11-30T10:25:49.191537+00:00",
+    "shipped_sha": "66bb1a20ced24a52f8a72b3b91180d7ef3f29d17"
   }
 ]
