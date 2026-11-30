@@ -249,6 +249,61 @@ for (const [k, v] of Object.entries(tokens['font-size'] || {})) {
   fontSizeLines.push(`    public static let ${prop}: CGFloat = ${parsePx(v.value)}`);
 }
 
+const darkTok = (group, key) => toSwiftColor(resolveRef(tokens.semantic.dark[group][key].value, tokens));
+const ramp = (name, step) => toSwiftColor(resolveRef(tokens.color[name][step].value, tokens));
+const deprecatedAlias = (name, expr, replacement) =>
+  `        @available(*, deprecated, message: "No canonical token; use ${replacement}.")\n        public static let ${name} = ${expr}`;
+
+const joyDesignPaletteAndColors = `    public enum Palette {
+${['950', '900', '800', '700', '600', '500'].map(step => `        public static let navy${step} = ${ramp('navy', step)}`).join('\n')}
+
+${['400', '500', '600'].map(step => `        public static let gold${step} = ${ramp('gold', step)}`).join('\n')}
+
+${deprecatedAlias('bronze400', ramp('gold', '300'), 'JoyColorRamps.gold300')}
+${deprecatedAlias('bronze500', ramp('gold', '400'), 'JoyColorRamps.gold400')}
+${deprecatedAlias('bronze600', ramp('gold', '500'), 'JoyColorRamps.gold500')}
+
+${deprecatedAlias('sand50', ramp('cream', '100'), 'JoyColorRamps.cream100')}
+${deprecatedAlias('sand200', ramp('cream', '300'), 'JoyColorRamps.cream300')}
+${deprecatedAlias('sand400', darkTok('text', 'secondary'), 'Colors.textSecondary')}
+${deprecatedAlias('sand600', darkTok('text', 'muted'), 'Colors.textMuted')}
+
+        public static let success = ${darkTok('status', 'success-fg')}
+        public static let danger  = ${darkTok('status', 'danger-fg')}
+        public static let warn    = ${darkTok('status', 'warning-fg')}
+        public static let info    = ${darkTok('status', 'info-fg')}
+    }
+
+    public enum Colors {
+        public static let background     = ${darkTok('surface', 'canvas')}
+        public static let surface        = ${darkTok('surface', 'card')}
+        public static let surfaceVariant = ${darkTok('surface', 'raised')}
+        public static let well           = ${darkTok('surface', 'sunken')}
+        public static let scrim          = ${darkTok('surface', 'sunken')}.opacity(0.72)
+
+        public static let primary        = ${darkTok('accent', 'default')}
+        public static let primaryHover   = ${darkTok('accent', 'hover')}
+        public static let primaryPressed = ${darkTok('accent', 'active')}
+        public static let onPrimary      = ${darkTok('text', 'on-accent')}
+
+        public static let secondary      = ${darkTok('accent', 'active')}
+        public static let secondaryHover = ${darkTok('accent', 'hover')}
+
+        public static let textPrimary    = ${darkTok('text', 'primary')}
+        public static let textSecondary  = ${darkTok('text', 'secondary')}
+        public static let textMuted      = ${darkTok('text', 'muted')}
+        public static let textDisabled   = ${darkTok('text', 'disabled')}
+
+        public static let border         = ${darkTok('border', 'default')}
+        public static let borderStrong   = ${darkTok('border', 'strong')}
+        public static let focusRing      = ${darkTok('border', 'focus')}
+
+        public static let success        = Palette.success
+        public static let danger         = Palette.danger
+        public static let warn           = Palette.warn
+        public static let info           = Palette.info
+    }`;
+
 const code = `// GENERATED CODE - DO NOT MODIFY BY HAND
 // Source: packages/tokens/src/tokens.json
 // Generator: packages/tokens/scripts/gen-swift-tokens.mjs
@@ -388,62 +443,7 @@ ${renderModernModeInstance('dark', modernPreset.dark, true)}
 
 /// Canonical JoyDesign namespace shared across macOS & iOS SwiftUI tools.
 public enum JoyDesign {
-    public enum Palette {
-        public static let navy950 = JoyColorRamps.navy950
-        public static let navy900 = Color(joyHex: 0x0F1320)
-        public static let navy800 = Color(joyHex: 0x1A2036)
-        public static let navy700 = Color(joyHex: 0x232A45)
-        public static let navy600 = Color(joyHex: 0x2E3757)
-        public static let navy500 = Color(joyHex: 0x3A4468)
-
-        public static let gold400 = Color(joyHex: 0xFFE24D)
-        public static let gold500 = Color(joyHex: 0xFFD700)
-        public static let gold600 = Color(joyHex: 0xE6C200)
-
-        public static let bronze400 = Color(joyHex: 0xDDA05A)
-        public static let bronze500 = Color(joyHex: 0xCD7F32)
-        public static let bronze600 = Color(joyHex: 0xA9662A)
-
-        public static let sand50  = Color(joyHex: 0xF5EFE0)
-        public static let sand200 = Color(joyHex: 0xD8CFBB)
-        public static let sand400 = Color(joyHex: 0xA89F8B)
-        public static let sand600 = Color(joyHex: 0x6B6355)
-
-        public static let success = Color(joyHex: 0x4ADE80)
-        public static let danger  = Color(joyHex: 0xF87171)
-        public static let warn    = Color(joyHex: 0xFBBF24)
-        public static let info    = Color(joyHex: 0x60A5FA)
-    }
-
-    public enum Colors {
-        public static let background     = Palette.navy800
-        public static let surface        = Palette.navy700
-        public static let surfaceVariant = Palette.navy600
-        public static let well           = Palette.navy900
-        public static let scrim          = Palette.navy900.opacity(0.72)
-
-        public static let primary        = Palette.gold500
-        public static let primaryHover   = Palette.gold400
-        public static let primaryPressed = Palette.gold600
-        public static let onPrimary      = Palette.navy900
-
-        public static let secondary      = Palette.bronze500
-        public static let secondaryHover = Palette.bronze400
-
-        public static let textPrimary    = Palette.sand50
-        public static let textSecondary  = Palette.sand400
-        public static let textMuted      = Palette.sand600
-        public static let textDisabled   = Palette.sand400.opacity(0.45)
-
-        public static let border         = Palette.navy500
-        public static let borderStrong   = Palette.bronze500
-        public static let focusRing      = Palette.gold500
-
-        public static let success        = Palette.success
-        public static let danger         = Palette.danger
-        public static let warn           = Palette.warn
-        public static let info           = Palette.info
-    }
+${joyDesignPaletteAndColors}
 
     public enum Space {
         public static let s1: CGFloat = 4

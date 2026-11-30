@@ -1,6 +1,9 @@
 <script lang="ts">
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { Search, Close } from '@montionugera/joy-icons';
+	import { lockBodyScroll, registerDialog, trapFocus, type DialogHandle } from './overlay-utils.js';
+	import { createOpenerTracker } from './dialog-opener.js';
+	import { overlayExitMs } from './overlay-motion.js';
 
 	export interface CommandPaletteItem {
 		id: string;
@@ -58,12 +61,52 @@
 		onquerychange?.(query);
 	}
 
-	function handleKeyDown(e: KeyboardEvent) {
-		if (!open) return;
-		if (e.key === 'Escape') {
+	let dialog: DialogHandle | null = null;
+
+	function handleWindowKeydown(e: KeyboardEvent) {
+		if (e.key === 'Escape' && open && !e.defaultPrevented && dialog?.isTopmost()) {
 			e.preventDefault();
 			onclose?.();
-		} else if (e.key === 'ArrowDown') {
+		}
+	}
+
+	const opener = createOpenerTracker();
+	$effect.pre(() => opener.sync(open));
+
+	let present = $state(false);
+	$effect(() => {
+		if (open) {
+			present = true;
+			return;
+		}
+		const ms = overlayExitMs();
+		if (ms === 0) {
+			present = false;
+			return;
+		}
+		const timer = setTimeout(() => (present = false), ms);
+		return () => clearTimeout(timer);
+	});
+
+	$effect(() => {
+		if (!open || !ref) return;
+		const previouslyFocused = opener.current;
+		const unlock = lockBodyScroll();
+		const handle = registerDialog();
+		dialog = handle;
+		const cleanupTrap = trapFocus(ref);
+		return () => {
+			cleanupTrap();
+			handle.unregister();
+			if (dialog === handle) dialog = null;
+			unlock();
+			if (previouslyFocused?.isConnected) previouslyFocused.focus();
+		};
+	});
+
+	function handleKeyDown(e: KeyboardEvent) {
+		if (!open) return;
+		if (e.key === 'ArrowDown') {
 			e.preventDefault();
 			if (filteredItems.length > 0) {
 				activeIndex = (activeIndex + 1) % filteredItems.length;
@@ -81,16 +124,21 @@
 	}
 </script>
 
-{#if open}
+<svelte:window onkeydown={handleWindowKeydown} />
+
+{#if open || present}
 	<div
 		class="joy-command-palette-backdrop"
 		role="presentation"
+		data-state={open ? 'open' : 'closed'}
+		inert={!open}
 		onclick={(e) => {
-			if (e.target === e.currentTarget) onclose?.();
+			if (open && e.target === e.currentTarget) onclose?.();
 		}}
 	>
 		<div
 			bind:this={ref}
+			data-state={open ? 'open' : 'closed'}
 			class="joy-command-palette {className}"
 			role="dialog"
 			aria-modal="true"

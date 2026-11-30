@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { Close } from '@montionugera/joy-icons/react';
-import { useDialog, useMergedRef } from './dialog-hooks.js';
+import { useDialog, useMergedRef, usePresence } from './dialog-hooks.js';
 
 const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(' ');
 
@@ -51,19 +51,25 @@ export const Modal = React.forwardRef<HTMLDivElement, ModalProps>(
     // Default role="dialog"; only the exact value 'alertdialog' is honoured (consumer rest cannot clobber it).
     const dialogRole = role === 'alertdialog' ? 'alertdialog' : 'dialog';
 
-    if (!open) return null;
+    // Stays mounted with data-state="closed" for the 140ms exit animation (0 under reduced motion).
+    const present = usePresence(open);
+    if (!present) return null;
+    const state = open ? 'open' : 'closed';
 
     return (
       <div
         className="joy-modal-backdrop"
         role="presentation"
+        data-state={state}
+        inert={!open}
         onClick={(e) => {
-          if (e.target === e.currentTarget) onClose?.();
+          if (open && e.target === e.currentTarget) onClose?.();
         }}
       >
         <div
           {...rest}
           ref={setDialogRef}
+          data-state={state}
           className={cx('joy-modal', className)}
           role={dialogRole}
           aria-modal="true"

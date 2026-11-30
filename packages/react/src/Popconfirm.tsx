@@ -1,6 +1,8 @@
 import * as React from 'react';
 import { AlertCircle } from '@montionugera/joy-icons/react';
 import { useOverlay } from './useOverlay.js';
+import { usePresence } from './dialog-hooks.js';
+import { trapFocus } from './overlay-utils.js';
 
 const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(' ');
 
@@ -54,23 +56,46 @@ export const Popconfirm = React.forwardRef<HTMLDivElement, PopconfirmProps>(
       onOpenChange?.(next);
     };
 
-    // The trigger wrapper is not focusable itself; focus goes back to the control inside it.
+    // A trigger without its own focusable control (plain text, an icon) makes the wrapper the button.
+    const [selfTrigger, setSelfTrigger] = React.useState(false);
+    React.useEffect(() => {
+      if (triggerRef.current) setSelfTrigger(!triggerRef.current.querySelector(FOCUSABLE));
+    });
+
     const focusTrigger = () => {
-      triggerRef.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+      const trigger = triggerRef.current;
+      (trigger?.querySelector<HTMLElement>(FOCUSABLE) ?? (selfTrigger ? trigger : null))?.focus();
+    };
+
+    const handleTriggerKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+      if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
+      e.preventDefault();
+      setOpen(!isOpen);
     };
 
     // useOverlay gives Escape + outside-click dismissal and fixed positioning (above the trigger's
     // overflow:hidden ancestors, in the popover layer). It does not focus anything, so focus the first
     // button on open and hand focus back to the trigger on every way out.
-    useOverlay(isOpen, triggerRef, panelRef, () => {
-      setOpen(false);
-      focusTrigger();
-    });
+    // keepPlacementOnClose: the panel lingers 140ms with data-state="closed" and must not jump while it fades.
+    useOverlay(
+      isOpen,
+      triggerRef,
+      panelRef,
+      () => {
+        setOpen(false);
+        focusTrigger();
+      },
+      true
+    );
 
     React.useEffect(() => {
-      if (!isOpen) return;
-      panelRef.current?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
+      const panel = panelRef.current;
+      if (!isOpen || !panel) return;
+      panel.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
+      return trapFocus(panel);
     }, [isOpen]);
+
+    const present = usePresence(isOpen);
 
     const settle = (callback?: () => void) => (e: React.MouseEvent) => {
       e.stopPropagation();
@@ -83,12 +108,28 @@ export const Popconfirm = React.forwardRef<HTMLDivElement, PopconfirmProps>(
 
     return (
       <div {...rest} ref={ref} className={cx('joy-popconfirm', className)}>
-        <div ref={triggerRef} className="joy-popconfirm__trigger" onClick={() => setOpen(!isOpen)}>
+        <div
+          ref={triggerRef}
+          className="joy-popconfirm__trigger"
+          role={selfTrigger ? 'button' : undefined}
+          tabIndex={selfTrigger ? 0 : undefined}
+          aria-haspopup={selfTrigger ? 'dialog' : undefined}
+          aria-expanded={selfTrigger ? isOpen : undefined}
+          onClick={() => setOpen(!isOpen)}
+          onKeyDown={handleTriggerKeyDown}
+        >
           {children}
         </div>
 
-        {isOpen && (
-          <div ref={panelRef} className="joy-popconfirm__panel" role="alertdialog" aria-labelledby={titleId}>
+        {present && (
+          <div
+            ref={panelRef}
+            className="joy-popconfirm__panel"
+            data-state={isOpen ? 'open' : 'closed'}
+            inert={!isOpen}
+            role="alertdialog"
+            aria-labelledby={titleId}
+          >
             <div className="joy-popconfirm__title">
               <span className="joy-popconfirm__icon">
                 <AlertCircle size="1rem" />

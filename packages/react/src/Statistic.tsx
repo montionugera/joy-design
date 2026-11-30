@@ -14,7 +14,7 @@ export const Statistic = forwardRef<HTMLDivElement, StatisticProps>(
       typeof value === 'number' && precision !== undefined ? value.toFixed(precision) : String(value);
 
     return (
-      <div ref={ref} className={`joy-statistic ${className}`} {...props}>
+      <div ref={ref} className={`joy-statistic joy-tabular-nums ${className}`} {...props}>
         {title && <div className="joy-statistic__title">{title}</div>}
         <div className="joy-statistic__content">
           {prefix && <span className="joy-statistic__prefix">{prefix}</span>}

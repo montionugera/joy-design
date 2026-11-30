@@ -28,7 +28,7 @@
 	);
 </script>
 
-<div bind:this={ref} class="joy-statistic {className}" {...rest}>
+<div bind:this={ref} class="joy-statistic joy-tabular-nums {className}" {...rest}>
 	{#if title}
 		<div class="joy-statistic__title">{title}</div>
 	{/if}

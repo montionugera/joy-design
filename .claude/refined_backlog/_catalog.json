@@ -1274,5 +1274,63 @@
     "shipped_at": "2026-11-25T13:37:20.452816+00:00",
     "shipped_sha": "542e8242ea38e9f9ef3d1588d26a29732e52f979",
     "promoted_at": "2026-11-25T13:53:36.164437+00:00"
+  },
+  {
+    "id": "F-101",
+    "title": "Gate 1: cross-project quality gates (fix needs a test), warn mode",
+    "from_idea": "I-112",
+    "created_at": "2026-11-29T00:48:58.672555+00:00",
+    "claimed_by": "claude-a6c35399",
+    "status": "shipped",
+    "release_version": "3.24",
+    "claimed_at": "2026-11-29T00:49:00.593130+00:00",
+    "shipped_at": "2026-11-29T01:00:29.811257+00:00",
+    "shipped_sha": "2b3fcbb4bacebf71629f16c3f29d6346e27a4bf7"
+  },
+  {
+    "id": "F-102",
+    "title": "P0 WCAG 2.2 AA keyboard/focus fixes + axe-core gate",
+    "from_idea": "I-113",
+    "created_at": "2026-11-30T09:30:19.830165+00:00",
+    "claimed_by": "claude-a6c35399",
+    "status": "shipped",
+    "release_version": "3.24",
+    "claimed_at": "2026-11-30T09:30:24.743044+00:00",
+    "shipped_at": "2026-11-30T10:25:49.191537+00:00",
+    "shipped_sha": "66bb1a20ced24a52f8a72b3b91180d7ef3f29d17"
+  },
+  {
+    "id": "F-103",
+    "title": "Wave 1A modernize: joy-tokens 0.3.0 (dark overlay, bevel, concentric radii, tracking, tabular-nums, Honey tactile lip, tokens.css split) + svelte/react overlay motion, tactile press, ThinkingDots",
+    "from_idea": "I-114",
+    "created_at": "2026-11-30T15:34:53.787150+00:00",
+    "claimed_by": "claude-a6c35399",
+    "status": "shipped",
+    "release_version": "3.24",
+    "claimed_at": "2026-11-30T15:35:31.184096+00:00",
+    "shipped_at": "2026-11-30T16:50:10.291352+00:00",
+    "shipped_sha": "74f9794648c9d8f73f6c5349665e86e855037f0b"
+  },
+  {
+    "id": "F-104",
+    "title": "JOY-DESIGN-01 Swift JoyDesign namespace from tokens.json + F-102 WCAG gap-fill",
+    "from_idea": "I-115",
+    "created_at": "2026-11-30T17:57:41.876895+00:00",
+    "claimed_by": "claude-a6c35399",
+    "status": "shipped",
+    "release_version": "3.24",
+    "claimed_at": "2026-11-30T17:57:48.711751+00:00",
+    "shipped_at": "2026-11-30T19:38:38.475730+00:00",
+    "shipped_sha": "63e6c436b264fd909721fde6d1f4c28459db2fa6"
+  },
+  {
+    "id": "F-105",
+    "title": "Wave 1B: 100% manifest + contract coverage and joy-svelte publish readiness",
+    "from_idea": "I-116",
+    "created_at": "2026-11-30T19:00:53.768216+00:00",
+    "claimed_by": "claude-a6c35399",
+    "status": "claimed",
+    "release_version": null,
+    "claimed_at": "2026-11-30T19:00:59.930508+00:00"
   }
 ]

@@ -59,6 +59,7 @@ export const COMPONENTS = [
   'Table',
   'Tabs',
   'Tag',
+  'ThinkingDots',
   'Timeline',
   'Toast',
   'Tooltip',
@@ -136,6 +137,7 @@ export const REF_FORWARDING = [
   'StatCard',
   'Table',
   'Tabs',
+  'ThinkingDots',
   'Toast',
   'Tooltip',
   // Wave 4 (F-039)
@@ -239,7 +241,6 @@ export const NORMALISE = {
 // undefined-class check). Do not add a class here to silence a missing style.
 export const STRUCTURAL_CLASSES = new Set([
   'joy-dropdown-trigger',
-  'joy-popconfirm__trigger',
   'joy-markdown__pre',
   'joy-markdown__table',
   'joy-menu__item-icon',

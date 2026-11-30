@@ -174,7 +174,7 @@ ${table(['Token', 'Light', 'Dark'], rows)}
 
 One radius per role.
 
-${table(['Token', 'Value', 'Use'], m.radius.map(([k, v]) => [code(`--joy-radius-${k}`), v, { control: 'buttons, inputs, selects', card: 'cards, panels', overlay: 'modals, drawers, popovers', pill: 'tags, badges, switches' }[k] ?? '']))}
+${table(['Token', 'Value', 'Use'], m.radius.map(([k, v]) => [code(`--joy-radius-${k}`), v, { 'control-sm': 'dense tables, compact controls', control: 'buttons, inputs, selects', 'control-tactile': 'Honey tactile buttons', card: 'cards, panels', overlay: 'modals, drawers, popovers', pill: 'tags, badges, switches' }[k] ?? '']))}
 
 Focus: \`--joy-focus-ring\` (light \`${m.semantic.light['focus-ring'][''].value}\`, dark \`${m.semantic.dark['focus-ring'][''].value}\`) on \`:focus-visible\`, never \`outline: none\` without it.`;
 }

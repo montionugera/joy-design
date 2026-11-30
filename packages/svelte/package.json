@@ -1,6 +1,6 @@
 {
   "name": "@montionugera/joy-svelte",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "license": "MIT",
   "repository": {
@@ -24,7 +24,7 @@
     }
   },
   "scripts": {
-    "test": "node --test test/*.test.js",
+    "test": "node --test test/*.test.js && node --conditions=browser --test test/dom/*.test.js",
     "check": "svelte-check --tsconfig ./tsconfig.json --threshold error"
   },
   "dependencies": {
@@ -36,6 +36,7 @@
     "svelte": "^5.0.0"
   },
   "devDependencies": {
+    "@happy-dom/global-registrator": "^21.0.4",
     "svelte-check": "^4.7.6",
     "typescript": "^5.9.3"
   }

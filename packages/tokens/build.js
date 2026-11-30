@@ -3,6 +3,7 @@ import { execSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildGenresCss } from './scripts/genres.mjs';
+import { splitComponentCss } from './scripts/split-css.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const tokensPath = path.join(__dirname, 'src/tokens.json');
@@ -66,6 +67,7 @@ function extractTokens(rootTokens) {
     { key: 'line-height', prefix: 'line-height' },
     { key: 'font-weight', prefix: 'font-weight' },
     { key: 'letter-spacing', prefix: 'letter-spacing' },
+    { key: 'tracking', prefix: 'tracking' },
     { key: 'space', prefix: 'space' },
     { key: 'radius', prefix: 'radius' },
     { key: 'duration', prefix: 'duration' },
@@ -176,6 +178,30 @@ const componentStyles = `
   from { opacity: 0; transform: scale(0.88) translateY(12px); }
   to { opacity: 1; transform: scale(1) translateY(0); }
 }
+@keyframes joy-overlay-in {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes joy-overlay-out {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(0.97); }
+}
+@keyframes joy-overlay-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes joy-overlay-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes joy-thinking-dot {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.45; }
+  30% { transform: translateY(-3px); opacity: 1; }
+}
+@keyframes joy-thinking-dot-fade {
+  0%, 60%, 100% { opacity: 0.35; }
+  30% { opacity: 1; }
+}
 @keyframes joy-tooltip-zoom {
   from { opacity: 0; transform: translateX(-50%) translateY(-2px) scale(0.92); }
   to { opacity: 1; transform: translateX(-50%) translateY(-6px) scale(1); }
@@ -213,6 +239,74 @@ const componentStyles = `
   box-shadow: var(--joy-elevation-bevel);
 }
 
+/* Card surface: the top edge carries the specular bevel instead of a heavy blur shadow. */
+.joy-card {
+  box-sizing: border-box;
+  background-color: var(--joy-surface-card);
+  color: var(--joy-text-primary);
+  border: 1px solid var(--joy-border-subtle);
+  border-top-color: var(--joy-border-bevel);
+  border-radius: var(--joy-radius-card);
+  box-shadow: var(--joy-elevation-1);
+}
+.joy-card--interactive {
+  cursor: pointer;
+  transition: border-color var(--joy-duration-fast) var(--joy-ease-out), box-shadow var(--joy-duration-fast) var(--joy-ease-out), transform var(--joy-duration-fast) var(--joy-ease-out);
+}
+.joy-card--interactive:hover,
+.joy-card--interactive:focus-within {
+  border-color: var(--joy-border-strong);
+  box-shadow: var(--joy-elevation-2);
+}
+.joy-card--interactive:active {
+  transform: scale(0.99);
+}
+@media (prefers-reduced-motion: reduce) {
+  .joy-card--interactive:active {
+    transform: none;
+  }
+}
+
+/* ThinkingDots: three dots on a 0/140/280ms stagger; opacity-only under reduced motion. */
+.joy-thinking-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--joy-text-muted);
+  line-height: 1;
+}
+.joy-thinking-dots__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--joy-radius-pill);
+  background-color: currentColor;
+  animation: joy-thinking-dot 1.1s var(--joy-ease-in-out) infinite;
+}
+.joy-thinking-dots--md .joy-thinking-dots__dot {
+  width: 8px;
+  height: 8px;
+}
+.joy-thinking-dots__dot:nth-child(2) { animation-delay: 140ms; }
+.joy-thinking-dots__dot:nth-child(3) { animation-delay: 280ms; }
+.joy-thinking-dots__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .joy-thinking-dots__dot {
+    animation-name: joy-thinking-dot-fade;
+    animation-duration: 1.6s !important;
+    animation-iteration-count: infinite !important;
+  }
+}
+
 .joy-button { appearance: none; -webkit-appearance: none; box-sizing: border-box; position: relative; display: inline-flex; align-items: center; justify-content: center; gap: var(--joy-space-2); font-family: var(--joy-font-family-sans); font-weight: 600; letter-spacing: -0.01em; line-height: 1.25; border: 1px solid transparent; border-radius: var(--joy-radius-control); cursor: pointer; user-select: none; -webkit-user-select: none; text-decoration: none; transition: transform var(--joy-duration-fast) var(--joy-ease-out), box-shadow var(--joy-duration-fast) var(--joy-ease-out), background-color var(--joy-duration-fast) var(--joy-ease-out), border-color var(--joy-duration-fast) var(--joy-ease-out), color var(--joy-duration-fast) var(--joy-ease-out); }
 .joy-button:focus:not(:focus-visible) { outline: none; }
 .joy-button:focus-visible,
@@ -238,19 +332,21 @@ const componentStyles = `
 .joy-button--solid { background-color: var(--joy-accent-default); background-image: linear-gradient(180deg, var(--joy-accent-default), var(--joy-accent-gradient-end)); color: var(--joy-text-on-accent); border-color: var(--joy-accent-gradient-end); box-shadow: inset 0 1px 0 var(--joy-accent-highlight), var(--joy-elevation-accent-1); }
 .joy-button--solid:hover:not(:disabled),
 .joy-button--solid.joy-button--demo-hover:not(:disabled) { transform: translateY(-2px); box-shadow: inset 0 1px 0 var(--joy-accent-highlight), var(--joy-elevation-accent-2); }
-.joy-button--solid:active:not(:disabled) { transform: none; background-image: none; background-color: var(--joy-accent-hover); box-shadow: var(--joy-elevation-accent-inset); }
+.joy-button--solid:active:not(:disabled) { transform: scale(0.98); background-image: none; background-color: var(--joy-accent-hover); box-shadow: var(--joy-elevation-accent-inset); }
 .joy-button--outline { background-color: transparent; border-color: var(--joy-border-strong); color: var(--joy-text-primary); }
 .joy-button--outline:hover:not(:disabled),
 .joy-button--outline.joy-button--demo-hover:not(:disabled) { background-color: var(--joy-surface-raised); }
-.joy-button--outline:active:not(:disabled) { background-color: var(--joy-surface-sunken); }
+.joy-button--outline:active:not(:disabled) { transform: scale(0.98); background-color: var(--joy-surface-sunken); }
 .joy-button--ghost { background-color: transparent; border-color: var(--joy-border-subtle); color: var(--joy-text-primary); }
 .joy-button--ghost:hover:not(:disabled),
 .joy-button--ghost.joy-button--demo-hover:not(:disabled) { background-color: var(--joy-surface-raised); border-color: var(--joy-border-default); }
-.joy-button--ghost:active:not(:disabled) { background-color: var(--joy-surface-sunken); }
+.joy-button--ghost:active:not(:disabled) { transform: scale(0.98); background-color: var(--joy-surface-sunken); }
+/* Overlays sit on --joy-surface-overlay, which equals --joy-surface-raised (navy.500 dark, white light): hover sinks instead. */
+:is(.joy-modal, .joy-drawer, .joy-popconfirm__panel, .joy-command-palette, .joy-overlay) :is(.joy-button--outline, .joy-button--ghost):is(:hover, .joy-button--demo-hover):not(:disabled) { background-color: var(--joy-surface-sunken); }
 .joy-button--danger { background-color: var(--joy-status-danger-solid-bg); color: var(--joy-status-danger-solid-fg); border-color: var(--joy-status-danger-solid-border); box-shadow: var(--joy-elevation-1); }
 .joy-button--danger:hover:not(:disabled),
 .joy-button--danger.joy-button--demo-hover:not(:disabled) { transform: translateY(-2px); box-shadow: var(--joy-elevation-2); }
-.joy-button--danger:active:not(:disabled) { transform: none; box-shadow: var(--joy-elevation-accent-inset); }
+.joy-button--danger:active:not(:disabled) { transform: scale(0.98); box-shadow: var(--joy-elevation-accent-inset); }
 .joy-button--link { background: none; border-color: transparent; color: var(--joy-text-link); padding-inline: 0; }
 .joy-button--link:hover:not(:disabled),
 .joy-button--link.joy-button--demo-hover:not(:disabled) { text-decoration: underline; text-underline-offset: 0.2em; }
@@ -265,6 +361,9 @@ const componentStyles = `
   box-shadow: none;
 }
 .joy-button[aria-disabled="true"] { pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  .joy-button:active:not(:disabled) { transform: none; }
+}
 
 /* Overlay primitive */
 .joy-overlay {
@@ -1114,23 +1213,37 @@ select.joy-select:disabled,
   align-items: center;
   justify-content: center;
   z-index: var(--joy-z-modal);
-  animation: joy-fade-in var(--joy-duration-fast) var(--joy-ease-out);
+  animation: joy-overlay-fade-in var(--joy-duration-overlay) var(--joy-ease-overlay);
   padding: 20px;
 }
 .joy-modal {
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  background: var(--joy-surface-card);
+  background: var(--joy-surface-overlay);
   color: var(--joy-text-primary);
   border: 1px solid var(--joy-border-subtle);
+  border-top-color: var(--joy-border-bevel);
   border-radius: var(--joy-radius-overlay);
   box-shadow: var(--joy-elevation-3);
   width: 100%;
   max-width: 520px;
   max-height: 100%;
   overflow: hidden;
-  animation: joy-modal-pop var(--joy-duration-normal) var(--joy-ease-out);
+  animation: joy-overlay-in var(--joy-duration-overlay) var(--joy-ease-overlay);
+}
+/* Exit: the component keeps the closing overlay mounted for --joy-duration-overlay with data-state="closed". */
+.joy-modal-backdrop[data-state="closed"],
+.joy-drawer-backdrop[data-state="closed"],
+.joy-command-palette-backdrop[data-state="closed"] {
+  animation: joy-overlay-fade-out var(--joy-duration-overlay) var(--joy-ease-overlay) forwards;
+  pointer-events: none;
+}
+.joy-modal[data-state="closed"],
+.joy-command-palette[data-state="closed"],
+.joy-popconfirm__panel[data-state="closed"] {
+  animation: joy-overlay-out var(--joy-duration-overlay) var(--joy-ease-overlay) forwards;
+  pointer-events: none;
 }
 .joy-modal__header {
   flex: none;
@@ -1173,7 +1286,7 @@ select.joy-select:disabled,
 .joy-modal__close:hover,
 .joy-drawer__close:hover {
   color: var(--joy-text-primary);
-  background-color: var(--joy-surface-raised);
+  background-color: var(--joy-surface-sunken);
 }
 .joy-modal__body {
   flex: 1 1 auto;
@@ -1212,7 +1325,7 @@ select.joy-select:disabled,
   .joy-modal__footer {
     position: sticky;
     bottom: 0;
-    background: var(--joy-surface-card);
+    background: var(--joy-surface-overlay);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1271,7 +1384,7 @@ select.joy-select:disabled,
 }
 .joy-dropdown__item:hover,
 .joy-dropdown__item:focus-visible {
-  background-color: var(--joy-surface-raised);
+  background-color: var(--joy-surface-sunken);
   color: var(--joy-accent-default);
 }
 .joy-dropdown__item:focus-visible {
@@ -1313,6 +1426,10 @@ select.joy-select:disabled,
 }
 .joy-dropdown__search:focus {
   border-color: var(--joy-border-focus);
+}
+.joy-dropdown__search:focus-visible {
+  outline: var(--joy-focus-ring);
+  outline-offset: -2px;
 }
 .joy-dropdown__empty {
   padding: var(--joy-space-3);
@@ -1508,7 +1625,7 @@ select.joy-select__input {
 }
 .joy-select__option:hover,
 .joy-select__option--active {
-  background: var(--joy-surface-raised);
+  background: var(--joy-surface-sunken);
 }
 .joy-select__option[aria-selected="true"] {
   background: var(--joy-accent-subtle);
@@ -1541,6 +1658,10 @@ select.joy-select__input {
 }
 .joy-select__search:focus {
   border-color: var(--joy-border-focus);
+}
+.joy-select__search:focus-visible {
+  outline: var(--joy-focus-ring);
+  outline-offset: -2px;
 }
 .joy-select__empty {
   padding: var(--joy-space-3);
@@ -1715,6 +1836,18 @@ select.joy-select__input {
   from { transform: translateY(100%); }
   to { transform: translateY(0); }
 }
+@keyframes joy-drawer-slide-out-right {
+  from { transform: translateX(0); }
+  to { transform: translateX(100%); }
+}
+@keyframes joy-drawer-slide-out-left {
+  from { transform: translateX(0); }
+  to { transform: translateX(-100%); }
+}
+@keyframes joy-drawer-slide-out-down {
+  from { transform: translateY(0); }
+  to { transform: translateY(100%); }
+}
 /* Like the modal, the backdrop is the panel's positioning parent and carries the drawer layer (below the
    modal, so a modal opened from a drawer stacks above it). Same solid dark scrim, no backdrop-filter. */
 .joy-drawer-backdrop {
@@ -1724,14 +1857,14 @@ select.joy-select__input {
   z-index: var(--joy-z-drawer);
   display: flex;
   justify-content: flex-end;
-  animation: joy-fade-in var(--joy-duration-fast) var(--joy-ease-out);
+  animation: joy-overlay-fade-in var(--joy-duration-overlay) var(--joy-ease-overlay);
 }
 .joy-drawer-backdrop--left {
   justify-content: flex-start;
 }
 .joy-drawer {
   box-sizing: border-box;
-  background: var(--joy-surface-card);
+  background: var(--joy-surface-overlay);
   color: var(--joy-text-primary);
   width: 100%;
   max-width: 400px;
@@ -1740,12 +1873,20 @@ select.joy-select__input {
   box-shadow: var(--joy-elevation-3);
   display: flex;
   flex-direction: column;
-  animation: joy-drawer-slide-right var(--joy-duration-normal) var(--joy-ease-out);
+  animation: joy-drawer-slide-right var(--joy-duration-overlay) var(--joy-ease-overlay);
 }
 .joy-drawer--left {
   border-left: 0;
   border-right: 1px solid var(--joy-border-subtle);
   animation-name: joy-drawer-slide-left;
+}
+.joy-drawer[data-state="closed"] {
+  animation-name: joy-drawer-slide-out-right;
+  animation-fill-mode: forwards;
+  pointer-events: none;
+}
+.joy-drawer--left[data-state="closed"] {
+  animation-name: joy-drawer-slide-out-left;
 }
 .joy-drawer__header {
   flex: none;
@@ -1775,7 +1916,7 @@ select.joy-select__input {
   flex: none;
   padding: 16px 20px;
   border-top: 1px solid var(--joy-border-subtle);
-  background: var(--joy-surface-raised);
+  background: var(--joy-surface-sunken);
   display: flex;
   justify-content: flex-end;
   gap: 12px;
@@ -1794,10 +1935,14 @@ select.joy-select__input {
     height: auto;
     max-height: 70vh;
     border: 0;
-    border-top: 1px solid var(--joy-border-subtle);
+    border-top: 1px solid var(--joy-border-bevel);
     border-radius: var(--joy-radius-overlay) var(--joy-radius-overlay) 0 0;
     animation-name: joy-drawer-slide-up;
     padding-bottom: env(safe-area-inset-bottom);
+  }
+  .joy-drawer[data-state="closed"],
+  .joy-drawer--left[data-state="closed"] {
+    animation-name: joy-drawer-slide-out-down;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1975,7 +2120,13 @@ h1, h2, h3, .joy-display {
 .joy-date-picker:focus-within,
 .joy-date-picker--open {
   border-color: var(--joy-accent-default);
-  box-shadow: var(--joy-focus-ring);
+}
+.joy-date-picker:focus-within:not(:has(.joy-calendar-overlay:focus-within)) {
+  outline: var(--joy-focus-ring);
+  outline-offset: 2px;
+}
+.joy-date-picker .joy-date-picker__input:focus-visible {
+  outline: none;
 }
 .joy-date-picker__input {
   border: none;
@@ -2021,6 +2172,8 @@ h1, h2, h3, .joy-display {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-width: 24px;
+  min-height: 24px;
   background: transparent;
   border: none;
   padding: 0;
@@ -2071,7 +2224,10 @@ h1, h2, h3, .joy-display {
 .joy-date-range-picker:focus-within,
 .joy-date-range-picker--open {
   border-color: var(--joy-accent-default);
-  box-shadow: var(--joy-focus-ring);
+}
+.joy-date-range-picker:focus-within:not(:has(.joy-calendar-overlay:focus-within)) {
+  outline: var(--joy-focus-ring);
+  outline-offset: 2px;
 }
 .joy-date-range-picker__input {
   border: none;
@@ -2110,6 +2266,8 @@ h1, h2, h3, .joy-display {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-width: 24px;
+  min-height: 24px;
   background: transparent;
   border: none;
   padding: 0;
@@ -2212,6 +2370,9 @@ h1, h2, h3, .joy-display {
   padding: var(--joy-space-2) 0;
   justify-content: center;
 }
+.joy-calendar__row {
+  display: contents;
+}
 .joy-calendar__weekday {
   display: flex;
   align-items: center;
@@ -2237,12 +2398,16 @@ h1, h2, h3, .joy-display {
   cursor: pointer;
   transition: background-color var(--joy-duration-fast) var(--joy-ease-out), color var(--joy-duration-fast) var(--joy-ease-out);
 }
+.joy-calendar__cell:focus-visible {
+  z-index: 1;
+  outline: var(--joy-focus-ring);
+  outline-offset: 1px;
+}
 .joy-calendar__cell:hover:not(.joy-calendar__cell--disabled) {
   background: var(--joy-accent-subtle);
 }
 .joy-calendar__cell--muted {
   color: var(--joy-text-muted);
-  opacity: 0.45;
 }
 .joy-calendar__cell--today {
   border: 1px solid var(--joy-accent-default);
@@ -2250,7 +2415,7 @@ h1, h2, h3, .joy-display {
 }
 .joy-calendar__cell--selected {
   background: var(--joy-accent-default) !important;
-  color: var(--joy-accent-contrast) !important;
+  color: var(--joy-text-on-accent) !important;
   font-weight: 700;
 }
 .joy-calendar__cell--in-range {
@@ -2264,7 +2429,7 @@ h1, h2, h3, .joy-display {
   border-top-right-radius: 0 !important;
   border-bottom-right-radius: 0 !important;
   background: var(--joy-accent-default) !important;
-  color: var(--joy-accent-contrast) !important;
+  color: var(--joy-text-on-accent) !important;
 }
 .joy-calendar__cell--range-end {
   border-top-right-radius: var(--joy-radius-sm) !important;
@@ -2272,7 +2437,7 @@ h1, h2, h3, .joy-display {
   border-top-left-radius: 0 !important;
   border-bottom-left-radius: 0 !important;
   background: var(--joy-accent-default) !important;
-  color: var(--joy-accent-contrast) !important;
+  color: var(--joy-text-on-accent) !important;
 }
 .joy-calendar__cell--disabled {
   opacity: 0.35;
@@ -2311,7 +2476,7 @@ h1, h2, h3, .joy-display {
 }
 .joy-calendar__action-btn {
   font-size: var(--joy-font-size-xs);
-  color: var(--joy-accent-default);
+  color: var(--joy-text-primary);
   background: transparent;
   border: none;
   cursor: pointer;
@@ -2823,11 +2988,11 @@ h1, h2, h3, .joy-display {
   inset: 0;
   background-image: linear-gradient(
     -45deg,
-    color-mix(in srgb, var(--joy-accent-contrast) 25%, transparent) 25%,
+    color-mix(in srgb, var(--joy-text-on-accent) 25%, transparent) 25%,
     transparent 25%,
     transparent 50%,
-    color-mix(in srgb, var(--joy-accent-contrast) 25%, transparent) 50%,
-    color-mix(in srgb, var(--joy-accent-contrast) 25%, transparent) 75%,
+    color-mix(in srgb, var(--joy-text-on-accent) 25%, transparent) 50%,
+    color-mix(in srgb, var(--joy-text-on-accent) 25%, transparent) 75%,
     transparent 75%,
     transparent
   );
@@ -5524,18 +5689,24 @@ h1, h2, h3, .joy-display {
   position: relative;
   display: inline-block;
 }
+.joy-popconfirm__trigger[role="button"]:focus-visible {
+  outline: var(--joy-focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--joy-radius-sm);
+}
 /* Positioned by openOverlay (position: fixed + top/left inline). The popover layer sits above the modal, so a
    confirm opened from inside a Modal or Drawer is never hidden behind it. */
 .joy-popconfirm__panel {
   box-sizing: border-box;
   width: 220px;
   padding: 14px;
-  background-color: var(--joy-surface-card);
-  border-radius: var(--joy-radius-control);
+  background-color: var(--joy-surface-overlay);
+  border-radius: var(--joy-radius-card);
   box-shadow: var(--joy-elevation-2);
   border: 1px solid var(--joy-border-subtle);
+  border-top-color: var(--joy-border-bevel);
   z-index: var(--joy-z-popover);
-  animation: joy-popover-enter var(--joy-duration-fast) var(--joy-ease-out);
+  animation: joy-overlay-in var(--joy-duration-overlay) var(--joy-ease-overlay);
 }
 /* Fallback for panels that openOverlay has not taken over: float above the trigger as before. */
 .joy-popconfirm__panel:not(.joy-overlay) {
@@ -5552,7 +5723,7 @@ h1, h2, h3, .joy-display {
   transform: translateX(-50%);
   border-width: 5px;
   border-style: solid;
-  border-color: var(--joy-surface-card) transparent transparent transparent;
+  border-color: var(--joy-surface-overlay) transparent transparent transparent;
 }
 /* The sheet keeps the overlay primitive's shape: .joy-popconfirm__panel is declared after .joy-overlay--sheet and
    would otherwise flatten the top radius, drop to elevation-2 and lose the safe-area inset. */
@@ -6040,7 +6211,8 @@ h1, h2, h3, .joy-display {
 }
 .joy-treeselect__search:focus {
   border-color: var(--joy-border-focus);
-  box-shadow: var(--joy-focus-ring);
+  outline: var(--joy-focus-ring);
+  outline-offset: -2px;
 }
 .joy-treeselect__empty {
   padding: 12px;
@@ -7863,7 +8035,15 @@ a.joy-logo-cloud__item:focus-visible {
   white-space: nowrap;
   cursor: pointer;
   touch-action: manipulation;
-  transition: background-color var(--joy-duration-fast) var(--joy-ease-out), border-color var(--joy-duration-fast) var(--joy-ease-out), color var(--joy-duration-fast) var(--joy-ease-out);
+  transition: background-color var(--joy-duration-fast) var(--joy-ease-out), border-color var(--joy-duration-fast) var(--joy-ease-out), color var(--joy-duration-fast) var(--joy-ease-out), transform var(--joy-duration-fast) var(--joy-ease-out);
+}
+.joy-context-filter-bar__chip:active:not(:disabled) {
+  transform: scale(0.98);
+}
+@media (prefers-reduced-motion: reduce) {
+  .joy-context-filter-bar__chip:active:not(:disabled) {
+    transform: none;
+  }
 }
 .joy-context-filter-bar__chip:hover:not(:disabled):not([aria-pressed="true"]) {
   border-color: var(--joy-border-strong);
@@ -7956,7 +8136,8 @@ a.joy-logo-cloud__item:focus-visible {
 }
 .joy-omni-command-bar:focus-within .joy-omni-command-bar__field {
   border-color: var(--joy-border-focus);
-  box-shadow: 0 0 0 1px var(--joy-border-focus);
+  outline: var(--joy-focus-ring);
+  outline-offset: 2px;
 }
 .joy-omni-command-bar__input {
   flex: 1;
@@ -8747,6 +8928,7 @@ a.joy-logo-cloud__item:focus-visible {
   justify-content: center;
   padding-top: 12vh;
   background-color: color-mix(in srgb, var(--joy-color-navy-900) 60%, transparent);
+  animation: joy-overlay-fade-in var(--joy-duration-overlay) var(--joy-ease-overlay);
 }
 .joy-command-palette {
   box-sizing: border-box;
@@ -8754,6 +8936,8 @@ a.joy-logo-cloud__item:focus-visible {
   max-width: 560px;
   background-color: var(--joy-surface-overlay);
   border: 1px solid var(--joy-border-default);
+  border-top-color: var(--joy-border-bevel);
+  animation: joy-overlay-in var(--joy-duration-overlay) var(--joy-ease-overlay);
   border-radius: var(--joy-radius-overlay);
   box-shadow: var(--joy-elevation-3);
   font-family: var(--joy-font-family-sans);
@@ -8766,6 +8950,10 @@ a.joy-logo-cloud__item:focus-visible {
   gap: var(--joy-space-2);
   padding: var(--joy-space-3) var(--joy-space-4);
   border-bottom: 1px solid var(--joy-border-subtle);
+}
+.joy-command-palette__search:focus-within {
+  outline: var(--joy-focus-ring);
+  outline-offset: -2px;
 }
 .joy-command-palette__search-icon {
   display: inline-flex;
@@ -8868,6 +9056,17 @@ a.joy-logo-cloud__item:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .joy-command-palette-backdrop,
+  .joy-command-palette,
+  .joy-modal-backdrop[data-state="closed"],
+  .joy-modal[data-state="closed"],
+  .joy-drawer-backdrop[data-state="closed"],
+  .joy-drawer[data-state="closed"],
+  .joy-command-palette-backdrop[data-state="closed"],
+  .joy-command-palette[data-state="closed"],
+  .joy-popconfirm__panel[data-state="closed"] {
+    animation: none;
+  }
   .joy-sound-tile--playing .joy-sound-tile__bar {
     animation: none;
   }
@@ -9041,7 +9240,8 @@ const rootBlock = `:root {\n${primitiveVars.join('\n')}\n${lightVars.join('\n')}
 const darkBlock = `[data-theme="dark"] {\n${darkVars.join('\n')}\n${darkLegacyRemap}\n}\n`;
 const mediaDarkBlock = `@media (prefers-color-scheme: dark) {\n  :root:not([data-theme="light"]) {\n${darkVars.join('\n')}\n${darkLegacyRemap}\n  }\n}\n`;
 
-const themeCss = `${rootBlock}\n${darkBlock}\n${mediaDarkBlock}\n${mediaReducedMotion}\n${mediaCoarsePointer}\n${presetBlocks}\n\n${componentStyles}`;
+const tokensCss = `${rootBlock}\n${darkBlock}\n${mediaDarkBlock}\n${mediaReducedMotion}\n${mediaCoarsePointer}`;
+const themeCss = `${tokensCss}\n${presetBlocks}\n\n${componentStyles}`;
 // Atomic write: parallel test runners import this module (which regenerates dist at load),
 // so readers must never observe a truncated file. Write to a same-dir temp, then rename.
 function writeFileAtomic(target, data) {
@@ -9051,6 +9251,17 @@ function writeFileAtomic(target, data) {
 }
 
 writeFileAtomic(path.join(outDir, 'theme.css'), themeCss);
+writeFileAtomic(path.join(outDir, 'tokens.css'), tokensCss);
+writeFileAtomic(path.join(outDir, 'presets.css'), presetBlocks.trimStart());
+
+// Opt-in per-component CSS: load tokens.css + components/base.css + the components you render.
+const componentsDir = path.join(outDir, 'components');
+fs.mkdirSync(componentsDir, { recursive: true });
+const componentChunks = splitComponentCss(componentStyles);
+for (const [name, css] of componentChunks) writeFileAtomic(path.join(componentsDir, `${name}.css`), css);
+for (const f of fs.readdirSync(componentsDir)) {
+  if (f.endsWith('.css') && !componentChunks.has(f.slice(0, -4))) fs.rmSync(path.join(componentsDir, f), { force: true });
+}
 writeFileAtomic(path.join(outDir, 'genres.css'), buildGenresCss());
 
 // 2. tailwind-theme.css with semantic category mapping

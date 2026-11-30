@@ -77,3 +77,26 @@ test('calendar-utils: rangeContainsDisabledDate for cross-blackout validation', 
   // Range [March 1 - March 4] does not span across March 5
   assert.strictEqual(rangeContainsDisabledDate(start, endBefore, { blackoutDates }), false);
 });
+
+test('moveCalendarFocus follows the WAI-ARIA date grid keys', async () => {
+  const { moveCalendarFocus } = await import('../src/calendar-utils.ts');
+  const from = new Date(2026, 0, 31);
+  const at = (key, shiftKey = false) => {
+    const d = moveCalendarFocus(from, key, shiftKey);
+    return d && formatDate(d);
+  };
+  assert.strictEqual(at('ArrowLeft'), '2026-01-30');
+  assert.strictEqual(at('ArrowRight'), '2026-02-01');
+  assert.strictEqual(at('ArrowUp'), '2026-01-24');
+  assert.strictEqual(at('ArrowDown'), '2026-02-07');
+  assert.strictEqual(at('Home'), '2026-01-25');
+  assert.strictEqual(at('End'), '2026-01-31');
+  assert.strictEqual(at('PageUp'), '2025-12-31');
+  assert.strictEqual(at('PageDown'), '2026-02-28', 'day clamps to the shorter month');
+  assert.strictEqual(at('PageUp', true), '2025-01-31');
+  assert.strictEqual(at('PageDown', true), '2027-01-31');
+  assert.strictEqual(formatDate(moveCalendarFocus(new Date(2024, 1, 29), 'PageDown', true)), '2025-02-28', 'leap day clamps');
+  assert.strictEqual(at('Enter'), null);
+  assert.strictEqual(at('a'), null);
+  assert.strictEqual(formatDate(from), '2026-01-31', 'input not mutated');
+});

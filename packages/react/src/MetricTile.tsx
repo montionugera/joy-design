@@ -14,7 +14,7 @@ export interface MetricTileProps extends React.HTMLAttributes<HTMLDivElement> {
 export const MetricTile = React.forwardRef<HTMLDivElement, MetricTileProps>(
   ({ title, value, change, trend = 'neutral', className = '', ...rest }, ref) => {
     return (
-      <div ref={ref} className={cx(`joy-metric-tile joy-metric-tile--${trend}`, className)} {...rest}>
+      <div ref={ref} className={cx(`joy-metric-tile joy-tabular-nums joy-metric-tile--${trend}`, className)} {...rest}>
         <div className="joy-metric-tile__title">{title}</div>
         <div className="joy-metric-tile__value">{value}</div>
         {change && (

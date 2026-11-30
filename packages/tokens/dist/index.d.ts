@@ -89,6 +89,8 @@ export interface JoyTokens {
   'font-weight-bold': string;
   'letter-spacing-tight': string;
   'letter-spacing-normal': string;
+  'tracking-display': string;
+  'tracking-tight': string;
   'space-1': string;
   'space-2': string;
   'space-3': string;
@@ -102,17 +104,21 @@ export interface JoyTokens {
   'space-20': string;
   'space-24': string;
   'space-0-5': string;
+  'radius-control-sm': string;
   'radius-control': string;
+  'radius-control-tactile': string;
   'radius-card': string;
   'radius-overlay': string;
   'radius-pill': string;
   'duration-fast': string;
   'duration-normal': string;
   'duration-slow': string;
+  'duration-overlay': string;
   'ease-out': string;
   'ease-in-out': string;
   'ease-emphasized': string;
   'ease-out-quint': string;
+  'ease-overlay': string;
   'ease-in-out-quint': string;
   'control-height-sm': string;
   'control-height-md': string;
@@ -150,6 +156,7 @@ export interface JoyTokens {
   'border-strong': string;
   'border-focus': string;
   'border-disabled': string;
+  'border-bevel': string;
   'accent-default': string;
   'accent': string;
   'accent-hover': string;

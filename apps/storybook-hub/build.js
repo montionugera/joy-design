@@ -693,7 +693,8 @@ function renderDisplayView() {
     "skeleton", "Skeleton and Spin", "Loading placeholders and indicators.",
     hubCell("text lines", `<div role="progressbar" aria-busy="true" aria-label="Loading text"><div class="joy-skeleton joy-skeleton--text"></div><div class="joy-skeleton joy-skeleton--text"></div><div class="joy-skeleton joy-skeleton--text" style="width: 70%;"></div></div>`) +
       hubCell("circle and rect", `<div class="hub-row"><div class="joy-skeleton joy-skeleton--circle" role="progressbar" aria-busy="true" aria-label="Loading avatar"></div><div class="joy-skeleton joy-skeleton--rect" role="progressbar" aria-busy="true" aria-label="Loading card" style="height: 64px; flex: 1;"></div></div>`) +
-      hubCell("Spin", `<div class="hub-row">${[["sm", 16], ["md", 24], ["lg", 36]].map(([s, px]) => `<div class="joy-spin" role="status" aria-busy="true">${hubSvg.spin(px)}<span class="joy-spin__tip">${s}</span></div>`).join("")}</div>`),
+      hubCell("Spin", `<div class="hub-row">${[["sm", 16], ["md", 24], ["lg", 36]].map(([s, px]) => `<div class="joy-spin" role="status" aria-busy="true">${hubSvg.spin(px)}<span class="joy-spin__tip">${s}</span></div>`).join("")}</div>`) +
+      hubCell("ThinkingDots", `<div class="hub-row">${["sm", "md"].map((s) => `<span class="joy-thinking-dots joy-thinking-dots--${s}" role="status" aria-live="polite"><span class="joy-thinking-dots__dot" aria-hidden="true"></span><span class="joy-thinking-dots__dot" aria-hidden="true"></span><span class="joy-thinking-dots__dot" aria-hidden="true"></span><span class="joy-thinking-dots__label">Thinking...</span></span>`).join("")}</div>`),
     "",
   );
   const imageCard = hubCard(
@@ -836,7 +837,7 @@ const hubSelectSearchable = (wrapperId, listboxId) => {
     .join("");
 
   return `<div class="joy-select-wrapper joy-select-wrapper--md" id="${wrapperId}" style="position: relative;">
-    <button type="button" class="joy-select" role="combobox" aria-expanded="false" aria-haspopup="listbox" aria-controls="${listboxId}" onclick="toggleHubSelect(this)">
+    <button type="button" class="joy-select" role="combobox" aria-label="Instrument" aria-expanded="false" aria-haspopup="listbox" aria-controls="${listboxId}" onclick="toggleHubSelect(this)">
       <span class="joy-select__value">${options[0].label}</span>
       <span class="joy-select__arrow">${chevronDown}</span>
     </button>
@@ -854,7 +855,7 @@ const hubSelectSearchable = (wrapperId, listboxId) => {
 
 const hubCascaderInteractive = (id = "demo-cascader") => {
   return `<div class="joy-cascader" id="${id}" style="position: relative; width: 100%;">
-    <div class="joy-cascader__control" role="combobox" aria-expanded="false" tabindex="0" onclick="toggleHubCascader('${id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleHubCascader('${id}');}">
+    <div class="joy-cascader__control" role="combobox" aria-label="Market" aria-expanded="false" tabindex="0" onclick="toggleHubCascader('${id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleHubCascader('${id}');}">
       <span class="joy-cascader__value" id="${id}-val">Markets / Perpetual Futures / BTC-USDT</span>
       <button type="button" class="joy-cascader__clear" aria-label="Clear selection" onclick="clearHubCascader(event, '${id}')">${closeIcon}</button>
       <span class="joy-cascader__arrow">${chevronDown}</span>
@@ -907,7 +908,7 @@ const hubCascaderInteractive = (id = "demo-cascader") => {
 
 const hubTreeSelectInteractive = (id = "demo-treeselect") => {
   return `<div class="joy-treeselect" id="${id}" style="position: relative; width: 100%;">
-    <div class="joy-treeselect__control" role="combobox" aria-expanded="false" tabindex="0" onclick="toggleHubTreeSelect('${id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleHubTreeSelect('${id}');}">
+    <div class="joy-treeselect__control" role="combobox" aria-label="Markets" aria-expanded="false" tabindex="0" onclick="toggleHubTreeSelect('${id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleHubTreeSelect('${id}');}">
       <span class="joy-treeselect__tags" id="${id}-tags">
         <span class="joy-treeselect__tag" data-val="research">Research<button type="button" class="joy-treeselect__tag-remove" aria-label="Remove Research" onclick="removeHubTreeTag(event, '${id}', 'research')">${closeIcon}</button></span>
         <span class="joy-treeselect__tag" data-val="quant">Quant Core<button type="button" class="joy-treeselect__tag-remove" aria-label="Remove Quant Core" onclick="removeHubTreeTag(event, '${id}', 'quant')">${closeIcon}</button></span>
@@ -5962,7 +5963,7 @@ ${navigationHtml}
               <td>Loading State</td>
               <td>
                 <div style="display: flex; align-items: center; gap: 12px;">
-                  <button class="joy-switch" id="btn-loading-switch" role="switch" aria-checked="false" onclick="toggleBtnLoading()">
+                  <button class="joy-switch" id="btn-loading-switch" role="switch" aria-checked="false" aria-label="Loading state" onclick="toggleBtnLoading()">
                     <span class="joy-switch__thumb"></span>
                   </button>
                   <span id="btn-loading-status" style="font-size: var(--joy-font-size-sm); font-weight: 500; color: var(--joy-text-muted);">Idle</span>
@@ -6026,7 +6027,7 @@ ${navigationHtml}
               <td>Error State</td>
               <td>
                 <div style="display: flex; align-items: center; gap: 12px;">
-                  <button class="joy-switch" id="input-error-switch" role="switch" aria-checked="false" onclick="toggleInputError()">
+                  <button class="joy-switch" id="input-error-switch" role="switch" aria-checked="false" aria-label="Error state" onclick="toggleInputError()">
                     <span class="joy-switch__thumb"></span>
                   </button>
                   <span id="input-error-status" style="font-size: var(--joy-font-size-sm); font-weight: 500; color: var(--joy-text-muted);">Normal (No Error)</span>
@@ -6161,6 +6162,9 @@ ${navigationHtml}
             <button type="button" class="joy-button joy-button--solid joy-button--md" aria-haspopup="dialog" onclick="openDemoModal()">
               Open Confirm Modal
             </button>
+            <button type="button" class="joy-button joy-button--outline joy-button--md" aria-haspopup="dialog" onclick="openDemoCommandPalette()">
+              Open Command Palette
+            </button>
           </div>
         </div>
 
@@ -6193,7 +6197,7 @@ ${navigationHtml}
             </div>
           </div>
           <div class="hub-demo-footer">
-            Selected action: <strong id="dropdown-selection-text" style="color: var(--joy-accent-default);">None</strong>
+            Selected action: <strong id="dropdown-selection-text" style="color: var(--joy-accent-text);">None</strong>
           </div>
         </div>
       </section>
@@ -6245,7 +6249,7 @@ ${navigationHtml}
             <div style="width: 100%;">
               <div style="font-size: var(--joy-font-size-xs); font-weight: 600; color: var(--joy-text-secondary); margin-bottom: 6px;">STANDARD SELECT (&lt; 6 OPTIONS)</div>
               <div class="joy-select-wrapper">
-                <select class="joy-select" id="demo-order-select" onchange="handleSelectOrderType(this.value)">
+                <select class="joy-select" id="demo-order-select" aria-label="Order type" onchange="handleSelectOrderType(this.value)">
                   <option value="limit">Limit Order (Default)</option>
                   <option value="market">Market Execution (Aggressive)</option>
                   <option value="stop_loss">Stop Loss Market</option>
@@ -6531,7 +6535,7 @@ ${navigationHtml}
           <div class="canvas" style="flex-direction: column; gap: 24px; align-items: flex-start; max-width: 600px; margin: 0 auto; position: relative; padding-bottom: 360px;">
             <div style="width: 100%;">
               <label style="display: block; font-size: var(--joy-font-size-sm); font-weight: 600; margin-bottom: 6px; color: var(--joy-text-muted);">Standard Date Picker</label>
-              <div class="joy-date-picker" id="demo-date-picker-wrap" tabindex="0" role="combobox" aria-expanded="false" aria-haspopup="dialog" style="cursor: pointer; position: relative;">
+              <div class="joy-date-picker" id="demo-date-picker-wrap" tabindex="0" role="combobox" aria-label="Date" aria-controls="demo-single-calendar-popover" aria-expanded="false" aria-haspopup="dialog" style="cursor: pointer; position: relative;">
                 <input type="text" readonly class="joy-date-picker__input" id="demo-single-date" value="2026-09-19" placeholder="Select date">
                 <div class="joy-date-picker__actions">
                   <button type="button" class="joy-date-picker__clear" id="demo-single-date-clear" aria-label="Clear date">
@@ -6556,7 +6560,7 @@ ${navigationHtml}
                 <label style="font-size: var(--joy-font-size-sm); font-weight: 600; color: var(--joy-text-muted); overflow-wrap: anywhere;">Constrained Picker (Min/Max, Blackout, Weekends)</label>
                 <span class="joy-tag joy-tag--subtle joy-tag--warning" style="font-size: 11px;">Restricted</span>
               </div>
-              <div class="joy-date-picker" id="demo-constrained-date-picker-wrap" tabindex="0" role="combobox" aria-expanded="false" aria-haspopup="dialog" style="cursor: pointer; position: relative;">
+              <div class="joy-date-picker" id="demo-constrained-date-picker-wrap" tabindex="0" role="combobox" aria-label="Constrained date" aria-controls="demo-constrained-calendar-popover" aria-expanded="false" aria-haspopup="dialog" style="cursor: pointer; position: relative;">
                 <input type="text" readonly class="joy-date-picker__input" id="demo-constrained-date" value="2026-09-15" placeholder="Select weekday in range">
                 <div class="joy-date-picker__actions">
                   <button type="button" class="joy-date-picker__clear" id="demo-constrained-date-clear" aria-label="Clear date">
@@ -10277,6 +10281,23 @@ ${navigationHtml}
     </div>
   </div>
 
+  <!-- Interactive Demo CommandPalette -->
+  <div id="demo-command-palette-container" data-hub-dialog style="display: none;">
+    <div class="joy-command-palette-backdrop" role="presentation" onclick="closeDemoCommandPalette(event)">
+      <div class="joy-command-palette" role="dialog" aria-modal="true" aria-label="Command palette">
+        <div class="joy-command-palette__search">
+          <span class="joy-command-palette__search-icon" aria-hidden="true">${iconSvg("Search", "1.125rem")}</span>
+          <input type="text" class="joy-command-palette__input" placeholder="Type a command or search assets..." aria-label="Type a command or search assets...">
+          <button type="button" class="joy-command-palette__close" aria-label="Close command palette" onclick="closeDemoCommandPalette()">${iconSvg("Close", "1rem")}</button>
+        </div>
+        <div class="joy-command-palette__list" role="listbox" aria-label="Commands">
+          <button type="button" role="option" aria-selected="true" class="joy-command-palette__item joy-command-palette__item--active"><div class="joy-command-palette__item-main"><span class="joy-command-palette__group">Orders</span><span class="joy-command-palette__label">New limit order</span></div><kbd class="joy-command-palette__kbd">N</kbd></button>
+          <button type="button" role="option" aria-selected="false" class="joy-command-palette__item"><div class="joy-command-palette__item-main"><span class="joy-command-palette__group">Views</span><span class="joy-command-palette__label">Open blotter</span><span class="joy-command-palette__desc">Fills and working orders</span></div></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Interactive Demo ImagePreview -->
   <div id="demo-image-preview-container" data-hub-dialog style="display: none;">
     <div class="joy-image-preview-mask" role="dialog" aria-modal="true" aria-label="Image preview" onclick="if (event.target === this) closeImagePreview()">
@@ -10876,6 +10897,21 @@ ${navigationHtml}
       hubOpenDialog('demo-modal-container', '.joy-modal__close');
     }
 
+    function hubCalGrid(weekdays, cells) {
+      let rows = '<div class="joy-calendar__row" role="row">' + weekdays.map(w => '<div class="joy-calendar__weekday" role="columnheader">' + w + '</div>').join('') + '</div>';
+      for (let i = 0; i < cells.length; i += 7) rows += '<div class="joy-calendar__row" role="row">' + cells.slice(i, i + 7).join('') + '</div>';
+      return '<div class="joy-calendar__grid" role="grid">' + rows + '</div>';
+    }
+
+    function openDemoCommandPalette() {
+      hubOpenDialog('demo-command-palette-container', '.joy-command-palette__input');
+    }
+
+    function closeDemoCommandPalette(e) {
+      if (e && e.target !== e.currentTarget) return;
+      hubCloseDialog('demo-command-palette-container');
+    }
+
     function closeDemoModal(e) {
       if (e && e.target !== e.currentTarget) return;
       hubCloseDialog('demo-modal-container');
@@ -11208,9 +11244,7 @@ ${navigationHtml}
                 '</button>' +
               '</div>' +
             '</div>' +
-            '<div class="joy-calendar__grid" role="grid">' +
-              weekdays.map(w => '<div class="joy-calendar__weekday">' + w + '</div>').join('') +
-              matrix.map(c => {
+            hubCalGrid(weekdays, matrix.map(c => {
                 const sel = c.dateString === curVal;
                 const dis = isCellDisabled(c.date, c.dateString);
                 const cls = [
@@ -11220,9 +11254,8 @@ ${navigationHtml}
                   sel ? 'joy-calendar__cell--selected' : '',
                   dis ? 'joy-calendar__cell--disabled' : ''
                 ].filter(Boolean).join(' ');
-                return '<button type="button" class="' + cls + '" data-date="' + c.dateString + '"' + (dis ? ' disabled aria-disabled="true"' : '') + '>' + c.dayNumber + '</button>';
-              }).join('') +
-            '</div>' +
+                return '<button type="button" role="gridcell" class="' + cls + '" data-date="' + c.dateString + '"' + (dis ? ' disabled aria-disabled="true"' : '') + '>' + c.dayNumber + '</button>';
+              })) +
             '<div class="joy-calendar__footer">' +
               '<button type="button" class="joy-calendar__action-btn"' + (isDemoSingle ? ' id="single-today-btn"' : '') + ' data-act="today">Today</button>' +
             '</div>' +
@@ -11429,13 +11462,10 @@ ${navigationHtml}
                 '</div>' +
                 '<div style="width: 24px;"></div>' +
               '</div>' +
-              '<div class="joy-calendar__grid" role="grid">' +
-                weekdays.map(w => '<div class="joy-calendar__weekday">' + w + '</div>').join('') +
-                leftMatrix.map(c => {
+              hubCalGrid(weekdays, leftMatrix.map(c => {
                   const dis = isRangeCellDisabled(c.date, c.dateString);
-                  return '<button type="button" class="' + cellClass(c) + '" data-date="' + c.dateString + '"' + (dis ? ' disabled aria-disabled="true"' : '') + '>' + c.dayNumber + '</button>';
-                }).join('') +
-              '</div>' +
+                  return '<button type="button" role="gridcell" class="' + cellClass(c) + '" data-date="' + c.dateString + '"' + (dis ? ' disabled aria-disabled="true"' : '') + '>' + c.dayNumber + '</button>';
+                })) +
             '</div>' +
             '<div class="joy-calendar__pane">' +
               '<div class="joy-calendar__header">' +
@@ -11456,13 +11486,10 @@ ${navigationHtml}
                   '</button>' +
                 '</div>' +
               '</div>' +
-              '<div class="joy-calendar__grid" role="grid">' +
-                weekdays.map(w => '<div class="joy-calendar__weekday">' + w + '</div>').join('') +
-                rightMatrix.map(c => {
+              hubCalGrid(weekdays, rightMatrix.map(c => {
                   const dis = isRangeCellDisabled(c.date, c.dateString);
-                  return '<button type="button" class="' + cellClass(c) + '" data-date="' + c.dateString + '"' + (dis ? ' disabled aria-disabled="true"' : '') + '>' + c.dayNumber + '</button>';
-                }).join('') +
-              '</div>' +
+                  return '<button type="button" role="gridcell" class="' + cellClass(c) + '" data-date="' + c.dateString + '"' + (dis ? ' disabled aria-disabled="true"' : '') + '>' + c.dayNumber + '</button>';
+                })) +
             '</div>' +
           '</div>' +
           '<div class="joy-calendar__footer">' +

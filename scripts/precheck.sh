@@ -10,6 +10,26 @@ echo "0. Linking workspace packages (pnpm install --frozen-lockfile)..."
 # install its node_modules links are missing and its tests cannot resolve siblings.
 pnpm install --frozen-lockfile --prefer-offline >/dev/null
 
+echo "0a. Quality gates: self-test [blocking]..."
+bash scripts/quality-gates/test-quality-gates.sh
+
+# Warn mode: prints a fix: commit that ships without a test, never blocks. Drop QG_MODE to block.
+echo "0b. Quality gate: fix needs a test [warn]..."
+RELEASE_VERSION="$(python3 -c 'import json;print(json.load(open(".release.json"))["version"])')"
+[ -n "$RELEASE_VERSION" ] || { echo "ERROR: .release.json has no version" >&2; exit 1; }
+RELEASE_REF="release/$RELEASE_VERSION"
+git rev-parse --verify --quiet "$RELEASE_REF" >/dev/null || RELEASE_REF="origin/$RELEASE_REF"
+if ! git rev-parse --verify --quiet "$RELEASE_REF" >/dev/null; then
+  echo "   SKIPPED: no release/$RELEASE_VERSION branch here (local or origin)"
+elif ! QG_BASE="$(git merge-base HEAD "$RELEASE_REF")"; then
+  echo "   SKIPPED: no merge-base with $RELEASE_REF (shallow clone?)"
+elif [ "$QG_BASE" = "$(git rev-parse HEAD)" ]; then
+  echo "   SKIPPED: HEAD is on $RELEASE_REF itself; the feature worktree's run is the check"
+else
+  QG_MODE=warn bash scripts/quality-gates/qg-bugfix-needs-test.sh "$QG_BASE" \
+    --exempt-file scripts/quality-gates/fix-exempt.txt
+fi
+
 echo "1. Validating Zero Emoji Policy in source files..."
 # Ensure no OS emoji in codebase via Python UTF-32 regex
 python3 -c "

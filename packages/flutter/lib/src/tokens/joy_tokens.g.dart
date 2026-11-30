@@ -335,6 +335,7 @@ class JoyBorderTokens {
   final Color strong;
   final Color focus;
   final Color disabled;
+  final Color bevel;
 
   const JoyBorderTokens({
     required this.subtle,
@@ -342,6 +343,7 @@ class JoyBorderTokens {
     required this.strong,
     required this.focus,
     required this.disabled,
+    required this.bevel,
   });
 
   JoyBorderTokens copyWith({
@@ -350,6 +352,7 @@ class JoyBorderTokens {
     Color? strong,
     Color? focus,
     Color? disabled,
+    Color? bevel,
   }) {
     return JoyBorderTokens(
       subtle: subtle ?? this.subtle,
@@ -357,6 +360,7 @@ class JoyBorderTokens {
       strong: strong ?? this.strong,
       focus: focus ?? this.focus,
       disabled: disabled ?? this.disabled,
+      bevel: bevel ?? this.bevel,
     );
   }
 
@@ -368,6 +372,7 @@ class JoyBorderTokens {
       strong: Color.lerp(strong, other.strong, t) ?? strong,
       focus: Color.lerp(focus, other.focus, t) ?? focus,
       disabled: Color.lerp(disabled, other.disabled, t) ?? disabled,
+      bevel: Color.lerp(bevel, other.bevel, t) ?? bevel,
     );
   }
 }
@@ -815,6 +820,7 @@ class JoyThemeTokens extends ThemeExtension<JoyThemeTokens> {
     strong: Color(0xFF52504A),
     focus: Color(0xFF856515),
     disabled: Color(0xFFE3DCCC),
+    bevel: Color(0xB3FFFFFF),
     ),
     accent: JoyAccentTokens(
     base: Color(0xFFC49A3A),
@@ -895,7 +901,7 @@ class JoyThemeTokens extends ThemeExtension<JoyThemeTokens> {
     raised: Color(0xFF14253E),
     sunken: Color(0xFF0A121F),
     disabled: Color(0xFF111B2B),
-    overlay: Color(0xFF111B2B),
+    overlay: Color(0xFF14253E),
     inverse: Color(0xFFF8F3E8),
     thumb: Color(0xFFF8F3E8),
     clayBg: Color(0xFF63311B),
@@ -922,6 +928,7 @@ class JoyThemeTokens extends ThemeExtension<JoyThemeTokens> {
     strong: Color(0xFF7487A5),
     focus: Color(0xFFDAB362),
     disabled: Color(0xFF132033),
+    bevel: Color(0x24FFFFFF),
     ),
     accent: JoyAccentTokens(
     base: Color(0xFFDAB362),
@@ -1029,6 +1036,7 @@ class JoyThemeTokens extends ThemeExtension<JoyThemeTokens> {
     strong: Color(0xFF475569),
     focus: Color(0xFF1E40AF),
     disabled: Color(0xFFE3DCCC),
+    bevel: Color(0xB3FFFFFF),
     ),
     accent: JoyAccentTokens(
     base: Color(0xFF1E40AF),
@@ -1109,7 +1117,7 @@ class JoyThemeTokens extends ThemeExtension<JoyThemeTokens> {
     raised: Color(0xFF1E293B),
     sunken: Color(0xFF060910),
     disabled: Color(0xFF111B2B),
-    overlay: Color(0xFF111B2B),
+    overlay: Color(0xFF14253E),
     inverse: Color(0xFFF8F3E8),
     thumb: Color(0xFFF8F3E8),
     clayBg: Color(0xFF63311B),
@@ -1136,6 +1144,7 @@ class JoyThemeTokens extends ThemeExtension<JoyThemeTokens> {
     strong: Color(0xFF94A3B8),
     focus: Color(0xFF60A5FA),
     disabled: Color(0xFF132033),
+    bevel: Color(0x24FFFFFF),
     ),
     accent: JoyAccentTokens(
     base: Color(0xFF2563EB),
@@ -1243,6 +1252,7 @@ class JoyThemeTokens extends ThemeExtension<JoyThemeTokens> {
     strong: Color(0xFF765A4C),
     focus: Color(0xFF9C4221),
     disabled: Color(0xFFE3DCCC),
+    bevel: Color(0xB3FFFFFF),
     ),
     accent: JoyAccentTokens(
     base: Color(0xFF9C4221),
@@ -1323,7 +1333,7 @@ class JoyThemeTokens extends ThemeExtension<JoyThemeTokens> {
     raised: Color(0xFF2D201A),
     sunken: Color(0xFF0F0A08),
     disabled: Color(0xFF111B2B),
-    overlay: Color(0xFF111B2B),
+    overlay: Color(0xFF14253E),
     inverse: Color(0xFFF8F3E8),
     thumb: Color(0xFFF8F3E8),
     clayBg: Color(0xFF63311B),
@@ -1350,6 +1360,7 @@ class JoyThemeTokens extends ThemeExtension<JoyThemeTokens> {
     strong: Color(0xFFA47C66),
     focus: Color(0xFFE58B5D),
     disabled: Color(0xFF132033),
+    bevel: Color(0x24FFFFFF),
     ),
     accent: JoyAccentTokens(
     base: Color(0xFFD97746),
@@ -1457,6 +1468,7 @@ class JoyThemeTokens extends ThemeExtension<JoyThemeTokens> {
     strong: Color(0xFF526071),
     focus: Color(0xFF0369A1),
     disabled: Color(0xFFE3DCCC),
+    bevel: Color(0xB3FFFFFF),
     ),
     accent: JoyAccentTokens(
     base: Color(0xFF0369A1),
@@ -1537,7 +1549,7 @@ class JoyThemeTokens extends ThemeExtension<JoyThemeTokens> {
     raised: Color(0xFF1E293B),
     sunken: Color(0xFF070B12),
     disabled: Color(0xFF111B2B),
-    overlay: Color(0xFF111B2B),
+    overlay: Color(0xFF14253E),
     inverse: Color(0xFFF8F3E8),
     thumb: Color(0xFFF8F3E8),
     clayBg: Color(0xFF63311B),
@@ -1564,6 +1576,7 @@ class JoyThemeTokens extends ThemeExtension<JoyThemeTokens> {
     strong: Color(0xFF94A3B8),
     focus: Color(0xFF7AA9BF),
     disabled: Color(0xFF132033),
+    bevel: Color(0x24FFFFFF),
     ),
     accent: JoyAccentTokens(
     base: Color(0xFF075985),
@@ -1671,6 +1684,7 @@ class JoyThemeTokens extends ThemeExtension<JoyThemeTokens> {
     strong: Color(0xFF526F5F),
     focus: Color(0xFF143D2B),
     disabled: Color(0xFFE3DCCC),
+    bevel: Color(0xB3FFFFFF),
     ),
     accent: JoyAccentTokens(
     base: Color(0xFF143D2B),
@@ -1751,7 +1765,7 @@ class JoyThemeTokens extends ThemeExtension<JoyThemeTokens> {
     raised: Color(0xFF173328),
     sunken: Color(0xFF050C08),
     disabled: Color(0xFF111B2B),
-    overlay: Color(0xFF111B2B),
+    overlay: Color(0xFF14253E),
     inverse: Color(0xFFF8F3E8),
     thumb: Color(0xFFF8F3E8),
     clayBg: Color(0xFF63311B),
@@ -1778,6 +1792,7 @@ class JoyThemeTokens extends ThemeExtension<JoyThemeTokens> {
     strong: Color(0xFF84A28E),
     focus: Color(0xFFD6B64A),
     disabled: Color(0xFF132033),
+    bevel: Color(0x24FFFFFF),
     ),
     accent: JoyAccentTokens(
     base: Color(0xFF22593D),
@@ -1885,6 +1900,7 @@ class JoyThemeTokens extends ThemeExtension<JoyThemeTokens> {
     strong: Color(0xFF000000),
     focus: Color(0xFF000000),
     disabled: Color(0xFFE3DCCC),
+    bevel: Color(0xB3FFFFFF),
     ),
     accent: JoyAccentTokens(
     base: Color(0xFF14253E),
@@ -1965,7 +1981,7 @@ class JoyThemeTokens extends ThemeExtension<JoyThemeTokens> {
     raised: Color(0xFF14253E),
     sunken: Color(0xFF000000),
     disabled: Color(0xFF111B2B),
-    overlay: Color(0xFF111B2B),
+    overlay: Color(0xFF14253E),
     inverse: Color(0xFFF8F3E8),
     thumb: Color(0xFFF8F3E8),
     clayBg: Color(0xFF63311B),
@@ -1992,6 +2008,7 @@ class JoyThemeTokens extends ThemeExtension<JoyThemeTokens> {
     strong: Color(0xFFFFFFFF),
     focus: Color(0xFFFFFFFF),
     disabled: Color(0xFF132033),
+    bevel: Color(0x24FFFFFF),
     ),
     accent: JoyAccentTokens(
     base: Color(0xFFFFFFFF),
@@ -2099,6 +2116,7 @@ class JoyThemeTokens extends ThemeExtension<JoyThemeTokens> {
     strong: Color(0xFF14253E),
     focus: Color(0xFF14253E),
     disabled: Color(0xFFD5DBE6),
+    bevel: Color(0xB3FFFFFF),
     ),
     accent: JoyAccentTokens(
     base: Color(0xFFDAB362),
@@ -2206,6 +2224,7 @@ class JoyThemeTokens extends ThemeExtension<JoyThemeTokens> {
     strong: Color(0xFFEEF2F8),
     focus: Color(0xFFEEF2F8),
     disabled: Color(0xFF223250),
+    bevel: Color(0x24FFFFFF),
     ),
     accent: JoyAccentTokens(
     base: Color(0xFFDAB362),

@@ -1,0 +1,133 @@
+import { test, expect, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { modalContainer, setTheme, settle, type Theme } from "./helpers";
+
+// F-102: WCAG 2.2 AA gate. Zero critical/serious axe violations on the key surfaces, light + dark,
+// at the desktop and phone projects of playwright.config.ts.
+
+const TAGS = ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"];
+
+interface Surface {
+  name: string;
+  view: string;
+  scope: string;
+  open?: (page: Page) => Promise<void>;
+}
+
+const surfaces: Surface[] = [
+  { name: "Button", view: "button", scope: "#view-button" },
+  { name: "Input", view: "input", scope: "#view-input" },
+  { name: "Select", view: "select", scope: "#view-select" },
+  { name: "Tabs", view: "tabs", scope: "#view-tabs" },
+  { name: "Dropdown", view: "dropdown", scope: "#view-dropdown" },
+  { name: "DatePicker", view: "date-picker", scope: "#view-date-picker" },
+  {
+    name: "DatePicker calendar",
+    view: "date-picker",
+    scope: "#demo-single-calendar-popover",
+    open: async (page) => {
+      await page.locator("#demo-date-picker-wrap").click();
+      await expect(page.locator("#demo-single-calendar-popover")).toBeVisible();
+    },
+  },
+  {
+    name: "Modal",
+    view: "modal",
+    scope: modalContainer,
+    open: async (page) => {
+      await page.locator('#view-modal [onclick="openDemoModal()"]').click();
+      await expect(page.locator(`${modalContainer} .joy-modal`)).toBeVisible();
+    },
+  },
+  {
+    name: "Popconfirm",
+    view: "modal",
+    scope: modalContainer,
+    open: async (page) => {
+      await page.locator('#view-modal [onclick="openDemoModal()"]').click();
+      await settle(page, modalContainer);
+      await page
+        .locator(`${modalContainer} .joy-popconfirm__trigger button`)
+        .click();
+      await expect(page.locator("#hub-popconfirm-modal")).toBeVisible();
+    },
+  },
+  {
+    name: "Drawer",
+    view: "drawer",
+    scope: "#demo-drawer-container",
+    open: async (page) => {
+      await page
+        .locator("#view-drawer [onclick=\"openDemoDrawer('right')\"]")
+        .click();
+      await expect(
+        page.locator("#demo-drawer-container .joy-drawer"),
+      ).toBeVisible();
+    },
+  },
+  {
+    name: "CommandPalette",
+    view: "modal",
+    scope: "#demo-command-palette-container",
+    open: async (page) => {
+      await page
+        .locator('#view-modal [onclick="openDemoCommandPalette()"]')
+        .click();
+      await expect(
+        page.locator("#demo-command-palette-container .joy-command-palette"),
+      ).toBeVisible();
+      await expect(page.locator(".joy-command-palette__input")).toBeFocused();
+    },
+  },
+];
+
+const themes: Theme[] = ["light", "dark"];
+
+for (const surface of surfaces) {
+  for (const theme of themes) {
+    test(`${surface.name} (${theme}) has no critical or serious axe violations`, async ({
+      page,
+    }) => {
+      await page.goto(`/#${surface.view}`);
+      await expect(page.locator(`#view-${surface.view}`)).toHaveClass(/active/);
+      await setTheme(page, theme);
+      if (surface.open) await surface.open(page);
+      await settle(page);
+
+      const { violations } = await new AxeBuilder({ page })
+        .include(surface.scope)
+        .withTags(TAGS)
+        .analyze();
+      const blocking = violations
+        .filter((v) => v.impact === "critical" || v.impact === "serious")
+        .map(
+          (v) =>
+            `${v.id} (${v.impact}): ${v.nodes.map((n) => `${n.target.join(" ")} [${n.failureSummary?.replace(/\s+/g, " ")}]`).join(", ")}`,
+        );
+      expect(blocking).toEqual([]);
+    });
+  }
+}
+
+test("CommandPalette demo: Tab stays inside, Escape closes and returns focus to the opener", async ({
+  page,
+}) => {
+  await page.goto("/#modal");
+  const opener = page.locator(
+    '#view-modal [onclick="openDemoCommandPalette()"]',
+  );
+  await opener.click();
+  const palette = page.locator(
+    "#demo-command-palette-container .joy-command-palette",
+  );
+  await expect(palette).toBeVisible();
+  for (let i = 0; i < 5; i++) {
+    await page.keyboard.press("Tab");
+    expect(
+      await palette.evaluate((el) => el.contains(document.activeElement)),
+    ).toBe(true);
+  }
+  await page.keyboard.press("Escape");
+  await expect(palette).toBeHidden();
+  await expect(opener).toBeFocused();
+});

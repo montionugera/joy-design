@@ -1,0 +1,1498 @@
+.joy-alert
+.joy-alert--danger
+.joy-alert--info
+.joy-alert--success
+.joy-alert--warning
+.joy-alert__actions
+.joy-alert__body
+.joy-alert__close
+.joy-alert__close::before
+.joy-alert__close:focus-visible
+.joy-alert__close:hover
+.joy-alert__desc
+.joy-alert__icon
+.joy-alert__title
+.joy-anchor
+.joy-anchor__ink
+.joy-anchor__ink-ball
+.joy-anchor__link
+.joy-anchor__link--active
+.joy-anchor__link:focus-visible
+.joy-anchor__link:hover
+.joy-audio-player
+.joy-audio-player--playing
+.joy-audio-player__bar
+.joy-audio-player__bar--played
+.joy-audio-player__controls
+.joy-audio-player__ctrl-btn
+.joy-audio-player__ctrl-btn--active
+.joy-audio-player__ctrl-btn:focus-visible
+.joy-audio-player__ctrl-btn:hover
+.joy-audio-player__cue
+.joy-audio-player__cue--active
+.joy-audio-player__cue-label
+.joy-audio-player__cue-time
+.joy-audio-player__cue:focus-visible
+.joy-audio-player__cue:hover
+.joy-audio-player__cues
+.joy-audio-player__info
+.joy-audio-player__play-btn
+.joy-audio-player__play-btn:focus-visible
+.joy-audio-player__play-btn:hover
+.joy-audio-player__range
+.joy-audio-player__rate-btn
+.joy-audio-player__scrubber
+.joy-audio-player__subtitle
+.joy-audio-player__timecode
+.joy-audio-player__title
+.joy-audio-player__title-row
+.joy-audio-player__top
+.joy-audio-player__waveform
+.joy-avatar
+.joy-avatar--brand
+.joy-avatar--circle
+.joy-avatar--danger
+.joy-avatar--info
+.joy-avatar--lg
+.joy-avatar--lg .joy-avatar__badge
+.joy-avatar--md
+.joy-avatar--md .joy-avatar__badge
+.joy-avatar--neutral
+.joy-avatar--sm
+.joy-avatar--sm .joy-avatar__badge
+.joy-avatar--square
+.joy-avatar--success
+.joy-avatar--warning
+.joy-avatar-group
+.joy-avatar-group .joy-avatar
+.joy-avatar-group .joy-avatar:hover
+.joy-avatar-group__overflow
+.joy-avatar__badge
+.joy-avatar__badge--offline
+.joy-avatar__badge--online
+.joy-avatar__fallback
+.joy-avatar__image
+.joy-badge
+.joy-badge--brand
+.joy-badge--danger
+.joy-badge--md
+.joy-badge--neutral
+.joy-badge--sm
+.joy-badge--success
+.joy-badge--warning
+.joy-badge__dot
+.joy-bento-card
+.joy-bento-card--col-1
+.joy-bento-card--col-10
+.joy-bento-card--col-11
+.joy-bento-card--col-12
+.joy-bento-card--col-2
+.joy-bento-card--col-3
+.joy-bento-card--col-4
+.joy-bento-card--col-5
+.joy-bento-card--col-6
+.joy-bento-card--col-7
+.joy-bento-card--col-8
+.joy-bento-card--col-9
+.joy-bento-card--col-span-1
+.joy-bento-card--col-span-10
+.joy-bento-card--col-span-11
+.joy-bento-card--col-span-12
+.joy-bento-card--col-span-2
+.joy-bento-card--col-span-3
+.joy-bento-card--col-span-4
+.joy-bento-card--col-span-5
+.joy-bento-card--col-span-6
+.joy-bento-card--col-span-7
+.joy-bento-card--col-span-8
+.joy-bento-card--col-span-9
+.joy-bento-card:hover
+.joy-bento-card__badge
+.joy-bento-card__content
+.joy-bento-card__desc
+.joy-bento-card__title
+.joy-bento-grid
+.joy-bevel
+.joy-brand-banner
+.joy-brand-banner .joy-button--outline
+.joy-brand-banner .joy-button--outline:active:not(:disabled)
+.joy-brand-banner .joy-button--outline:active:not(:disabled):not(:focus-visible)
+.joy-brand-banner .joy-button--outline:hover:not(:disabled)
+.joy-brand-banner .joy-button--outline:hover:not(:disabled):not(:focus-visible)
+.joy-brand-banner--center
+.joy-brand-banner--center .joy-brand-banner__content
+.joy-brand-banner--center .joy-brand-banner__ctas
+.joy-brand-banner__content
+.joy-brand-banner__ctas
+.joy-brand-banner__eyebrow
+.joy-brand-banner__lattice
+.joy-brand-banner__lede
+.joy-brand-banner__title
+.joy-brand-mark
+.joy-breadcrumb
+.joy-breadcrumb li
+.joy-breadcrumb ol
+.joy-breadcrumb__current
+.joy-breadcrumb__link
+.joy-breadcrumb__link:focus-visible
+.joy-breadcrumb__link:hover
+.joy-breadcrumb__sep
+.joy-button
+.joy-button--block
+.joy-button--danger
+.joy-button--danger.joy-button--demo-hover:not(:disabled)
+.joy-button--danger:active:not(:disabled)
+.joy-button--danger:hover:not(:disabled)
+.joy-button--demo-hover:not(:disabled)
+.joy-button--ghost
+.joy-button--ghost.joy-button--demo-hover:not(:disabled)
+.joy-button--ghost:active:not(:disabled)
+.joy-button--ghost:hover:not(:disabled)
+.joy-button--icon-only
+.joy-button--icon-only .joy-button__spinner
+.joy-button--icon-only.joy-button--lg
+.joy-button--icon-only.joy-button--md
+.joy-button--icon-only.joy-button--sm
+.joy-button--lg
+.joy-button--link
+.joy-button--link.joy-button--demo-hover:not(:disabled)
+.joy-button--link:hover:not(:disabled)
+.joy-button--loading
+.joy-button--loading .joy-button__icon
+.joy-button--loading.joy-button--icon-only .joy-button__label
+.joy-button--md
+.joy-button--outline
+.joy-button--outline.joy-button--demo-hover:not(:disabled)
+.joy-button--outline:active:not(:disabled)
+.joy-button--outline:hover:not(:disabled)
+.joy-button--sm
+.joy-button--solid
+.joy-button--solid.joy-button--demo-hover:not(:disabled)
+.joy-button--solid:active:not(:disabled)
+.joy-button--solid:hover:not(:disabled)
+.joy-button--wave
+.joy-button--wave::after
+.joy-button.joy-button--demo-focus
+.joy-button:active:not(:disabled)
+.joy-button:disabled
+.joy-button:focus-visible
+.joy-button:focus:not(:focus-visible)
+.joy-button[aria-disabled="true"]
+.joy-button__icon
+.joy-button__icon > svg
+.joy-button__label
+.joy-button__spinner
+.joy-button__spinner-svg
+.joy-calendar-overlay
+.joy-calendar-overlay--dual
+.joy-calendar__action-btn
+.joy-calendar__action-btn:hover
+.joy-calendar__body
+.joy-calendar__cell
+.joy-calendar__cell--disabled
+.joy-calendar__cell--in-range
+.joy-calendar__cell--muted
+.joy-calendar__cell--range-end
+.joy-calendar__cell--range-start
+.joy-calendar__cell--selected
+.joy-calendar__cell--today
+.joy-calendar__cell:focus-visible
+.joy-calendar__cell:hover:not(.joy-calendar__cell--disabled)
+.joy-calendar__footer
+.joy-calendar__grid
+.joy-calendar__header
+.joy-calendar__nav-btn
+.joy-calendar__nav-btn:hover
+.joy-calendar__pane
+.joy-calendar__preset-btn
+.joy-calendar__preset-btn:hover
+.joy-calendar__presets
+.joy-calendar__row
+.joy-calendar__title
+.joy-calendar__weekday
+.joy-cascader
+.joy-cascader--disabled
+.joy-cascader--disabled .joy-cascader__control
+.joy-cascader--open .joy-cascader__arrow
+.joy-cascader:focus-within .joy-cascader__clear
+.joy-cascader:hover .joy-cascader__clear
+.joy-cascader__arrow
+.joy-cascader__clear
+.joy-cascader__clear:hover
+.joy-cascader__column
+.joy-cascader__column:last-child
+.joy-cascader__columns
+.joy-cascader__control
+.joy-cascader__control:focus
+.joy-cascader__control:focus-visible
+.joy-cascader__control:focus:not(:focus-visible)
+.joy-cascader__control:hover:not(:disabled)
+.joy-cascader__item
+.joy-cascader__item--active
+.joy-cascader__item--disabled
+.joy-cascader__item-arrow
+.joy-cascader__item-loading
+.joy-cascader__item-loading svg
+.joy-cascader__item:focus-visible
+.joy-cascader__item:hover
+.joy-cascader__item:hover:not(.joy-cascader__item--disabled) .joy-cascader__item-arrow
+.joy-cascader__panel
+.joy-cascader__placeholder
+.joy-cascader__value
+.joy-chart
+.joy-chart__canvas-base
+.joy-chart__canvas-container
+.joy-chart__canvas-overlay
+.joy-chart__hud
+.joy-chart__hud-item
+.joy-chart__hud-label
+.joy-chart__hud-value
+.joy-chart__hud-value--accent
+.joy-chart__hud-value--bear
+.joy-chart__hud-value--bull
+.joy-chart__sr
+.joy-checkbox
+.joy-checkbox input[type="checkbox"]
+.joy-checkbox input[type="checkbox"]:checked + .joy-checkbox__box
+.joy-checkbox input[type="checkbox"]:checked + .joy-checkbox__box::after
+.joy-checkbox input[type="checkbox"]:focus-visible + .joy-checkbox__box
+.joy-checkbox input[type="checkbox"]:indeterminate + .joy-checkbox__box
+.joy-checkbox input[type="checkbox"]:indeterminate + .joy-checkbox__box::after
+.joy-checkbox--disabled
+.joy-checkbox:has(input:disabled)
+.joy-checkbox:hover:not(.joy-checkbox--disabled) .joy-checkbox__box
+.joy-checkbox__box
+.joy-chronometer-dial
+.joy-chronometer-dial__btn
+.joy-chronometer-dial__btn--primary
+.joy-chronometer-dial__btn--secondary
+.joy-chronometer-dial__btn:active
+.joy-chronometer-dial__center
+.joy-chronometer-dial__controls
+.joy-chronometer-dial__dial-wrap
+.joy-chronometer-dial__label
+.joy-chronometer-dial__lap-item
+.joy-chronometer-dial__laps
+.joy-chronometer-dial__progress
+.joy-chronometer-dial__svg
+.joy-chronometer-dial__time
+.joy-chronometer-dial__track
+.joy-code-block
+.joy-code-block--with-lines
+.joy-code-block__body
+.joy-code-block__body code
+.joy-code-block__copy-btn
+.joy-code-block__copy-btn:focus-visible
+.joy-code-block__copy-btn:hover
+.joy-code-block__header
+.joy-code-block__lang
+.joy-code-block__lines
+.joy-code-block__meta
+.joy-code-block__title
+.joy-code-block__wrapper
+.joy-command-island
+.joy-command-island--bottom-fixed
+.joy-command-island--bottom-floating
+.joy-command-island--top-header
+.joy-command-island__inner
+.joy-command-island__item
+.joy-command-island__item--active
+.joy-command-island__item:hover
+.joy-command-island__kbd
+.joy-command-palette
+.joy-command-palette-backdrop
+.joy-command-palette__close
+.joy-command-palette__close:hover
+.joy-command-palette__desc
+.joy-command-palette__empty
+.joy-command-palette__group
+.joy-command-palette__input
+.joy-command-palette__item
+.joy-command-palette__item--active
+.joy-command-palette__item-main
+.joy-command-palette__item:hover
+.joy-command-palette__kbd
+.joy-command-palette__label
+.joy-command-palette__list
+.joy-command-palette__search
+.joy-command-palette__search-icon
+.joy-command-palette__search:focus-within
+.joy-context-filter-bar
+.joy-context-filter-bar__chip
+.joy-context-filter-bar__chip:disabled
+.joy-context-filter-bar__chip:focus-visible
+.joy-context-filter-bar__chip:focus:not(:focus-visible)
+.joy-context-filter-bar__chip:hover:not(:disabled):not([aria-pressed="true"])
+.joy-context-filter-bar__chip[aria-pressed="true"]
+.joy-context-filter-bar__chip[aria-pressed="true"] .joy-context-filter-bar__count
+.joy-context-filter-bar__chips
+.joy-context-filter-bar__count
+.joy-context-filter-bar__notice
+.joy-context-filter-bar__notice-action
+.joy-context-filter-bar__notice-action:focus-visible
+.joy-context-filter-bar__notice-action:focus:not(:focus-visible)
+.joy-court-radar
+.joy-court-radar--interactive .joy-court-radar__svg
+.joy-court-radar--surface-clay .joy-court-radar__court-bg
+.joy-court-radar--surface-grass .joy-court-radar__court-bg
+.joy-court-radar--surface-hard .joy-court-radar__court-bg
+.joy-court-radar--surface-indoor .joy-court-radar__court-bg
+.joy-court-radar__badge
+.joy-court-radar__court-wrap
+.joy-court-radar__header
+.joy-court-radar__line
+.joy-court-radar__net
+.joy-court-radar__shot-point
+.joy-court-radar__shot-point--in
+.joy-court-radar__shot-point--net
+.joy-court-radar__shot-point--out
+.joy-court-radar__svg
+.joy-court-radar__title
+.joy-court-radar__trajectory
+.joy-cta-section
+.joy-cta-section .joy-button--outline.joy-button--loading
+.joy-cta-section .joy-button--solid.joy-button--loading
+.joy-cta-section .joy-button--solid:active:not(:disabled)
+.joy-cta-section .joy-button--solid:hover:not(:disabled)
+.joy-cta-section .joy-button:disabled
+.joy-cta-section .joy-button[aria-disabled="true"]
+.joy-cta-section__actions
+.joy-cta-section__actions .joy-button
+.joy-cta-section__container
+.joy-cta-section__container .joy-button--outline
+.joy-cta-section__container .joy-button--outline:active:not(:disabled)
+.joy-cta-section__container .joy-button--outline:active:not(:disabled):not(:focus-visible)
+.joy-cta-section__container .joy-button--outline:hover:not(:disabled)
+.joy-cta-section__container .joy-button--outline:hover:not(:disabled):not(:focus-visible)
+.joy-cta-section__container .joy-button--solid
+.joy-cta-section__container .joy-button--solid.joy-button--loading
+.joy-cta-section__desc
+.joy-cta-section__title
+.joy-date-picker
+.joy-date-picker .joy-date-picker__input:focus-visible
+.joy-date-picker--disabled
+.joy-date-picker--disabled .joy-date-picker__input
+.joy-date-picker--error
+.joy-date-picker--lg
+.joy-date-picker--lg .joy-date-picker__input
+.joy-date-picker--open
+.joy-date-picker--sm
+.joy-date-picker--sm .joy-date-picker__input
+.joy-date-picker:focus-within
+.joy-date-picker:focus-within:not(:has(.joy-calendar-overlay:focus-within))
+.joy-date-picker:hover
+.joy-date-picker:hover .joy-date-picker__clear
+.joy-date-picker__actions
+.joy-date-picker__clear
+.joy-date-picker__clear:focus-visible
+.joy-date-picker__clear:hover
+.joy-date-picker__icon
+.joy-date-picker__input
+.joy-date-picker__input::-webkit-calendar-picker-indicator
+.joy-date-picker__input::placeholder
+.joy-date-picker__input:disabled
+.joy-date-picker__input:focus
+.joy-date-picker__input:focus-visible
+.joy-date-picker__input:focus:not(:focus-visible)
+.joy-date-picker__input:hover:not(:disabled)
+.joy-date-picker__input:read-only:not(:disabled)
+.joy-date-range-picker
+.joy-date-range-picker--disabled
+.joy-date-range-picker--disabled .joy-date-range-picker__input
+.joy-date-range-picker--error
+.joy-date-range-picker--open
+.joy-date-range-picker:focus-within
+.joy-date-range-picker:focus-within:not(:has(.joy-calendar-overlay:focus-within))
+.joy-date-range-picker:hover
+.joy-date-range-picker:hover .joy-date-range-picker__clear
+.joy-date-range-picker__actions
+.joy-date-range-picker__clear
+.joy-date-range-picker__clear:focus-visible
+.joy-date-range-picker__clear:hover
+.joy-date-range-picker__icon
+.joy-date-range-picker__input
+.joy-date-range-picker__input--active
+.joy-date-range-picker__input::-webkit-calendar-picker-indicator
+.joy-date-range-picker__sep
+.joy-date-range-picker__separator
+.joy-dense-row
+.joy-dense-row:last-child
+.joy-dense-row__delta
+.joy-dense-row__delta--critical
+.joy-dense-row__delta--info
+.joy-dense-row__delta--neutral
+.joy-dense-row__delta--positive
+.joy-dense-row__figure
+.joy-dense-row__label
+.joy-dense-row__right
+.joy-display
+.joy-divider
+.joy-divider--dashed
+.joy-divider--vertical
+.joy-divider--with-text
+.joy-divider--with-text::after
+.joy-divider--with-text::before
+.joy-divider__text
+.joy-drawer
+.joy-drawer--left
+.joy-drawer-backdrop
+.joy-drawer-backdrop--left
+.joy-drawer__body
+.joy-drawer__close
+.joy-drawer__close:hover
+.joy-drawer__footer
+.joy-drawer__header
+.joy-drawer__title
+.joy-dropdown
+.joy-dropdown-wrapper
+.joy-dropdown.joy-overlay--above
+.joy-dropdown:not(.joy-overlay)
+.joy-dropdown__empty
+.joy-dropdown__item
+.joy-dropdown__item--danger
+.joy-dropdown__item--danger:focus-visible
+.joy-dropdown__item--danger:hover
+.joy-dropdown__item:disabled
+.joy-dropdown__item:focus-visible
+.joy-dropdown__item:hover
+.joy-dropdown__search
+.joy-dropdown__search-wrapper
+.joy-dropdown__search:focus
+.joy-dropdown__search:focus-visible
+.joy-emblem
+.joy-emblem__disc
+.joy-emblem__field
+.joy-emblem__ring
+.joy-emblem__text
+.joy-empty-state
+.joy-empty-state__action
+.joy-empty-state__desc
+.joy-empty-state__icon
+.joy-empty-state__title
+.joy-faq-item
+.joy-faq-item--open
+.joy-faq-item--open .joy-faq-item__icon
+.joy-faq-item__content
+.joy-faq-item__icon
+.joy-faq-item__label
+.joy-faq-item__trigger
+.joy-faq-item__trigger:focus-visible
+.joy-faq-item__trigger:hover
+.joy-faq-list
+.joy-faq-section
+.joy-faq-section__header
+.joy-faq-section__subtitle
+.joy-faq-section__title
+.joy-feature-card
+.joy-feature-card:hover
+.joy-feature-card__badge
+.joy-feature-card__desc
+.joy-feature-card__icon
+.joy-feature-card__icon svg
+.joy-feature-card__link
+.joy-feature-card__link:focus-visible
+.joy-feature-card__link:hover
+.joy-feature-card__title
+.joy-feature-grid
+.joy-feature-grid--cols-2
+.joy-feature-grid--cols-3
+.joy-feature-grid--cols-4
+.joy-feature-grid--lead
+.joy-feature-grid--lead > :first-child
+.joy-feature-grid--lead > :first-child .joy-feature-card__title
+.joy-feature-grid--lead > :first-child:last-child
+.joy-feature-grid--lead > :nth-child(3n):last-child
+.joy-feature-grid--lead > :nth-child(3n+1):last-child
+.joy-filter-chips
+.joy-filter-chips--empty
+.joy-filter-chips__chip
+.joy-filter-chips__clear
+.joy-filter-chips__clear:focus-visible
+.joy-filter-chips__clear:hover
+.joy-filter-chips__icon
+.joy-filter-chips__label
+.joy-filter-chips__list
+.joy-filter-chips__remove
+.joy-filter-chips__remove:focus-visible
+.joy-filter-chips__remove:hover
+.joy-filter-chips__value
+.joy-flex
+.joy-form
+.joy-form--horizontal .joy-form-actions
+.joy-form--horizontal .joy-form-item
+.joy-form--horizontal .joy-form-item__actions
+.joy-form--horizontal .joy-form-item__label
+.joy-form--horizontal .joy-form-item__label::after
+.joy-form--label-left .joy-form-item__label
+.joy-form--no-colon .joy-form-item__label::after
+.joy-form-actions
+.joy-form-item
+.joy-form-item--error .joy-form-item__explain
+.joy-form-item--error .joy-input
+.joy-form-item--error .joy-input-number
+.joy-form-item--error .joy-select
+.joy-form-item--error .joy-textarea
+.joy-form-item--horizontal
+.joy-form-item--horizontal .joy-form-item__label
+.joy-form-item--horizontal .joy-form-item__label::after
+.joy-form-item--label-left .joy-form-item__label
+.joy-form-item--no-colon .joy-form-item__label::after
+.joy-form-item__actions
+.joy-form-item__control
+.joy-form-item__explain
+.joy-form-item__label
+.joy-form-item__required
+.joy-hero
+.joy-hero .joy-button--outline
+.joy-hero .joy-button--outline.joy-button--loading
+.joy-hero .joy-button--outline:hover:not(:disabled)
+.joy-hero .joy-button--solid.joy-button--loading
+.joy-hero .joy-button--solid:active:not(:disabled)
+.joy-hero .joy-button--solid:hover:not(:disabled)
+.joy-hero .joy-button:disabled
+.joy-hero .joy-button[aria-disabled="true"]
+.joy-hero__badge
+.joy-hero__ctas
+.joy-hero__ctas .joy-button
+.joy-hero__ctas:last-child
+.joy-hero__preview
+.joy-hero__secondary-cta
+.joy-hero__subtitle
+.joy-hero__title
+.joy-hero__title-emphasis
+.joy-image-preview-btn
+.joy-image-preview-btn--close
+.joy-image-preview-btn:hover
+.joy-image-preview-btn__icon--flip
+.joy-image-preview-counter
+.joy-image-preview-img
+.joy-image-preview-mask
+.joy-image-preview-nav
+.joy-image-preview-nav--next
+.joy-image-preview-nav--prev
+.joy-image-preview-stage
+.joy-image-preview-stage--dragging
+.joy-image-preview-stage--dragging .joy-image-preview-img
+.joy-image-preview-stage--zoomed
+.joy-image-preview-toolbar
+.joy-image-wrapper
+.joy-image-wrapper--previewable
+.joy-image__img
+.joy-image__overlay
+.joy-input
+.joy-input-number
+.joy-input-number .joy-input-number__input
+.joy-input-number .joy-input-number__input:focus
+.joy-input-number .joy-input-number__input:focus-visible
+.joy-input-number--disabled
+.joy-input-number--disabled .joy-input-number__handler-down
+.joy-input-number--disabled .joy-input-number__handler-up
+.joy-input-number--error
+.joy-input-number--error .joy-input-number__input
+.joy-input-number--error .joy-input-number__message
+.joy-input-number--lg .joy-input-number__input
+.joy-input-number--readonly
+.joy-input-number--sm .joy-input-number__input
+.joy-input-number--success
+.joy-input-number--success .joy-input-number__input
+.joy-input-number--success .joy-input-number__message
+.joy-input-number:focus-within
+.joy-input-number:focus-within .joy-input-number__handler-wrap
+.joy-input-number:hover .joy-input-number__handler-wrap
+.joy-input-number__handler-down
+.joy-input-number__handler-down:active
+.joy-input-number__handler-down:hover
+.joy-input-number__handler-up
+.joy-input-number__handler-up:active
+.joy-input-number__handler-up:hover
+.joy-input-number__handler-wrap
+.joy-input-number__input
+.joy-input-number__input::placeholder
+.joy-input-number__input:disabled
+.joy-input-number__input:focus
+.joy-input-number__input:focus-visible
+.joy-input-number__input:focus:not(:focus-visible)
+.joy-input-number__input:hover:not(:disabled)
+.joy-input-number__input:read-only:not(:disabled)
+.joy-input-number__message
+.joy-input-wrapper
+.joy-input-wrapper--disabled .joy-input
+.joy-input-wrapper--error .joy-input
+.joy-input-wrapper--error .joy-input-wrapper__message
+.joy-input-wrapper--lg .joy-input
+.joy-input-wrapper--lg .joy-input-wrapper__prefix
+.joy-input-wrapper--lg .joy-input-wrapper__suffix
+.joy-input-wrapper--readonly .joy-input
+.joy-input-wrapper--sm .joy-input
+.joy-input-wrapper--sm .joy-input-wrapper__prefix
+.joy-input-wrapper--sm .joy-input-wrapper__suffix
+.joy-input-wrapper--success .joy-input
+.joy-input-wrapper--success .joy-input-wrapper__message
+.joy-input-wrapper:has(.joy-input-wrapper__prefix) .joy-input
+.joy-input-wrapper:has(.joy-input-wrapper__suffix) .joy-input
+.joy-input-wrapper__message
+.joy-input-wrapper__prefix
+.joy-input-wrapper__suffix
+.joy-input::placeholder
+.joy-input:disabled
+.joy-input:focus
+.joy-input:focus-visible
+.joy-input:focus:not(:focus-visible)
+.joy-input:hover:not(:disabled)
+.joy-input:read-only:not(:disabled)
+.joy-inspector-pane
+.joy-inspector-pane--closed
+.joy-inspector-pane--open
+.joy-inspector-pane__body
+.joy-inspector-pane__close
+.joy-inspector-pane__close:focus-visible
+.joy-inspector-pane__close:hover
+.joy-inspector-pane__footer
+.joy-inspector-pane__header
+.joy-inspector-pane__header-actions
+.joy-inspector-pane__subtitle
+.joy-inspector-pane__title
+.joy-inspector-pane__titles
+.joy-landing-drawer__link
+.joy-landing-drawer__link:focus-visible
+.joy-landing-drawer__link:hover
+.joy-landing-drawer__nav
+.joy-landing-header
+.joy-landing-header .joy-landing-header__menu
+.joy-landing-header__brand
+.joy-landing-header__brand > svg
+.joy-landing-header__link
+.joy-landing-header__link:focus-visible
+.joy-landing-header__link:hover
+.joy-landing-header__nav
+.joy-landing-page
+.joy-landing-page > main:focus
+.joy-landing-page__features
+.joy-landing-page__pricing
+.joy-landing-page__pricing > .joy-pricing-matrix + .joy-pricing-matrix
+.joy-landing-page__section-header
+.joy-landing-page__section-subtitle
+.joy-landing-page__section-title
+.joy-landing-page__slot
+.joy-landing-skip
+.joy-landing-skip:focus-visible
+.joy-lens-bar
+.joy-lens-bar__badge
+.joy-lens-bar__icon
+.joy-lens-bar__kbd
+.joy-lens-bar__tab
+.joy-lens-bar__tab:disabled
+.joy-lens-bar__tab:focus-visible
+.joy-lens-bar__tab:focus:not(:focus-visible)
+.joy-lens-bar__tab:hover:not(:disabled):not([aria-selected="true"])
+.joy-lens-bar__tab[aria-selected="true"]
+.joy-lens-bar__tab[aria-selected="true"] .joy-lens-bar__badge
+.joy-lens-bar__tabs
+.joy-lens-bar__tabs::-webkit-scrollbar
+.joy-lens-bar__trailing
+.joy-lens-bar__trailing .joy-omni-command-bar
+.joy-logo-cloud
+.joy-logo-cloud__item
+.joy-logo-cloud__item img
+.joy-logo-cloud__item svg
+.joy-logo-cloud__logos
+.joy-logo-cloud__title
+.joy-markdown
+.joy-markdown .joy-markdown__copy-btn
+.joy-markdown .joy-markdown__copy-btn:focus-visible
+.joy-markdown .joy-markdown__copy-btn:hover
+.joy-markdown a
+.joy-markdown blockquote
+.joy-markdown code
+.joy-markdown h1
+.joy-markdown h2
+.joy-markdown h3
+.joy-markdown hr
+.joy-markdown p
+.joy-markdown pre
+.joy-markdown pre code
+.joy-markdown table
+.joy-markdown td
+.joy-markdown th
+.joy-markdown-editor
+.joy-markdown-editor--fullscreen
+.joy-markdown-editor--readonly
+.joy-markdown-editor__panes
+.joy-markdown-editor__panes--split
+.joy-markdown-editor__preview
+.joy-markdown-editor__textarea
+.joy-markdown-editor__tool
+.joy-markdown-editor__tool:focus-visible
+.joy-markdown-editor__tool:hover
+.joy-markdown-editor__tool[aria-pressed="true"]
+.joy-markdown-editor__toolbar
+.joy-markdown__status
+.joy-markdown__table-wrap
+.joy-match-scoreboard
+.joy-match-scoreboard__cell
+.joy-match-scoreboard__cell--active
+.joy-match-scoreboard__footer
+.joy-match-scoreboard__header
+.joy-match-scoreboard__player-cell
+.joy-match-scoreboard__row
+.joy-match-scoreboard__seed
+.joy-match-scoreboard__serving
+.joy-match-scoreboard__status
+.joy-match-scoreboard__surface
+.joy-match-scoreboard__table
+.joy-mentions
+.joy-mentions--disabled
+.joy-mentions__dropdown
+.joy-mentions__item
+.joy-mentions__item--active
+.joy-mentions__item-label
+.joy-mentions__item:hover
+.joy-mentions__textarea
+.joy-menu
+.joy-menu--horizontal
+.joy-menu--horizontal .joy-menu__item--active::after
+.joy-menu--inline
+.joy-menu--inline .joy-menu__item--active
+.joy-menu--vertical
+.joy-menu--vertical .joy-menu__item--active
+.joy-menu__item
+.joy-menu__item--active
+.joy-menu__item--active:hover
+.joy-menu__item--disabled
+.joy-menu__item--disabled:hover
+.joy-menu__item:focus-visible
+.joy-menu__item:hover
+.joy-menu__submenu
+.joy-mermaid
+.joy-mermaid-arrow
+.joy-mermaid-edge
+.joy-mermaid-label text
+.joy-mermaid-label-bg
+.joy-mermaid-node circle
+.joy-mermaid-node path
+.joy-mermaid-node polygon
+.joy-mermaid-node rect
+.joy-mermaid-node text
+.joy-mermaid-node:hover circle
+.joy-mermaid-node:hover polygon
+.joy-mermaid-node:hover rect
+.joy-mermaid__actions
+.joy-mermaid__badge
+.joy-mermaid__btn
+.joy-mermaid__btn:focus-visible
+.joy-mermaid__btn:hover
+.joy-mermaid__header
+.joy-mermaid__source
+.joy-mermaid__svg
+.joy-mermaid__title
+.joy-mermaid__viewport
+.joy-message
+.joy-message__icon
+.joy-message__icon--error
+.joy-message__icon--info
+.joy-message__icon--success
+.joy-message__icon--warning
+.joy-message__notice
+.joy-metric-tile
+.joy-metric-tile--down .joy-metric-tile__change
+.joy-metric-tile--neutral .joy-metric-tile__change
+.joy-metric-tile--up .joy-metric-tile__change
+.joy-metric-tile:hover
+.joy-metric-tile__change
+.joy-metric-tile__sr
+.joy-metric-tile__title
+.joy-metric-tile__value
+.joy-modal
+.joy-modal-backdrop
+.joy-modal__body
+.joy-modal__close
+.joy-modal__close:hover
+.joy-modal__footer
+.joy-modal__header
+.joy-modal__title
+.joy-mono-chip
+.joy-mono-chip--active
+.joy-mono-chip--court
+.joy-mono-chip--danger
+.joy-mono-chip--default
+.joy-notification
+.joy-notification__close
+.joy-notification__close::before
+.joy-notification__close:focus-visible
+.joy-notification__close:hover
+.joy-notification__desc
+.joy-notification__icon
+.joy-notification__icon--error
+.joy-notification__icon--info
+.joy-notification__icon--success
+.joy-notification__icon--warning
+.joy-notification__main
+.joy-notification__notice
+.joy-notification__row
+.joy-notification__title
+.joy-omni-command-bar
+.joy-omni-command-bar:focus-within .joy-omni-command-bar__field
+.joy-omni-command-bar:focus-within .joy-omni-command-bar__tray
+.joy-omni-command-bar[data-open="false"] .joy-omni-command-bar__tray
+.joy-omni-command-bar[data-open="true"] .joy-omni-command-bar__tray
+.joy-omni-command-bar__field
+.joy-omni-command-bar__group + .joy-omni-command-bar__group
+.joy-omni-command-bar__group-label
+.joy-omni-command-bar__input
+.joy-omni-command-bar__input::placeholder
+.joy-omni-command-bar__item
+.joy-omni-command-bar__item:focus-visible
+.joy-omni-command-bar__item:focus:not(:focus-visible)
+.joy-omni-command-bar__item:hover
+.joy-omni-command-bar__item[aria-selected="true"]
+.joy-omni-command-bar__kbd
+.joy-omni-command-bar__tray
+.joy-overlay
+.joy-overlay--above
+.joy-overlay--above.joy-dropdown
+.joy-overlay--sheet
+.joy-overlay--sheet .joy-cascader__column
+.joy-overlay--sheet .joy-cascader__columns
+.joy-overlay--sheet .joy-cascader__item
+.joy-overlay--sheet .joy-select__option
+.joy-pagination
+.joy-pagination .joy-pagination__size
+.joy-pagination .joy-select
+.joy-pagination__btn
+.joy-pagination__btn--active
+.joy-pagination__btn--active:hover:not(:disabled)
+.joy-pagination__btn:disabled
+.joy-pagination__btn:focus-visible
+.joy-pagination__btn:hover:not(:disabled)
+.joy-pagination__ellipsis
+.joy-pagination__info
+.joy-performance-bars
+.joy-performance-bars__bar
+.joy-performance-bars__bar--loss
+.joy-performance-bars__bar--neutral
+.joy-performance-bars__bar--win
+.joy-performance-bars__label
+.joy-performance-bars__track
+.joy-performance-figure
+.joy-performance-figure__figure
+.joy-performance-figure__label
+.joy-performance-figure__tally
+.joy-performance-figure__unit
+.joy-performance-figure__val-row
+.joy-polyglot-tabs
+.joy-polyglot-tabs__bar
+.joy-polyglot-tabs__list
+.joy-polyglot-tabs__panel
+.joy-polyglot-tabs__panel .joy-code-block
+.joy-polyglot-tabs__tab
+.joy-polyglot-tabs__tab:focus-visible
+.joy-polyglot-tabs__tab:hover
+.joy-polyglot-tabs__tab[aria-selected="true"]
+.joy-popconfirm
+.joy-popconfirm__buttons
+.joy-popconfirm__icon
+.joy-popconfirm__panel
+.joy-popconfirm__panel.joy-overlay--sheet
+.joy-popconfirm__panel:not(.joy-overlay)
+.joy-popconfirm__panel:not(.joy-overlay)::after
+.joy-popconfirm__title
+.joy-popconfirm__trigger[role="button"]:focus-visible
+.joy-pricing-card
+.joy-pricing-card .joy-button--outline.joy-button--loading
+.joy-pricing-card .joy-button--solid.joy-button--loading
+.joy-pricing-card .joy-button--solid:active:not(:disabled)
+.joy-pricing-card .joy-button:disabled
+.joy-pricing-card .joy-button[aria-disabled="true"]
+.joy-pricing-card--featured
+.joy-pricing-card__badge
+.joy-pricing-card__check
+.joy-pricing-card__cta
+.joy-pricing-card__desc
+.joy-pricing-card__feature
+.joy-pricing-card__features
+.joy-pricing-card__period
+.joy-pricing-card__price
+.joy-pricing-card__title
+.joy-pricing-matrix
+.joy-pricing-matrix--table
+.joy-pricing-matrix:not(.joy-pricing-matrix--table) > *
+.joy-pricing-matrix:not(.joy-pricing-matrix--table):has(> :nth-child(4):last-child) > *
+.joy-pricing-matrix__mark
+.joy-pricing-matrix__mark--no
+.joy-pricing-matrix__mark--yes
+.joy-pricing-matrix__scroll
+.joy-pricing-matrix__scroll:focus-visible
+.joy-pricing-matrix__table tbody th
+.joy-pricing-matrix__table tbody tr:hover th:first-child
+.joy-pricing-matrix__table tbody tr:last-child th
+.joy-pricing-matrix__table td
+.joy-pricing-matrix__table th:first-child
+.joy-pricing-matrix__table thead th
+.joy-progress
+.joy-progress--active .joy-progress__bg::after
+.joy-progress--status-exception .joy-progress__bg
+.joy-progress--status-exception .joy-progress__text
+.joy-progress--status-success .joy-progress__bg
+.joy-progress--status-success .joy-progress__text
+.joy-progress__bg
+.joy-progress__inner
+.joy-progress__outer
+.joy-progress__text
+.joy-prop-default
+.joy-prop-name
+.joy-prop-type
+.joy-props-table
+.joy-props-table td
+.joy-props-table th
+.joy-props-table tr:last-child td
+.joy-radio
+.joy-radio input[type="radio"]
+.joy-radio input[type="radio"]:checked + .joy-radio__circle
+.joy-radio input[type="radio"]:checked + .joy-radio__circle::after
+.joy-radio input[type="radio"]:focus-visible + .joy-radio__circle
+.joy-radio--disabled
+.joy-radio-group
+.joy-radio-group--error .joy-radio-group__message
+.joy-radio-group--error .joy-radio__circle
+.joy-radio-group--success .joy-radio-group__message
+.joy-radio-group--success .joy-radio__circle
+.joy-radio-group--vertical
+.joy-radio-group[aria-invalid="true"] .joy-radio__circle
+.joy-radio-group__message
+.joy-radio:has(input:disabled)
+.joy-radio:hover:not(.joy-radio--disabled) .joy-radio__circle
+.joy-radio__circle
+.joy-rate
+.joy-rate--disabled
+.joy-rate--readonly .joy-rate__star
+.joy-rate__star
+.joy-rate__star > svg
+.joy-rate__star--full
+.joy-rate__star--half
+.joy-rate__star:focus-visible
+.joy-rate__star:focus:not(:focus-visible)
+.joy-rate__star:hover
+.joy-result
+.joy-result--403 .joy-result__icon
+.joy-result--404 .joy-result__icon
+.joy-result--error .joy-result__icon
+.joy-result--info .joy-result__icon
+.joy-result--success .joy-result__icon
+.joy-result--warning .joy-result__icon
+.joy-result__actions
+.joy-result__icon
+.joy-result__subtitle
+.joy-result__title
+.joy-ribbon
+.joy-ribbon--corner
+.joy-ribbon--gold
+.joy-ribbon--inline
+.joy-ribbon--navy
+.joy-segmented
+.joy-segmented--sm .joy-segmented__item
+.joy-segmented__item
+.joy-segmented__item--active
+.joy-segmented__item:disabled
+.joy-segmented__item:focus-visible
+.joy-segmented__item:focus:not(:focus-visible)
+.joy-segmented__item:hover:not(:disabled)
+.joy-select
+.joy-select select
+.joy-select-wrapper
+.joy-select-wrapper--disabled .joy-select
+.joy-select-wrapper--error .joy-select
+.joy-select-wrapper--error .joy-select-wrapper__message
+.joy-select-wrapper--lg .joy-select
+.joy-select-wrapper--open .joy-select__arrow
+.joy-select-wrapper--sm .joy-select
+.joy-select-wrapper--success .joy-select
+.joy-select-wrapper--success .joy-select-wrapper__message
+.joy-select-wrapper__message
+.joy-select::placeholder
+.joy-select:disabled
+.joy-select:focus
+.joy-select:focus-visible
+.joy-select:focus:not(:focus-visible)
+.joy-select:hover:not(:disabled)
+.joy-select__arrow
+.joy-select__empty
+.joy-select__listbox
+.joy-select__option
+.joy-select__option--active
+.joy-select__option--disabled
+.joy-select__option:hover
+.joy-select__option[aria-selected="true"]
+.joy-select__placeholder
+.joy-select__search
+.joy-select__search-wrapper
+.joy-select__search:focus
+.joy-select__search:focus-visible
+.joy-select__value
+.joy-site-footer
+.joy-site-footer__bottom
+.joy-site-footer__brand
+.joy-site-footer__brand-desc
+.joy-site-footer__brand-title
+.joy-site-footer__col-title
+.joy-site-footer__column
+.joy-site-footer__column:last-child:nth-child(even)
+.joy-site-footer__inner
+.joy-site-footer__link
+.joy-site-footer__link:focus-visible
+.joy-site-footer__link:hover
+.joy-site-footer__links
+.joy-site-footer__social-link
+.joy-site-footer__social-link:focus-visible
+.joy-site-footer__social-link:hover
+.joy-site-footer__socials
+.joy-skeleton
+.joy-skeleton--circle
+.joy-skeleton--rect
+.joy-skeleton--text
+.joy-slider
+.joy-slider--disabled
+.joy-slider__handle
+.joy-slider__handle::before
+.joy-slider__handle:active
+.joy-slider__handle:focus-visible
+.joy-slider__handle:focus:not(:focus-visible)
+.joy-slider__handle:hover
+.joy-slider__rail
+.joy-slider__tooltip
+.joy-slider__track
+.joy-sound-controller
+.joy-sound-controller--blocked .joy-sound-controller__bar
+.joy-sound-controller--ducked .joy-sound-controller__bar
+.joy-sound-controller--muted
+.joy-sound-controller__badge
+.joy-sound-controller__badge--blocked
+.joy-sound-controller__badge--ducked
+.joy-sound-controller__bar
+.joy-sound-controller__btn
+.joy-sound-controller__btn--active
+.joy-sound-controller__btn--muted
+.joy-sound-controller__btn-label
+.joy-sound-controller__btn:focus-visible
+.joy-sound-controller__btn:hover
+.joy-sound-controller__channel
+.joy-sound-controller__channel-header
+.joy-sound-controller__channel-name
+.joy-sound-controller__channel-val
+.joy-sound-controller__mixer-toggle
+.joy-sound-controller__popover
+.joy-sound-controller__slider
+.joy-sound-tile
+.joy-sound-tile--pinned
+.joy-sound-tile--playing
+.joy-sound-tile--playing .joy-sound-tile__bar
+.joy-sound-tile--playing .joy-sound-tile__bar:nth-child(even)
+.joy-sound-tile:hover
+.joy-sound-tile__actions
+.joy-sound-tile__bar
+.joy-sound-tile__category
+.joy-sound-tile__duration
+.joy-sound-tile__footer
+.joy-sound-tile__header
+.joy-sound-tile__meta
+.joy-sound-tile__pin-badge
+.joy-sound-tile__pin-btn
+.joy-sound-tile__pin-btn--active
+.joy-sound-tile__pin-btn:focus-visible
+.joy-sound-tile__pin-btn:hover
+.joy-sound-tile__play-btn
+.joy-sound-tile__play-btn:focus-visible
+.joy-sound-tile__play-btn:hover
+.joy-sound-tile__title
+.joy-sound-tile__visualizer
+.joy-space
+.joy-space--vertical
+.joy-spatial-shell
+.joy-spatial-shell[data-bottom-open="true"] .joy-spatial-shell__bottom
+.joy-spatial-shell[data-bottom-open="true"] .joy-spatial-shell__canvas
+.joy-spatial-shell[data-left-open="true"] .joy-spatial-shell__body
+.joy-spatial-shell[data-left-open="true"] .joy-spatial-shell__left
+.joy-spatial-shell[data-theater="true"]
+.joy-spatial-shell[data-theater="true"] .joy-spatial-shell__body
+.joy-spatial-shell[data-theater="true"] .joy-spatial-shell__bottom
+.joy-spatial-shell[data-theater="true"] .joy-spatial-shell__canvas
+.joy-spatial-shell[data-theater="true"] .joy-spatial-shell__chrome
+.joy-spatial-shell[data-theater="true"] .joy-spatial-shell__left
+.joy-spatial-shell__body
+.joy-spatial-shell__bottom
+.joy-spatial-shell__canvas
+.joy-spatial-shell__canvas > canvas
+.joy-spatial-shell__canvas > svg
+.joy-spatial-shell__chrome
+.joy-spatial-shell__chrome:focus-within
+.joy-spatial-shell__chrome:has(.joy-omni-command-bar[data-open="true"])
+.joy-spatial-shell__hud
+.joy-spatial-shell__hud--bottom
+.joy-spatial-shell__hud-panel
+.joy-spatial-shell__left
+.joy-spatial-shell__toggle
+.joy-spatial-shell__toggle:disabled
+.joy-spatial-shell__toggle:focus-visible
+.joy-spatial-shell__toggle:focus:not(:focus-visible)
+.joy-spatial-shell__toggle:hover:not(:disabled):not([aria-pressed="true"])
+.joy-spatial-shell__toggle[aria-pressed="true"]
+.joy-spin
+.joy-spin .joy-spin__indicator
+.joy-spin__container
+.joy-spin__indicator
+.joy-spin__mask
+.joy-spin__tip
+.joy-splitter
+.joy-splitter--horizontal
+.joy-splitter--horizontal > .joy-splitter__bar
+.joy-splitter--horizontal > .joy-splitter__bar::after
+.joy-splitter--vertical
+.joy-splitter--vertical > .joy-splitter__bar
+.joy-splitter--vertical > .joy-splitter__bar::after
+.joy-splitter__bar
+.joy-splitter__bar--active
+.joy-splitter__bar::after
+.joy-splitter__bar:focus-visible
+.joy-splitter__bar:hover
+.joy-splitter__pane
+.joy-stat-card
+.joy-stat-card--editorial
+.joy-stat-card--editorial .joy-stat-card__eyebrow
+.joy-stat-card--editorial .joy-stat-card__figure
+.joy-stat-card--editorial .joy-stat-card__row
+.joy-stat-card__delta
+.joy-stat-card__delta--critical
+.joy-stat-card__delta--info
+.joy-stat-card__delta--neutral
+.joy-stat-card__delta--positive
+.joy-stat-card__label
+.joy-stat-card__note
+.joy-stat-card__progress-bar
+.joy-stat-card__progress-wrap
+.joy-stat-card__qualifier
+.joy-stat-card__sr
+.joy-stat-card__unit
+.joy-stat-card__value
+.joy-stat-item
+.joy-stat-item__change
+.joy-stat-item__change svg
+.joy-stat-item__change--negative
+.joy-stat-item__change--positive
+.joy-stat-item__change-text
+.joy-stat-item__desc
+.joy-stat-item__label
+.joy-stat-item__sr
+.joy-stat-item__value
+.joy-statistic
+.joy-statistic__content
+.joy-statistic__prefix
+.joy-statistic__suffix
+.joy-statistic__title
+.joy-stats-grid
+.joy-stats-grid > .joy-stat-item:last-child:nth-child(odd)
+.joy-stats-grid:has(> :nth-child(3):last-child)
+.joy-stats-grid:has(> :nth-child(3):last-child) > .joy-stat-item:last-child
+.joy-stats-grid:has(> :nth-child(4):last-child)
+.joy-stats-grid:has(> :nth-child(5):last-child)
+.joy-stats-grid:has(> :nth-child(5):last-child) > .joy-stat-item
+.joy-stats-grid:has(> :nth-child(5):last-child) > .joy-stat-item:last-child
+.joy-stats-grid:has(> :nth-child(6):last-child)
+.joy-stats-grid:has(> :nth-child(7))
+.joy-stats-grid:has(> :nth-child(7)) > .joy-stat-item:last-child
+.joy-stats-section
+.joy-steps
+.joy-steps--horizontal
+.joy-steps--horizontal .joy-steps__item:not(:last-child)::after
+.joy-steps--vertical
+.joy-steps__content
+.joy-steps__desc
+.joy-steps__icon
+.joy-steps__item
+.joy-steps__item--error .joy-steps__icon
+.joy-steps__item--finish .joy-steps__icon
+.joy-steps__item--process .joy-steps__icon
+.joy-steps__item:focus-visible
+.joy-steps__title
+.joy-switch
+.joy-switch--checked .joy-switch__thumb
+.joy-switch--checked .joy-switch__thumb::after
+.joy-switch--disabled
+.joy-switch--sm
+.joy-switch--sm .joy-switch__thumb
+.joy-switch--sm .joy-switch__thumb::after
+.joy-switch--sm.joy-switch--checked .joy-switch__thumb::after
+.joy-switch:disabled
+.joy-switch:focus-visible .joy-switch__thumb
+.joy-switch:focus:not(:focus-visible)
+.joy-switch__label
+.joy-switch__thumb
+.joy-switch__thumb::after
+.joy-syntax-comment
+.joy-syntax-fn
+.joy-syntax-keyword
+.joy-syntax-macro
+.joy-syntax-number
+.joy-syntax-operator
+.joy-syntax-punct
+.joy-syntax-string
+.joy-syntax-type
+.joy-syntax-variable
+.joy-tab-btn
+.joy-tab-btn--active
+.joy-tab-btn--active::after
+.joy-tab-btn:focus-visible
+.joy-tab-btn:hover
+.joy-table
+.joy-table td
+.joy-table th
+.joy-table thead
+.joy-table tr:hover td
+.joy-table tr:last-child td
+.joy-table--compact td
+.joy-table--compact th
+.joy-table--responsive-stack
+.joy-table--responsive-stack tbody
+.joy-table--responsive-stack td
+.joy-table--responsive-stack td::before
+.joy-table--responsive-stack td:last-child
+.joy-table--responsive-stack thead
+.joy-table--responsive-stack tr
+.joy-table--responsive-stack tr:last-child td
+.joy-table--scroll
+.joy-table--scroll td:first-child
+.joy-table--scroll th
+.joy-table--scroll th:first-child
+.joy-table--scroll tr:hover td:first-child
+.joy-table-cell--flash-down
+.joy-table-cell--flash-up
+.joy-table-container
+.joy-table-container--responsive-stack
+.joy-table-container--scroll
+.joy-table-container--scroll:focus-visible
+.joy-table-container--stack
+.joy-table-sort-icon
+.joy-table-th--sortable
+.joy-table-th--sortable:focus-visible
+.joy-table-th--sortable:hover
+.joy-table-th--sorted-asc .joy-table-sort-icon
+.joy-table-th--sorted-desc .joy-table-sort-icon
+.joy-tabs
+.joy-tabs::-webkit-scrollbar
+.joy-tabular-nums
+.joy-tag
+.joy-tag--checkable
+.joy-tag--checkable:focus-visible
+.joy-tag--checkable:hover
+.joy-tag--checked
+.joy-tag--danger
+.joy-tag--primary
+.joy-tag--success
+.joy-tag--warning
+.joy-tag__close
+.joy-tag__close::before
+.joy-tag__close:focus-visible
+.joy-telemetry-strip
+.joy-telemetry-strip__item
+.joy-telemetry-strip__label
+.joy-telemetry-strip__metric
+.joy-telemetry-strip__zone
+.joy-testimonial-card
+.joy-testimonial-card .joy-avatar
+.joy-testimonial-card__author
+.joy-testimonial-card__author-info
+.joy-testimonial-card__author-info h6
+.joy-testimonial-card__author-info p
+.joy-testimonial-card__quote
+.joy-testimonial-card__stars
+.joy-textarea
+.joy-textarea::placeholder
+.joy-textarea:disabled
+.joy-textarea:focus
+.joy-textarea:focus-visible
+.joy-textarea:focus:not(:focus-visible)
+.joy-textarea:hover:not(:disabled)
+.joy-textarea:read-only:not(:disabled)
+.joy-time-picker
+.joy-time-picker--disabled
+.joy-time-picker__cell
+.joy-time-picker__cell--selected
+.joy-time-picker__cell:focus-visible
+.joy-time-picker__cell:hover
+.joy-time-picker__column
+.joy-time-picker__column:last-child
+.joy-time-picker__panel
+.joy-timeline
+.joy-timeline__content
+.joy-timeline__description
+.joy-timeline__dot
+.joy-timeline__dot--danger
+.joy-timeline__dot--info
+.joy-timeline__dot--success
+.joy-timeline__dot--warning
+.joy-timeline__item
+.joy-timeline__item:not(:last-child)::before
+.joy-timeline__time
+.joy-timeline__title
+.joy-toast
+.joy-toast--danger
+.joy-toast--info
+.joy-toast--success
+.joy-toast--warning
+.joy-toast-container
+.joy-toast__body
+.joy-toast__close
+.joy-toast__close::before
+.joy-toast__close:focus-visible
+.joy-toast__close:hover
+.joy-tooltip
+.joy-tooltip-wrapper
+.joy-tooltip::after
+.joy-transfer
+.joy-transfer--disabled
+.joy-transfer__body
+.joy-transfer__empty
+.joy-transfer__header
+.joy-transfer__header-count
+.joy-transfer__header-title
+.joy-transfer__item
+.joy-transfer__item--selected
+.joy-transfer__item-text
+.joy-transfer__item:focus-within
+.joy-transfer__item:hover
+.joy-transfer__list
+.joy-transfer__operations
+.joy-treeselect
+.joy-treeselect--disabled
+.joy-treeselect--disabled .joy-treeselect__control
+.joy-treeselect--open .joy-treeselect__arrow
+.joy-treeselect:focus-within .joy-treeselect__clear
+.joy-treeselect:hover .joy-treeselect__clear
+.joy-treeselect__arrow
+.joy-treeselect__clear
+.joy-treeselect__clear:hover
+.joy-treeselect__control
+.joy-treeselect__control:focus
+.joy-treeselect__control:focus-visible
+.joy-treeselect__control:focus:not(:focus-visible)
+.joy-treeselect__control:hover:not(:disabled)
+.joy-treeselect__empty
+.joy-treeselect__indent-spacer
+.joy-treeselect__node
+.joy-treeselect__node--disabled
+.joy-treeselect__node--selected
+.joy-treeselect__node--selected .joy-treeselect__node-checkbox
+.joy-treeselect__node-checkbox
+.joy-treeselect__node-checkbox svg
+.joy-treeselect__node-loading
+.joy-treeselect__node-loading svg
+.joy-treeselect__node-toggle
+.joy-treeselect__node-toggle svg
+.joy-treeselect__node-toggle--expanded svg
+.joy-treeselect__node-toggle:hover
+.joy-treeselect__node:focus-visible
+.joy-treeselect__node:hover
+.joy-treeselect__panel
+.joy-treeselect__placeholder
+.joy-treeselect__search
+.joy-treeselect__search-wrapper
+.joy-treeselect__search:focus
+.joy-treeselect__tag
+.joy-treeselect__tag-remove
+.joy-treeselect__tag-remove:hover
+.joy-treeselect__tags
+.joy-trend-line
+.joy-trend-line__path
+.joy-upload
+.joy-upload--disabled
+.joy-upload-dragger
+.joy-upload-dragger--dragover
+.joy-upload-dragger:focus-visible
+.joy-upload-dragger:hover
+.joy-upload-dragger__hint
+.joy-upload-dragger__icon
+.joy-upload-dragger__icon > svg
+.joy-upload-dragger__text
+.joy-upload-list
+.joy-upload-list__item
+.joy-upload-list__item-icon
+.joy-upload-list__item-icon > svg
+.joy-upload-list__item-info
+.joy-upload-list__item-remove
+.joy-upload-list__item-remove:focus-visible
+.joy-upload-list__item-remove:hover
+.joy-upload-list__item:hover
+.joy-voice-card
+.joy-voice-card--editorial
+.joy-voice-card--ground-deep
+.joy-voice-card--ground-deep .joy-voice-card__caption
+.joy-voice-card--ground-deep .joy-voice-card__eyebrow
+.joy-voice-card--ground-flat
+.joy-voice-card--ground-paper
+.joy-voice-card--ground-sunken
+.joy-voice-card--performance
+.joy-voice-card__caption
+.joy-voice-card__eyebrow
+.joy-wordmark
+.kinetic-overlay .joy-button--outline
+.kinetic-overlay .joy-button--outline:hover:not(:disabled)
+:focus-visible
+:root
+:root:not([data-theme="light"])
+:root:not([data-theme="light"])[data-mode="outdoor"]
+:root:not([data-theme="light"])[data-palette="bauhaus-primary"]
+:root:not([data-theme="light"])[data-palette="classic"]
+:root:not([data-theme="light"])[data-palette="clay-court"]
+:root:not([data-theme="light"])[data-palette="modern"]
+:root:not([data-theme="light"])[data-palette="nordic-slate"]
+:root:not([data-theme="light"])[data-palette="outdoor"]
+:root:not([data-theme="light"])[data-palette="verdant-lawn"]
+:root[data-mode="outdoor"]
+:root[data-palette="bauhaus-primary"]
+:root[data-palette="classic"]
+:root[data-palette="clay-court"]
+:root[data-palette="modern"]
+:root[data-palette="nordic-slate"]
+:root[data-palette="outdoor"]
+:root[data-palette="verdant-lawn"]
+[class*="joy-"]
+[class*="joy-"]::after
+[class*="joy-"]::before
+[data-mode="outdoor"]
+[data-palette="bauhaus-primary"]
+[data-palette="classic"]
+[data-palette="clay-court"]
+[data-palette="modern"]
+[data-palette="nordic-slate"]
+[data-palette="outdoor"]
+[data-palette="verdant-lawn"]
+[data-theme="dark"]
+[data-theme="dark"] [data-mode="outdoor"]
+[data-theme="dark"] [data-palette="bauhaus-primary"]
+[data-theme="dark"] [data-palette="classic"]
+[data-theme="dark"] [data-palette="clay-court"]
+[data-theme="dark"] [data-palette="modern"]
+[data-theme="dark"] [data-palette="nordic-slate"]
+[data-theme="dark"] [data-palette="outdoor"]
+[data-theme="dark"] [data-palette="verdant-lawn"]
+[data-theme="dark"][data-mode="outdoor"]
+[data-theme="dark"][data-palette="bauhaus-primary"]
+[data-theme="dark"][data-palette="classic"]
+[data-theme="dark"][data-palette="clay-court"]
+[data-theme="dark"][data-palette="modern"]
+[data-theme="dark"][data-palette="nordic-slate"]
+[data-theme="dark"][data-palette="outdoor"]
+[data-theme="dark"][data-palette="verdant-lawn"]
+a.joy-logo-cloud__item
+a.joy-logo-cloud__item:focus-visible
+a.joy-logo-cloud__item:hover
+h1
+h2
+h3
+html
+select.joy-select
+select.joy-select::placeholder
+select.joy-select:disabled
+select.joy-select:focus
+select.joy-select:focus-visible
+select.joy-select:focus:not(:focus-visible)
+select.joy-select:hover:not(:disabled)
+select.joy-select__input
