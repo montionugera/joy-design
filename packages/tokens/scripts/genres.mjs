@@ -526,6 +526,7 @@ export const genrePresets = {
       "focus-ring": "#8a5a00",
       "fx-glow": "0 6px 20px rgba(245, 184, 46, 0.22)",
       "fx-button-shadow": "0 4px 0 rgb(30 42 74 / 0.12)",
+      "button-lip": "#a87406",
       "surface-pattern":
         "radial-gradient(circle at 85% 12%, rgba(245, 184, 46, 0.14), transparent 55%)",
       "elevation-sm": "0 4px 0 rgb(30 42 74 / 0.12)",
@@ -558,6 +559,7 @@ export const genrePresets = {
       "focus-ring": "#f5b82e",
       "fx-glow": "0 6px 24px rgba(245, 184, 46, 0.25)",
       "fx-button-shadow": "0 4px 0 rgb(0 0 0 / 0.35)",
+      "button-lip": "#c98f0f",
       "surface-pattern":
         "radial-gradient(circle at 85% 12%, rgba(245, 184, 46, 0.12), transparent 55%)",
       "elevation-sm": "0 4px 0 rgb(0 0 0 / 0.35)",
@@ -695,6 +697,10 @@ export function buildGenresCss() {
   const genreSelectorList = Object.keys(genrePresets)
     .map((k) => `[data-palette="${k}"]`)
     .join(", ");
+  const nowrapSelectorList = Object.keys(genrePresets)
+    .filter((k) => k !== "honey")
+    .map((k) => `[data-palette="${k}"]`)
+    .join(", ");
 
   for (const [key, preset] of Object.entries(genrePresets)) {
     const axisEntries = Object.entries(preset.axes)
@@ -748,7 +754,7 @@ export function buildGenresCss() {
   text-transform: var(--joy-text-transform-heading);
 }
 
-:is(${genreSelectorList}) .joy-button {
+:is(${nowrapSelectorList}) .joy-button {
   white-space: nowrap;
 }
 
@@ -762,6 +768,39 @@ export function buildGenresCss() {
  * and excludes disabled buttons, so theme.css's \`.joy-button:disabled { box-shadow: none }\` still applies. */
 :is(${genreSelectorList}) .joy-button--solid:where(:not(:disabled, [aria-disabled="true"])) {
   box-shadow: var(--joy-fx-button-shadow);
+}
+
+/* Honey tactile lip: a 2px rim plus a solid 0 4px 0 ledge that lifts on hover and collapses on press (80ms),
+ * then springs back (220ms). Multi-line labels wrap: Honey is the one genre without the forced nowrap. */
+[data-palette="honey"] :is(.joy-button--solid, .joy-button--outline):not(:disabled):not([aria-disabled="true"]) {
+  border: 2px solid var(--joy-button-lip);
+  box-shadow: 0 4px 0 var(--joy-button-lip);
+  transform: translateY(0);
+  transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 220ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color var(--joy-duration-fast) var(--joy-ease-out), color var(--joy-duration-fast) var(--joy-ease-out);
+}
+[data-palette="honey"] :is(.joy-button--solid, .joy-button--outline):not(:disabled):not([aria-disabled="true"]):is(:hover, .joy-button--demo-hover) {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 0 var(--joy-button-lip);
+}
+[data-palette="honey"] :is(.joy-button--solid, .joy-button--outline):not(:disabled):not([aria-disabled="true"]):active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--joy-button-lip);
+  transition-duration: 80ms;
+}
+[data-palette="honey"] .joy-button--solid:not(:disabled):not([aria-disabled="true"]):active {
+  background-image: none;
+  background-color: var(--joy-accent-active);
+}
+[data-palette="honey"] .joy-button {
+  white-space: normal;
+  text-wrap: balance;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-palette="honey"] :is(.joy-button--solid, .joy-button--outline):not(:disabled):not([aria-disabled="true"]),
+  [data-palette="honey"] :is(.joy-button--solid, .joy-button--outline):not(:disabled):not([aria-disabled="true"]):is(:hover, .joy-button--demo-hover),
+  [data-palette="honey"] :is(.joy-button--solid, .joy-button--outline):not(:disabled):not([aria-disabled="true"]):active {
+    transform: none;
+  }
 }
 
 /* Keyboard focus: the chamfer clip-path clips the base box-shadow ring and the star-capped capsule

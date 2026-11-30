@@ -141,7 +141,9 @@ public enum JoySpaceTokens {
 
 /// Generated corner radius tokens from tokens.json.
 public enum JoyRadiusTokens {
-    public static let control: CGFloat = 6
+    public static let controlSm: CGFloat = 6
+    public static let control: CGFloat = 8
+    public static let controlTactile: CGFloat = 12
     public static let card: CGFloat = 12
     public static let overlay: CGFloat = 16
     public static let pill: CGFloat = 9999

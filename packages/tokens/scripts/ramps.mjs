@@ -224,6 +224,8 @@ export function generateAllTokens() {
       strong: { value: "{color.neutral.600}", type: "color" },
       focus: { value: "{color.gold.600}", type: "color" },
       disabled: { value: "{color.cream.300}", type: "color" },
+      // F-103: 1px specular top edge on card/overlay surfaces.
+      bevel: { value: "rgba(255, 255, 255, 0.7)", type: "color" },
     },
     // Accent
     accent: {
@@ -329,7 +331,8 @@ export function generateAllTokens() {
       raised: { value: "{color.navy.500}", type: "color" },
       sunken: { value: "{color.navy.950}", type: "color" },
       disabled: { value: "{color.navy.800}", type: "color" },
-      overlay: { value: "{color.navy.800}", type: "color" },
+      // F-103 (Umi, 2026-11-30): overlays lift off the navy.800 card; the bevel edge carries the separation.
+      overlay: { value: "{color.navy.500}", type: "color" },
       inverse: { value: "{color.cream.100}", type: "color" },
       thumb: { value: "{color.cream.100}", type: "color" },
       "clay-bg": { value: "{color.clay.600}", type: "color" },
@@ -360,6 +363,7 @@ export function generateAllTokens() {
       strong: { value: "{color.navy.300}", type: "color" },
       focus: { value: "{color.gold.300}", type: "color" },
       disabled: { value: "{color.navy.700}", type: "color" },
+      bevel: { value: "rgba(255, 255, 255, 0.14)", type: "color" },
     },
     // Accent
     accent: {
@@ -511,6 +515,10 @@ export function generateAllTokens() {
       tight: { value: "-0.015em", type: "dimension" },
       normal: { value: "0em", type: "dimension" },
     },
+    tracking: {
+      display: { value: "-0.028em", type: "dimension" },
+      tight: { value: "-0.018em", type: "dimension" },
+    },
   };
 
   const spaceScale = {
@@ -530,7 +538,9 @@ export function generateAllTokens() {
   };
 
   const radiusScale = {
-    control: { value: "6px", type: "dimension" },
+    "control-sm": { value: "6px", type: "dimension" },
+    control: { value: "8px", type: "dimension" },
+    "control-tactile": { value: "12px", type: "dimension" },
     card: { value: "12px", type: "dimension" },
     overlay: { value: "16px", type: "dimension" },
     pill: { value: "9999px", type: "dimension" },
@@ -541,6 +551,7 @@ export function generateAllTokens() {
       fast: { value: "150ms", type: "duration" },
       normal: { value: "250ms", type: "duration" },
       slow: { value: "400ms", type: "duration" },
+      overlay: { value: "140ms", type: "duration" },
     },
     ease: {
       out: { value: "cubic-bezier(0.0, 0.0, 0.2, 1)", type: "cubicBezier" },
@@ -554,6 +565,10 @@ export function generateAllTokens() {
       },
       "out-quint": {
         value: "cubic-bezier(0.23, 1, 0.32, 1)",
+        type: "cubicBezier",
+      },
+      overlay: {
+        value: "cubic-bezier(0.22, 1, 0.36, 1)",
         type: "cubicBezier",
       },
       "in-out-quint": {
@@ -1105,6 +1120,7 @@ export function generateAllTokens() {
     "line-height": fontScale["line-height"],
     "font-weight": fontScale["weight"],
     "letter-spacing": fontScale["letter-spacing"],
+    tracking: fontScale.tracking,
     space: spaceScale,
     radius: radiusScale,
     duration: motionScale["duration"],

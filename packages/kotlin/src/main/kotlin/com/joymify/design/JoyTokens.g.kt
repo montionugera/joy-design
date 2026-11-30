@@ -495,7 +495,9 @@ object JoySpacing {
 /** Corner radius constants in dp (raw Float values). */
 object JoyRadii {
     const val none: Float = 0f
-    const val control: Float = 6f
+    const val controlSm: Float = 6f
+    const val control: Float = 8f
+    const val controlTactile: Float = 12f
     const val card: Float = 12f
     const val overlay: Float = 16f
     const val pill: Float = 9999f

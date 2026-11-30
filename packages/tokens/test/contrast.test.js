@@ -839,3 +839,26 @@ test("WCAG 2.2 AA Contrast & OKLCH Gate for modern preset (Light & Dark)", () =>
     `Modern preset contrast/OKLCH failures:\n${failures.join("\n")}`,
   );
 });
+
+test("F-103 overlay surface: dark overlay is navy.500 (not the card), and overlay text keeps AA in both themes", () => {
+  const css = fs.readFileSync(path.resolve(__dirname, "../dist/theme.css"), "utf8");
+  const { light, dark, mediaDarkVars } = parseCssTokens(css);
+  assert.strictEqual(dark["--joy-surface-overlay"].toLowerCase(), "#14253e", "dark overlay is navy.500");
+  assert.strictEqual(mediaDarkVars["--joy-surface-overlay"].toLowerCase(), "#14253e", "prefers-color-scheme dark overlay is navy.500");
+  assert.notStrictEqual(dark["--joy-surface-overlay"], dark["--joy-surface-card"], "dark overlay must differ from the card");
+  const failures = [];
+  for (const [theme, t] of [["Light", light], ["Dark", dark]]) {
+    for (const [fg, min] of [
+      ["--joy-text-primary", 4.5],
+      ["--joy-text-secondary", 4.5],
+      ["--joy-text-muted", 4.5],
+      ["--joy-text-link", 4.5],
+      ["--joy-accent-text", 4.5],
+      ["--joy-border-focus", 3],
+    ]) {
+      const ratio = contrastRatio(t[fg], t["--joy-surface-overlay"]);
+      if (ratio < min) failures.push(`${theme}: ${fg} (${t[fg]}) on --joy-surface-overlay (${t["--joy-surface-overlay"]}) = ${ratio.toFixed(2)}:1 < ${min}:1`);
+    }
+  }
+  assert.deepStrictEqual(failures, []);
+});

@@ -382,7 +382,8 @@ test('F-039 G1 contrast: the pressed solid button in the hero, CTA band and pric
   const hover = rule(heroBlock, '.joy-hero .joy-button--solid:hover:not(:disabled),\n.joy-cta-section .joy-button--solid:hover:not(:disabled)');
   assert.ok(!/background/.test(hover), 'hover in the landing containers does not repaint the fill');
   // the shared rule stays untouched
-  assert.match(themeCss, /\.joy-button--solid:active:not\(:disabled\) \{ transform: none; background-image: none; background-color: var\(--joy-accent-hover\);/);
+  // 0.3.0 (F-103) adds the tactile scale(0.98) press; the fill tokens are unchanged.
+  assert.match(themeCss, /\.joy-button--solid:active:not\(:disabled\) \{ transform: scale\(0\.98\); background-image: none; background-color: var\(--joy-accent-hover\);/);
 });
 
 test('F-039 T1 contrast: the gold solid button stays visible on the band in both themes', () => {

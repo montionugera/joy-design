@@ -463,11 +463,13 @@ test('F-038 B-L6: no backdrop-filter, no colour literal, no bouncy easing in any
   }
   // Modal surface and shape.
   const modal = b6Rule('.joy-modal');
-  assert.match(modal, /background:\s*var\(--joy-surface-card\)/);
+  // 0.3.0 (F-103): overlays sit on --joy-surface-overlay with a bevel top edge, not on the card surface.
+  assert.match(modal, /background:\s*var\(--joy-surface-overlay\)/);
+  assert.match(modal, /border-top-color:\s*var\(--joy-border-bevel\)/);
   assert.match(modal, /border:\s*1px solid var\(--joy-border-subtle\)/);
   assert.match(modal, /border-radius:\s*var\(--joy-radius-overlay\)/);
   assert.match(modal, /box-shadow:\s*var\(--joy-elevation-3\)/);
-  assert.match(modal, /animation:\s*joy-modal-pop var\(--joy-duration-normal\) var\(--joy-ease-out\)/);
+  assert.match(modal, /animation:\s*joy-overlay-in var\(--joy-duration-overlay\) var\(--joy-ease-overlay\)/);
   // Popconfirm warning glyph reads the status token.
   assert.match(b6Rule('.joy-popconfirm__icon'), /color:\s*var\(--joy-status-warning-fg\)/);
   // Toolbar + nav sit on the inverse surface.
@@ -486,7 +488,7 @@ test('F-038 B-L6: phones get a full-bleed modal with a sticky footer and a botto
   const m = mediaBlock('(max-width: 480px)', '.joy-modal');
   assert.match(m, /\.joy-modal-backdrop\s*\{[^}]*padding:\s*0/);
   assert.match(m, /\.joy-modal\s*\{[^}]*max-width:\s*100%[^}]*height:\s*100%[^}]*border-radius:\s*0/);
-  assert.match(m, /\.joy-modal__footer\s*\{[^}]*position:\s*sticky[^}]*bottom:\s*0[^}]*background:\s*var\(--joy-surface-card\)/);
+  assert.match(m, /\.joy-modal__footer\s*\{[^}]*position:\s*sticky[^}]*bottom:\s*0[^}]*background:\s*var\(--joy-surface-overlay\)/);
   const d = mediaBlock('(max-width: 480px)', '.joy-drawer');
   assert.match(d, /\.joy-drawer,\s*\.joy-drawer--left\s*\{[^}]*inset:\s*auto 0 0 0/);
   assert.match(d, /width:\s*100%/);

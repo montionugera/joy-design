@@ -27,7 +27,7 @@ Wave 1 unblocks all 4 product surfaces (joymify-portal, joy-quest, joy-companion
 ## Sketch
 
 Tokens (`packages/tokens/src/tokens.json`, `build.js`, genres source):
-- dark `surface.overlay` -> `{color.navy.700}`. Note: navy.700 #132033 vs navy.800 #111b2b is only 1.055:1, so the bevel border carries the visual separation.
+- dark `surface.overlay` -> `{color.navy.500}` (#14253e; design change by Umi 2026-11-30, supersedes navy.700). navy.500 vs card navy.800 is ~1.12:1, so the bevel border still carries the edge; muted text on it is 7.16:1, text.disabled 4.22:1 (WCAG-exempt).
 - `--joy-border-bevel`: dark `rgba(255,255,255,0.14)`, light `rgba(255,255,255,0.7)`; used as `border-top-color` on card/overlay surfaces.
 - radii: `control-sm: 6px`, `control: 8px`, `control-tactile: 12px` (keep `card: 12px`, `overlay: 16px`).
 - tracking: `--joy-tracking-display: -0.028em`, `--joy-tracking-tight: -0.018em`.
@@ -43,7 +43,7 @@ Components (`packages/svelte`, `packages/react`, parity):
 
 ## Acceptance criteria
 
-- [ ] Dark `--joy-surface-overlay` resolves to navy.700 and `contrast.test.js` passes (text primary/secondary/muted on overlay >= 4.5:1).
+- [ ] Dark `--joy-surface-overlay` resolves to navy.500 and `contrast.test.js` passes (text primary/secondary/muted on overlay >= 4.5:1).
 - [ ] `--joy-border-bevel`, `--joy-radius-control-sm|control|control-tactile` (6/8/12px), `--joy-tracking-display|tight` exist in light and dark output, covered by tests.
 - [ ] `.joy-tabular-nums` exported; Table, MetricTile, Statistic render with `tabular-nums` by default in svelte and react.
 - [ ] Honey solid + outline buttons have lip rest/hover/active states; no forced `white-space: nowrap`; reduced-motion disables transforms.
