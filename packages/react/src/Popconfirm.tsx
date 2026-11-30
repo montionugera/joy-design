@@ -1,19 +1,14 @@
-import * as React from "react";
-import { AlertCircle } from "@montionugera/joy-icons/react";
-import { useOverlay } from "./useOverlay.js";
-import { usePresence } from "./dialog-hooks.js";
-import { trapFocus } from "./overlay-utils.js";
+import * as React from 'react';
+import { AlertCircle } from '@montionugera/joy-icons/react';
+import { useOverlay } from './useOverlay.js';
+import { usePresence } from './dialog-hooks.js';
+import { trapFocus } from './overlay-utils.js';
 
-const cx = (...parts: Array<string | false | null | undefined>) =>
-  parts.filter(Boolean).join(" ");
+const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(' ');
 
-const FOCUSABLE =
-  'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
+const FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
 
-export interface PopconfirmProps extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "title"
-> {
+export interface PopconfirmProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title'> {
   title?: React.ReactNode;
   okText?: string;
   cancelText?: string;
@@ -36,18 +31,18 @@ export interface PopconfirmProps extends Omit<
 export const Popconfirm = React.forwardRef<HTMLDivElement, PopconfirmProps>(
   (
     {
-      title = "Are you sure?",
-      okText = "Confirm",
-      cancelText = "Cancel",
+      title = 'Are you sure?',
+      okText = 'Confirm',
+      cancelText = 'Cancel',
       open: controlledOpen,
       onOpenChange,
-      className = "",
+      className = '',
       onConfirm,
       onCancel,
       children,
       ...rest
     },
-    ref,
+    ref
   ) => {
     const titleId = `${React.useId()}-title`;
     const [internalOpen, setInternalOpen] = React.useState(false);
@@ -64,21 +59,16 @@ export const Popconfirm = React.forwardRef<HTMLDivElement, PopconfirmProps>(
     // A trigger without its own focusable control (plain text, an icon) makes the wrapper the button.
     const [selfTrigger, setSelfTrigger] = React.useState(false);
     React.useEffect(() => {
-      if (triggerRef.current)
-        setSelfTrigger(!triggerRef.current.querySelector(FOCUSABLE));
+      if (triggerRef.current) setSelfTrigger(!triggerRef.current.querySelector(FOCUSABLE));
     });
 
     const focusTrigger = () => {
       const trigger = triggerRef.current;
-      (
-        trigger?.querySelector<HTMLElement>(FOCUSABLE) ??
-        (selfTrigger ? trigger : null)
-      )?.focus();
+      (trigger?.querySelector<HTMLElement>(FOCUSABLE) ?? (selfTrigger ? trigger : null))?.focus();
     };
 
     const handleTriggerKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-      if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " "))
-        return;
+      if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
       e.preventDefault();
       setOpen(!isOpen);
     };
@@ -95,15 +85,13 @@ export const Popconfirm = React.forwardRef<HTMLDivElement, PopconfirmProps>(
         setOpen(false);
         focusTrigger();
       },
-      true,
+      true
     );
 
     React.useEffect(() => {
       const panel = panelRef.current;
       if (!isOpen || !panel) return;
-      panel
-        .querySelector<HTMLElement>("button")
-        ?.focus({ preventScroll: true });
+      panel.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
       return trapFocus(panel);
     }, [isOpen]);
 
@@ -119,13 +107,13 @@ export const Popconfirm = React.forwardRef<HTMLDivElement, PopconfirmProps>(
     const handleCancel = settle(onCancel);
 
     return (
-      <div {...rest} ref={ref} className={cx("joy-popconfirm", className)}>
+      <div {...rest} ref={ref} className={cx('joy-popconfirm', className)}>
         <div
           ref={triggerRef}
           className="joy-popconfirm__trigger"
-          role={selfTrigger ? "button" : undefined}
+          role={selfTrigger ? 'button' : undefined}
           tabIndex={selfTrigger ? 0 : undefined}
-          aria-haspopup={selfTrigger ? "dialog" : undefined}
+          aria-haspopup={selfTrigger ? 'dialog' : undefined}
           aria-expanded={selfTrigger ? isOpen : undefined}
           onClick={() => setOpen(!isOpen)}
           onKeyDown={handleTriggerKeyDown}
@@ -137,7 +125,7 @@ export const Popconfirm = React.forwardRef<HTMLDivElement, PopconfirmProps>(
           <div
             ref={panelRef}
             className="joy-popconfirm__panel"
-            data-state={isOpen ? "open" : "closed"}
+            data-state={isOpen ? 'open' : 'closed'}
             inert={!isOpen}
             role="alertdialog"
             aria-labelledby={titleId}
@@ -168,7 +156,7 @@ export const Popconfirm = React.forwardRef<HTMLDivElement, PopconfirmProps>(
         )}
       </div>
     );
-  },
+  }
 );
 
-Popconfirm.displayName = "Popconfirm";
+Popconfirm.displayName = 'Popconfirm';
