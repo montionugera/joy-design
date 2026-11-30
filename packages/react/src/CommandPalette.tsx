@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { Search, Close } from '@montionugera/joy-icons/react';
-import { useDialog, useMergedRef } from './dialog-hooks.js';
+import { useDialog, useMergedRef, usePresence } from './dialog-hooks.js';
 
 const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(' ');
 
@@ -65,7 +65,9 @@ export const CommandPalette = React.forwardRef<HTMLDivElement, CommandPalettePro
       }
     });
 
-    if (!open) return null;
+    const present = usePresence(open);
+    if (!present) return null;
+    const state = open ? 'open' : 'closed';
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
       if (e.key === 'ArrowDown') {
@@ -89,12 +91,15 @@ export const CommandPalette = React.forwardRef<HTMLDivElement, CommandPalettePro
       <div
         className="joy-command-palette-backdrop"
         role="presentation"
+        data-state={state}
+        inert={!open}
         onClick={(e) => {
-          if (e.target === e.currentTarget) onClose?.();
+          if (open && e.target === e.currentTarget) onClose?.();
         }}
       >
         <div
           ref={setDialogRef}
+          data-state={state}
           className={cx('joy-command-palette', className)}
           role="dialog"
           aria-modal="true"

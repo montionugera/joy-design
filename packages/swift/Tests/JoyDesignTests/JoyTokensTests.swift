@@ -17,7 +17,9 @@ final class JoyTokensTests: XCTestCase {
         XCTAssertEqual(JoyDesign.Radius.r1, 6)
         XCTAssertEqual(JoyDesign.Radius.r2, 10)
         XCTAssertEqual(JoyDesign.Radius.r3, 16)
-        XCTAssertEqual(JoyRadiusTokens.control, 6)
+        XCTAssertEqual(JoyRadiusTokens.controlSm, 6)
+        XCTAssertEqual(JoyRadiusTokens.control, 8)
+        XCTAssertEqual(JoyRadiusTokens.controlTactile, 12)
         XCTAssertEqual(JoyRadiusTokens.card, 12)
         XCTAssertEqual(JoyFontSizeTokens.md, 16)
     }

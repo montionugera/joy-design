@@ -3,6 +3,7 @@
   import { Close } from '@montionugera/joy-icons';
   import { lockBodyScroll, registerDialog, trapFocus, type DialogHandle } from './overlay-utils.js';
   import { createOpenerTracker } from './dialog-opener.js';
+  import { overlayExitMs } from './overlay-motion.js';
 
   interface Props {
     open?: boolean;
@@ -49,6 +50,22 @@
   const opener = createOpenerTracker();
   $effect.pre(() => opener.sync(open));
 
+  // Keeps the dialog mounted with data-state="closed" for the 140ms exit animation (0 under reduced motion).
+  let present = $state(false);
+  $effect(() => {
+    if (open) {
+      present = true;
+      return;
+    }
+    const ms = overlayExitMs();
+    if (ms === 0) {
+      present = false;
+      return;
+    }
+    const timer = setTimeout(() => (present = false), ms);
+    return () => clearTimeout(timer);
+  });
+
   $effect(() => {
     if (!open || !ref) return;
     const previouslyFocused = opener.current;
@@ -68,16 +85,19 @@
 
 <svelte:window onkeydown={handleKeydown} />
 
-{#if open}
+{#if open || present}
   <div
     class="joy-drawer-backdrop"
     class:joy-drawer-backdrop--left={placement === 'left'}
     role="presentation"
-    onclick={(e) => { if (e.target === e.currentTarget) onclose?.(); }}
+    data-state={open ? 'open' : 'closed'}
+    inert={!open}
+    onclick={(e) => { if (open && e.target === e.currentTarget) onclose?.(); }}
   >
     <div
       {...rest}
       bind:this={ref}
+      data-state={open ? 'open' : 'closed'}
       class="joy-drawer {className}"
       class:joy-drawer--left={placement === 'left'}
       role="dialog"

@@ -22,7 +22,7 @@
   }: Props = $props();
 </script>
 
-<div bind:this={ref} class="joy-metric-tile joy-metric-tile--{trend} {className}" {...rest}>
+<div bind:this={ref} class="joy-metric-tile joy-tabular-nums joy-metric-tile--{trend} {className}" {...rest}>
   <div class="joy-metric-tile__title">{title}</div>
   <div class="joy-metric-tile__value">{value}</div>
   {#if change}

@@ -168,7 +168,9 @@ test('I-108 modern preset emits non-breaking CSS and typed JS/CJS/d.ts exports',
 
   // Existing :root defaults remain intact
   assert.ok(css.includes('--joy-color-cream-100: #f8f3e8;'), ':root cream-100 must remain untouched');
-  assert.ok(css.includes('--joy-radius-control: 6px;'), ':root radius-control must remain 6px');
+  // 0.3.0 concentric radii (F-103): control is 8px, the old 6px lives on as control-sm.
+  assert.ok(css.includes('--joy-radius-control: 8px;'), ':root radius-control must be 8px');
+  assert.ok(css.includes('--joy-radius-control-sm: 6px;'), ':root radius-control-sm must be 6px');
   assert.ok(css.includes('--joy-radius-card: 12px;'), ':root radius-card must remain 12px');
 
   // CSS modern preset selectors & tokens

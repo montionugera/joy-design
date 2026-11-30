@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { AlertCircle } from '@montionugera/joy-icons/react';
 import { useOverlay } from './useOverlay.js';
+import { usePresence } from './dialog-hooks.js';
 
 const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(' ');
 
@@ -74,15 +75,24 @@ export const Popconfirm = React.forwardRef<HTMLDivElement, PopconfirmProps>(
     // useOverlay gives Escape + outside-click dismissal and fixed positioning (above the trigger's
     // overflow:hidden ancestors, in the popover layer). It does not focus anything, so focus the first
     // button on open and hand focus back to the trigger on every way out.
-    useOverlay(isOpen, triggerRef, panelRef, () => {
-      setOpen(false);
-      focusTrigger();
-    });
+    // keepPlacementOnClose: the panel lingers 140ms with data-state="closed" and must not jump while it fades.
+    useOverlay(
+      isOpen,
+      triggerRef,
+      panelRef,
+      () => {
+        setOpen(false);
+        focusTrigger();
+      },
+      true
+    );
 
     React.useEffect(() => {
       if (!isOpen) return;
       panelRef.current?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
     }, [isOpen]);
+
+    const present = usePresence(isOpen);
 
     const settle = (callback?: () => void) => (e: React.MouseEvent) => {
       e.stopPropagation();
@@ -108,8 +118,15 @@ export const Popconfirm = React.forwardRef<HTMLDivElement, PopconfirmProps>(
           {children}
         </div>
 
-        {isOpen && (
-          <div ref={panelRef} className="joy-popconfirm__panel" role="alertdialog" aria-labelledby={titleId}>
+        {present && (
+          <div
+            ref={panelRef}
+            className="joy-popconfirm__panel"
+            data-state={isOpen ? 'open' : 'closed'}
+            inert={!isOpen}
+            role="alertdialog"
+            aria-labelledby={titleId}
+          >
             <div className="joy-popconfirm__title">
               <span className="joy-popconfirm__icon">
                 <AlertCircle size="1rem" />

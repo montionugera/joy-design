@@ -43,10 +43,10 @@ test('isSheet: narrow viewport or coarse pointer', () => {
   assert.strictEqual(isSheet(win(1280, true)), true);
 });
 
-function harness(width = 1280) {
+function harness(width = 1280, extra = {}) {
   const anchor = node(rect(100, 40, 200, 40), 'anchor'); const panel = node(rect(0, 0, 240, 200), 'panel');
   const doc = new EventTarget(); const w = win(width);
-  let closed = 0; const handle = openOverlay({ anchor, panel, onClose: () => closed++, doc, win: w });
+  let closed = 0; const handle = openOverlay({ anchor, panel, onClose: () => closed++, doc, win: w, ...extra });
   return { anchor, panel, doc, win: w, handle, closed: () => closed };
 }
 
@@ -70,6 +70,19 @@ test('narrow viewports get the sheet class and fixed positioning; dispose never 
   const h = harness(SHEET_MAX_WIDTH - 1);
   assert.ok(h.panel.classes.has('joy-overlay--sheet')); assert.strictEqual(h.panel.style.position, 'fixed');
   h.handle.dispose(); assert.strictEqual(h.closed(), 0);
+  assert.ok(!h.panel.classes.has('joy-overlay--sheet') && !h.panel.classes.has('joy-overlay'), 'dispose clears placement classes');
+});
+
+test('keepPlacement: a panel that lingers on exit keeps its placement classes after dispose and after an outside-click close', () => {
+  const h = harness(SHEET_MAX_WIDTH - 1, { keepPlacement: true });
+  h.handle.dispose();
+  assert.ok(h.panel.classes.has('joy-overlay') && h.panel.classes.has('joy-overlay--sheet'));
+  h.doc.dispatchEvent(evt('pointerdown', { target: {} }));
+  assert.strictEqual(h.closed(), 0, 'listeners detached by dispose');
+  const g = harness(1280, { keepPlacement: true });
+  g.doc.dispatchEvent(evt('pointerdown', { target: {} }));
+  assert.strictEqual(g.closed(), 1);
+  assert.ok(g.panel.classes.has('joy-overlay'), 'close() keeps placement too');
 });
 
 test('Escape is claimed (defaultPrevented) so a dialog listening for Escape can skip it', () => {

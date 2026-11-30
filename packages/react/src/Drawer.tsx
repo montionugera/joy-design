@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { Close } from '@montionugera/joy-icons/react';
-import { useDialog, useMergedRef } from './dialog-hooks.js';
+import { useDialog, useMergedRef, usePresence } from './dialog-hooks.js';
 
 const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(' ');
 
@@ -33,7 +33,9 @@ export const Drawer = React.forwardRef<HTMLDivElement, DrawerProps>(
       }
     });
 
-    if (!open) return null;
+    const present = usePresence(open);
+    if (!present) return null;
+    const state = open ? 'open' : 'closed';
 
     const left = placement === 'left';
 
@@ -41,13 +43,16 @@ export const Drawer = React.forwardRef<HTMLDivElement, DrawerProps>(
       <div
         className={cx('joy-drawer-backdrop', left && 'joy-drawer-backdrop--left')}
         role="presentation"
+        data-state={state}
+        inert={!open}
         onClick={(e) => {
-          if (e.target === e.currentTarget) onClose?.();
+          if (open && e.target === e.currentTarget) onClose?.();
         }}
       >
         <div
           {...rest}
           ref={setDialogRef}
+          data-state={state}
           className={cx('joy-drawer', className, left && 'joy-drawer--left')}
           role="dialog"
           aria-modal="true"

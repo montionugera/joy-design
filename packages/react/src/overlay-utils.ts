@@ -114,6 +114,8 @@ export interface OverlayOptions {
   doc?: EventTarget;
   sheetMaxWidth?: number;
   gap?: number;
+  /** Leave the joy-overlay placement classes on dispose, for a panel that lingers through its exit animation. */
+  keepPlacement?: boolean;
 }
 
 export interface OverlayHandle {
@@ -164,7 +166,7 @@ export function isSheet(
 }
 
 export function openOverlay(opts: OverlayOptions): OverlayHandle {
-  const { anchor, panel, onClose, gap = 4, sheetMaxWidth = SHEET_MAX_WIDTH } = opts;
+  const { anchor, panel, onClose, gap = 4, sheetMaxWidth = SHEET_MAX_WIDTH, keepPlacement = false } = opts;
   const win = opts.win ?? (typeof window !== 'undefined' ? (window as unknown as OverlayWindow) : undefined);
   const doc = opts.doc ?? (typeof document !== 'undefined' ? document : undefined);
 
@@ -221,7 +223,7 @@ export function openOverlay(opts: OverlayOptions): OverlayHandle {
       doc.removeEventListener('pointerdown', handlePointerDown);
     }
 
-    panel.classList.remove('joy-overlay', 'joy-overlay--sheet', 'joy-overlay--above');
+    if (!keepPlacement) panel.classList.remove('joy-overlay', 'joy-overlay--sheet', 'joy-overlay--above');
   }
 
   function close() {

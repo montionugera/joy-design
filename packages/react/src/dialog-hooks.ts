@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { lockBodyScroll, registerDialog, trapFocus } from './overlay-utils.js';
+import { overlayExitMs } from './overlay-motion.js';
 
 /**
  * Forward a ref to a component-owned element that also needs an internal ref. A callback ref, so the forwarded
@@ -72,4 +73,26 @@ export function useDialog(
       if (previouslyFocused?.isConnected) previouslyFocused.focus();
     };
   }, [open]);
+}
+
+/**
+ * True while `open`, and for overlayExitMs() after it turns false, so the overlay can render data-state="closed"
+ * and play its exit animation before it unmounts. Focus trap, scroll lock and Escape stay keyed on `open`.
+ * Derived in the render where `open` flips, so with no exit time (reduced motion) the overlay unmounts at once.
+ */
+export function usePresence(open: boolean): boolean {
+  const [exiting, setExiting] = React.useState(false);
+  const [prevOpen, setPrevOpen] = React.useState(open);
+  let exitingNow = exiting;
+  if (prevOpen !== open) {
+    exitingNow = !open && overlayExitMs() > 0;
+    setPrevOpen(open);
+    setExiting(exitingNow);
+  }
+  React.useEffect(() => {
+    if (!exiting) return;
+    const timer = setTimeout(() => setExiting(false), overlayExitMs());
+    return () => clearTimeout(timer);
+  }, [exiting]);
+  return open || exitingNow;
 }

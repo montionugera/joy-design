@@ -5,7 +5,8 @@ export function useOverlay(
   open: boolean,
   anchorRef: RefObject<HTMLElement | null>,
   panelRef: RefObject<HTMLElement | null>,
-  onClose: () => void
+  onClose: () => void,
+  keepPlacementOnClose = false
 ): void {
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -14,7 +15,8 @@ export function useOverlay(
     const handle = openOverlay({
       anchor: anchorRef.current,
       panel: panelRef.current,
-      onClose: () => onCloseRef.current()
+      onClose: () => onCloseRef.current(),
+      keepPlacement: keepPlacementOnClose
     });
     return () => handle.dispose();
   }, [open]);

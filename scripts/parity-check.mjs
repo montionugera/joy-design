@@ -59,6 +59,7 @@ export const COMPONENTS = [
   'Table',
   'Tabs',
   'Tag',
+  'ThinkingDots',
   'Timeline',
   'Toast',
   'Tooltip',
@@ -136,6 +137,7 @@ export const REF_FORWARDING = [
   'StatCard',
   'Table',
   'Tabs',
+  'ThinkingDots',
   'Toast',
   'Tooltip',
   // Wave 4 (F-039)

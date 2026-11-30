@@ -1021,7 +1021,7 @@ test('F-038 fix: Modal, Drawer and ImagePreview keep role/aria-modal owned (rest
     fs.writeFileSync(iconsStub, ['Close', 'ChevronLeft', 'ChevronRight', 'Minimize2', 'RefreshCw', 'ZoomIn', 'ZoomOut'].map((n) => `export const ${n} = () => {};`).join('\n'));
     const load = async (name) => {
       const server = compile(readLib(`${name}.svelte`), { filename: `${name}.svelte`, generate: 'server', runes: true });
-      const code = server.js.code.replace("'./overlay-utils.js'", `'${lib('overlay-utils.ts')}'`).replace("'./dialog-opener.js'", `'${lib('dialog-opener.ts')}'`).replace("'@montionugera/joy-icons'", `'${pathToFileURL(iconsStub).href}'`);
+      const code = server.js.code.replace("'./overlay-utils.js'", `'${lib('overlay-utils.ts')}'`).replace("'./dialog-opener.js'", `'${lib('dialog-opener.ts')}'`).replace("'./overlay-motion.js'", `'${lib('overlay-motion.ts')}'`).replace("'@montionugera/joy-icons'", `'${pathToFileURL(iconsStub).href}'`);
       const file = path.join(dir, `${name}.mjs`);
       fs.writeFileSync(file, code);
       return (await import(pathToFileURL(file).href)).default;
