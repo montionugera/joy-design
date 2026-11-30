@@ -693,7 +693,7 @@ function renderDisplayView() {
     "skeleton", "Skeleton and Spin", "Loading placeholders and indicators.",
     hubCell("text lines", `<div role="progressbar" aria-busy="true" aria-label="Loading text"><div class="joy-skeleton joy-skeleton--text"></div><div class="joy-skeleton joy-skeleton--text"></div><div class="joy-skeleton joy-skeleton--text" style="width: 70%;"></div></div>`) +
       hubCell("circle and rect", `<div class="hub-row"><div class="joy-skeleton joy-skeleton--circle" role="progressbar" aria-busy="true" aria-label="Loading avatar"></div><div class="joy-skeleton joy-skeleton--rect" role="progressbar" aria-busy="true" aria-label="Loading card" style="height: 64px; flex: 1;"></div></div>`) +
-      hubCell("Spin", `<div class="hub-row">${[["sm", 16], ["md", 24], ["lg", 36]].map(([s, px]) => `<div class="joy-spin" role="status" aria-busy="true">${hubSvg.spin(px)}<span class="joy-spin__tip">${s}</span></div>`).join("")}</div>`),
+      hubCell("Spin", `<div class="hub-row">${[["sm", 16], ["md", 24], ["lg", 36]].map(([s, px]) => `<div class="joy-spin" role="status" aria-busy="true">${hubSvg.spin(px)}<span class="joy-spin__tip">${s}</span></div>`).join("")}</div>`) +
       hubCell("ThinkingDots", `<div class="hub-row">${["sm", "md"].map((s) => `<span class="joy-thinking-dots joy-thinking-dots--${s}" role="status" aria-live="polite"><span class="joy-thinking-dots__dot" aria-hidden="true"></span><span class="joy-thinking-dots__dot" aria-hidden="true"></span><span class="joy-thinking-dots__dot" aria-hidden="true"></span><span class="joy-thinking-dots__label">Thinking...</span></span>`).join("")}</div>`),
     "",
   );
