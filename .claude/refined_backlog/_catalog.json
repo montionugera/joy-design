@@ -1316,8 +1316,9 @@
     "title": "JOY-DESIGN-01 Swift JoyDesign namespace from tokens.json + F-102 WCAG gap-fill",
     "from_idea": "I-115",
     "created_at": "2026-11-30T17:57:41.876895+00:00",
-    "claimed_by": null,
-    "status": "open",
-    "release_version": null
+    "claimed_by": "claude-a6c35399",
+    "status": "claimed",
+    "release_version": null,
+    "claimed_at": "2026-11-30T17:57:48.711751+00:00"
   }
 ]
