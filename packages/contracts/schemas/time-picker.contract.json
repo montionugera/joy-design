@@ -3,7 +3,7 @@
   "component": "JoyTimePicker",
   "version": "2.0.0",
   "a11y": {
-    "role": "combobox",
+    "role": null,
     "keyboard": [
       {
         "key": "Enter",
@@ -32,8 +32,9 @@
     ],
     "aria": [
       "aria-expanded reflects panel open state",
-      "aria-haspopup and aria-controls link the input to the listbox panel",
-      "aria-selected marks the chosen cell"
+      "aria-haspopup and aria-controls link the input to the listbox panel (Svelte only)",
+      "aria-selected marks the chosen cell",
+      "trigger role diverges: Svelte role=combobox, React role=button (twin gap)"
     ]
   },
   "tokens": [

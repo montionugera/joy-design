@@ -10,8 +10,7 @@
     ]
   },
   "tokens": [
-    "--joy-accent-default",
-    "--joy-text-muted"
+    "--joy-accent-default"
   ],
   "scenarios": [
     {

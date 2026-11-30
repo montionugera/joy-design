@@ -16,7 +16,7 @@
     ],
     "aria": [
       "aria-checked reflects checked",
-      "aria-label or visible label names the switch"
+      "accessible name comes from the visible label or a consumer-supplied aria label"
     ]
   },
   "tokens": [
@@ -46,8 +46,8 @@
           "change": 1
         },
         "minTouchTarget": {
-          "width": 44.0,
-          "height": 44.0
+          "width": 44,
+          "height": 44
         }
       }
     },

@@ -8,15 +8,22 @@
   "props": {
     "layout": {
       "type": "enum",
-      "values": ["vertical", "horizontal", "inline"]
+      "values": [
+        "vertical",
+        "horizontal",
+        "inline"
+      ]
     },
     "colon": {
       "type": "boolean",
-      "default": false
+      "default": true
     },
     "labelAlign": {
       "type": "enum",
-      "values": ["left", "right"]
+      "values": [
+        "left",
+        "right"
+      ]
     },
     "labelWidth": {
       "type": "string"

@@ -28,6 +28,14 @@
       {
         "key": "ArrowLeft",
         "action": "moves focus to the previous enabled item (horizontal)"
+      },
+      {
+        "key": "Home",
+        "action": "moves focus to the first enabled item"
+      },
+      {
+        "key": "End",
+        "action": "moves focus to the last enabled item"
       }
     ],
     "aria": [

@@ -3,14 +3,16 @@
   "component": "JoyHeroSection",
   "version": "2.0.0",
   "a11y": {
-    "role": "region",
+    "role": null,
     "keyboard": [
       {
         "key": "Enter",
         "action": "activates the focused call to action"
       }
     ],
-    "aria": ["aria-hidden on the badge icon"]
+    "aria": [
+      "aria-hidden on the badge icon"
+    ]
   },
   "tokens": [
     "--joy-text-primary",

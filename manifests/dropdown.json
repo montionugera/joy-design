@@ -10,8 +10,13 @@
       "type": "array"
     },
     "searchable": {
-      "type": "boolean",
-      "default": false
+      "type": "enum",
+      "values": [
+        true,
+        false,
+        "auto"
+      ],
+      "default": "auto"
     },
     "searchPlaceholder": {
       "type": "string"

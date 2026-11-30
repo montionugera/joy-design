@@ -32,9 +32,9 @@
     ],
     "aria": [
       "aria-expanded reflects popup open state",
-      "aria-haspopup and aria-controls link the combobox to the tree",
+      "aria-haspopup and aria-controls link the combobox to the tree (Svelte only)",
       "aria-selected marks selected treeitems",
-      "aria-disabled reflects disabled"
+      "aria-disabled reflects disabled (Svelte only)"
     ]
   },
   "tokens": [
@@ -45,7 +45,7 @@
     "--joy-border-default",
     "--joy-text-primary",
     "--joy-text-muted",
-    "--joy-elevation-2"
+    "--joy-accent-default"
   ],
   "scenarios": [
     {

@@ -29,7 +29,7 @@
     "aria": [
       "aria-haspopup is dialog on the input",
       "aria-expanded reflects panel open state",
-      "aria-invalid is set when error is true",
+      "aria-invalid is set when error is true (Svelte only)",
       "aria-selected and aria-disabled on grid cells"
     ]
   },

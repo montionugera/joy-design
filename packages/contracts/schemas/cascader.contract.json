@@ -32,9 +32,9 @@
     ],
     "aria": [
       "aria-expanded reflects panel open state",
-      "aria-controls points at the panel when open",
+      "aria-controls points at the panel when open (Svelte only)",
       "aria-haspopup=listbox",
-      "menuitem aria-expanded and aria-disabled reflect option state",
+      "menuitem aria-expanded and aria-disabled reflect option state (Svelte only)",
       "aria-label on clear button"
     ]
   },

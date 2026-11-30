@@ -11,10 +11,13 @@
   },
   "tokens": [
     "--joy-text-primary",
-    "--joy-text-muted",
-    "--joy-surface-card",
     "--joy-border-default",
-    "--joy-space-4"
+    "--joy-accent-text",
+    "--joy-font-family-mono",
+    "--joy-font-size-3xl",
+    "--joy-font-size-lg",
+    "--joy-font-size-md",
+    "--joy-font-size-sm"
   ],
   "scenarios": [
     {

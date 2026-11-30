@@ -17,7 +17,7 @@
     "aria": [
       "aria-valuenow reflects value",
       "aria-valuemin and aria-valuemax reflect min and max when finite",
-      "aria-invalid is set when error is true",
+      "aria-invalid is set when error is true (Svelte only)",
       "increase and decrease buttons carry aria-label"
     ]
   },

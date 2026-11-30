@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
-import { HTML_INHERITED, isFlutterExported, normaliseProp, reactProps, svelteProps } from './parity-check.mjs';
+import { HTML_INHERITED, classes, isFlutterExported, normaliseProp, reactProps, svelteProps } from './parity-check.mjs';
 
 const ROOT = process.cwd();
 
@@ -35,7 +35,7 @@ const NATIVE_ROLE = {
   radio: /type="radio"/,
   slider: /type="range"/,
   spinbutton: /type="number"/,
-  img: /<img\b|<svg\b/,
+  img: /<img\b/,
   table: /<table\b/,
   list: /<ul\b|<ol\b/,
   listitem: /<li\b/,
@@ -48,7 +48,7 @@ const NATIVE_ROLE = {
   group: /<fieldset\b|<details\b/,
   form: /<form\b/,
   article: /<article\b/,
-  region: /<section\b/,
+  region: /<section\b[^>]*aria-label/,
   contentinfo: /<footer\b/,
   banner: /<header\b/,
   figure: /<figure\b/,
@@ -83,6 +83,38 @@ export function definedTokens(themeCss) {
   return new Set([...themeCss.matchAll(/(--joy-[a-z0-9-]+)\s*:/g)].map((m) => m[1]));
 }
 
+const LITERAL = /^(true|false|-?\d+(?:\.\d+)?|'[^']*'|"[^"]*")$/;
+
+export function svelteDefaults(src) {
+  const m = src.match(/let\s*\{([\s\S]*?)\}\s*(?::\s*\w+)?\s*=\s*\$props\(\)/);
+  const out = new Map();
+  for (const part of (m ? m[1] : '').split(/,\s*\n/)) {
+    const d = part.trim().match(/^(\w+)\s*=\s*(.+?),?$/);
+    if (!d || !LITERAL.test(d[2].trim())) continue;
+    const v = d[2].trim();
+    out.set(d[1], /^['"]/.test(v) ? v.slice(1, -1) : JSON.parse(v));
+  }
+  return out;
+}
+
+export function cssRules(css) {
+  return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((r) => ({ selector: r[1], body: r[2] }));
+}
+
+export function tokensBound(src, rules) {
+  const found = [...classes(src)];
+  const own = found.filter((c) => !c.startsWith('--') && !c.endsWith('*'));
+  const prefixes = found.filter((c) => c.endsWith('*')).map((c) => c.slice(0, -1));
+  const hit = (sel) =>
+    own.some((c) => new RegExp(`\\.${c}(?![\\w-])`).test(sel)) || prefixes.some((p) => sel.includes(`.${p}`));
+  const text = rules
+    .filter((r) => hit(r.selector))
+    .map((r) => r.body)
+    .concat(src)
+    .join('\n');
+  return new Set([...text.matchAll(/var\((--joy-[a-z0-9-]+)/g)].map((t) => t[1]));
+}
+
 export function validateContractShape(contract) {
   const errs = [];
   const isStr = (v) => typeof v === 'string' && v.length > 0;
@@ -105,16 +137,12 @@ export function validateContractShape(contract) {
       errs.push('a11y.keyboard must be [{key, action}]');
     if (!Array.isArray(a.aria) || a.aria.some((x) => !isStr(x))) errs.push('a11y.aria must be string[]');
   }
-  if (
-    !Array.isArray(contract.tokens) ||
-    contract.tokens.length === 0 ||
-    contract.tokens.some((t) => !/^--joy-[a-z0-9-]+$/.test(t))
-  )
-    errs.push('tokens must be a non-empty --joy-* list');
+  if (!Array.isArray(contract.tokens) || contract.tokens.some((t) => !/^--joy-[a-z0-9-]+$/.test(t)))
+    errs.push('tokens must be a --joy-* list (empty only for layout-only components)');
   return errs;
 }
 
-export function auditComponent(name, { svelte, react }, themeTokens, root = ROOT) {
+export function auditComponent(name, { svelte, react }, themeTokens, root = ROOT, rules = []) {
   const errs = [];
   const k = kebab(name);
   const manifestPath = path.join(root, 'manifests', `${k}.json`);
@@ -126,6 +154,9 @@ export function auditComponent(name, { svelte, react }, themeTokens, root = ROOT
   const c = JSON.parse(fs.readFileSync(contractPath, 'utf8'));
   if (m.component !== name) errs.push(`manifest.component is ${m.component}, expected ${name}`);
   const t = m.targets || {};
+  if (svelte.has(name) && t.svelte !== name) errs.push(`targets.svelte must be "${name}"`);
+  if (react.has(name) && t.react && ![name, `Joy${name}`].includes(t.react))
+    errs.push(`targets.react must be "Joy${name}"`);
   if (svelte.has(name) !== Boolean(t.svelte))
     errs.push(`targets.svelte must be ${svelte.has(name) ? `"${name}"` : 'false'}`);
   if (react.has(name) !== Boolean(t.react))
@@ -147,7 +178,20 @@ export function auditComponent(name, { svelte, react }, themeTokens, root = ROOT
   };
   for (const [prop, spec] of Object.entries(m.props || {}))
     if (spec?.only !== 'flutter') checkProp(prop, 'manifest prop');
+  const sDefaults = sSrc ? svelteDefaults(sSrc) : new Map();
+  for (const [prop, spec] of Object.entries(m.props || {}))
+    if (
+      spec?.only !== 'flutter' &&
+      spec &&
+      'default' in spec &&
+      sDefaults.has(prop) &&
+      sDefaults.get(prop) !== spec.default
+    )
+      errs.push(
+        `manifest prop "${prop}" default ${JSON.stringify(spec.default)} != source ${JSON.stringify(sDefaults.get(prop))}`
+      );
   for (const [ev, map] of Object.entries(m.events || {})) {
+    if (!map?.react && !map?.svelte && !map?.flutter) errs.push(`event ${ev}: names no framework handler`);
     if (sOk && map.svelte && !sOk(map.svelte)) errs.push(`event ${ev}: "${map.svelte}" is not a Svelte ${name} prop`);
     if (rOk && map.react && !rOk(map.react)) errs.push(`event ${ev}: "${map.react}" is not a React ${name} prop`);
   }
@@ -168,18 +212,36 @@ export function auditComponent(name, { svelte, react }, themeTokens, root = ROOT
     for (const e of Object.keys(s.expect?.events || {}))
       if (!mEvents.has(e)) errs.push(`scenario ${s.id}: event "${e}" not in manifest`);
   }
-  for (const tok of c.tokens || []) if (!themeTokens.has(tok)) errs.push(`token ${tok} is not defined in theme.css`);
+  const bound = rules.length ? new Set([...tokensBound(sSrc || '', rules), ...tokensBound(rSrc || '', rules)]) : null;
+  for (const tok of c.tokens || []) {
+    if (!themeTokens.has(tok)) errs.push(`token ${tok} is not defined in theme.css`);
+    else if (bound && !bound.has(tok)) errs.push(`token ${tok} is not used by any ${name} class rule or its source`);
+  }
+  for (const line of c.a11y?.aria || []) {
+    for (const attr of new Set(line.match(/aria-[a-z]+/g) || [])) {
+      if (sSrc && !/\(React only\)/.test(line) && !sSrc.includes(attr))
+        errs.push(`a11y.aria ${attr} not set in Svelte ${name}`);
+      if (rSrc && !/\(Svelte only\)/.test(line) && !rSrc.includes(attr))
+        errs.push(`a11y.aria ${attr} not set in React ${name}`);
+    }
+  }
   const role = c.a11y?.role;
-  const src = sSrc || rSrc;
-  if (role && src && !roleImplemented(role, src)) errs.push(`a11y.role "${role}" not found in ${name} source`);
+  for (const [side, src] of [
+    ['Svelte', sSrc],
+    ['React', rSrc]
+  ])
+    if (role && src && !roleImplemented(role, src))
+      errs.push(`a11y.role "${role}" not found in ${side} ${name} source`);
   return errs;
 }
 
 export function auditAll(names, root = ROOT) {
   const inv = inventory(root);
-  const themeTokens = definedTokens(fs.readFileSync(path.join(root, 'packages/tokens/dist/theme.css'), 'utf8'));
+  const css = fs.readFileSync(path.join(root, 'packages/tokens/dist/theme.css'), 'utf8');
+  const themeTokens = definedTokens(css);
+  const rules = cssRules(css);
   const targets = names?.length ? names : inv.all;
-  const failures = targets.flatMap((n) => auditComponent(n, inv, themeTokens, root).map((e) => `${n}: ${e}`));
+  const failures = targets.flatMap((n) => auditComponent(n, inv, themeTokens, root, rules).map((e) => `${n}: ${e}`));
   const has = (rel) => fs.existsSync(path.join(root, rel));
   const covered = inv.all.filter(
     (n) => has(`manifests/${kebab(n)}.json`) && has(`packages/contracts/schemas/${kebab(n)}.contract.json`)

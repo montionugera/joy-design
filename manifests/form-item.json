@@ -18,11 +18,14 @@
     },
     "colon": {
       "type": "boolean",
-      "default": false
+      "description": "Inherits Form colon (default true) when unset"
     },
     "labelAlign": {
       "type": "enum",
-      "values": ["left", "right"]
+      "values": [
+        "left",
+        "right"
+      ]
     },
     "labelWidth": {
       "type": "string"
@@ -38,7 +41,11 @@
     },
     "layout": {
       "type": "enum",
-      "values": ["vertical", "horizontal", "inline"]
+      "values": [
+        "vertical",
+        "horizontal",
+        "inline"
+      ]
     }
   },
   "slots": {

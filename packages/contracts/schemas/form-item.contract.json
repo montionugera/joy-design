@@ -15,8 +15,10 @@
     "--joy-text-secondary",
     "--joy-status-danger-fg",
     "--joy-font-size-sm",
-    "--joy-space-2",
-    "--joy-form-label-width"
+    "--joy-form-label-width",
+    "--joy-font-family-sans",
+    "--joy-space-1",
+    "--joy-space-4"
   ],
   "scenarios": [
     {

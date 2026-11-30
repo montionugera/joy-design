@@ -29,9 +29,7 @@
     "--joy-space-2",
     "--joy-font-family-sans",
     "--joy-text-primary",
-    "--joy-border-strong",
-    "--joy-border-subtle",
-    "--joy-text-secondary"
+    "--joy-border-subtle"
   ],
   "scenarios": [
     {

@@ -27,7 +27,7 @@ Import the stylesheet once, in your root layout or entry file:
 import '@montionugera/joy-tokens/theme.css';
 ```
 
-Light is the default. Set `data-theme="dark"` or `data-theme="light"` on `<html>` to force a theme.
+Light is the default; the OS dark preference (`prefers-color-scheme: dark`) switches to dark automatically. Set `data-theme="dark"` or `data-theme="light"` on `<html>` to force a theme.
 
 ## Usage (Svelte 5 runes)
 

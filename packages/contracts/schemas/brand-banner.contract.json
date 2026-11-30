@@ -3,7 +3,7 @@
   "component": "JoyBrandBanner",
   "version": "2.0.0",
   "a11y": {
-    "role": "region",
+    "role": null,
     "keyboard": [
       {
         "key": "Enter",

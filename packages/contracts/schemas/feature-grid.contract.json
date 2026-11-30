@@ -7,7 +7,9 @@
     "keyboard": [],
     "aria": []
   },
-  "tokens": ["--joy-font-size-display-sm", "--joy-space-4", "--joy-space-6"],
+  "tokens": [
+    "--joy-font-size-display-sm"
+  ],
   "scenarios": [
     {
       "id": "render_default",

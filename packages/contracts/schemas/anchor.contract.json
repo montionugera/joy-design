@@ -21,8 +21,6 @@
   },
   "tokens": [
     "--joy-border-subtle",
-    "--joy-accent-active",
-    "--joy-surface-card",
     "--joy-text-muted",
     "--joy-accent-text",
     "--joy-focus-ring",

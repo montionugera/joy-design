@@ -28,7 +28,11 @@
     },
     "size": {
       "type": "enum",
-      "values": ["sm", "md", "lg"],
+      "values": [
+        "sm",
+        "md",
+        "lg"
+      ],
       "default": "md"
     },
     "startId": {
@@ -45,7 +49,7 @@
     },
     "allowClear": {
       "type": "boolean",
-      "default": false
+      "default": true
     },
     "presets": {
       "type": "array"

@@ -6,3 +6,5 @@
 - 2026-11-04 (F-093 critique): AudioPlayer needs loading and error states; SoundTile hover-preview should require pointerType mouse.
 - 2026-11-06 Brand Assets page download links 404 under /design/ (apps/storybook-hub/build.js:5453 — no dist/design/brand). Found during F-094 review.
 - 2026-11-25 (F-099): with `modern` active the design site is a faint recolour of Joy Classic: no page uses `--joy-seam-*` or `--joy-gradient-first-light`, so the brass seam and the First Light sky of F-097 are never shown. A small showcase (masthead or a theme page) would make the theme visible; needs a design pass.
+- 2026-12-01 (F-105 review): React twin a11y gaps vs Svelte: TimePicker trigger role=button (Svelte combobox); aria-controls missing on Cascader/TreeSelect/TimePicker, aria-invalid on InputNumber/DatePicker, aria-disabled on Cascader/TreeSelect items. Contracts mark them "(Svelte only)".
+- 2026-12-01 (F-105 review): Flex/Space/BentoGrid gaps are hard-coded px (no --joy-space-* binding); contracts list tokens: []. Consider binding gap to space tokens.

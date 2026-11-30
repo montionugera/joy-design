@@ -7,11 +7,7 @@
     "keyboard": [],
     "aria": []
   },
-  "tokens": [
-    "--joy-space-4",
-    "--joy-radius-card",
-    "--joy-surface-raised"
-  ],
+  "tokens": [],
   "scenarios": [
     {
       "id": "render_default",

@@ -11,10 +11,10 @@
   },
   "tokens": [
     "--joy-brand-ink",
-    "--joy-brand-cream",
     "--joy-brand-mark",
-    "--joy-brand-tile",
-    "--joy-brand-navy"
+    "--joy-brand-ink-on-tile",
+    "--joy-brand-mark-contrast",
+    "--joy-brand-mark-on-tile"
   ],
   "scenarios": [
     {

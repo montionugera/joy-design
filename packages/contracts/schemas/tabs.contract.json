@@ -24,7 +24,7 @@
     ],
     "aria": [
       "aria-selected marks the active tab",
-      "aria-controls links each tab to its panel",
+      "aria-controls links the active tab to its panel",
       "aria-labelledby links the panel to its tab",
       "aria-label from label prop names the tablist"
     ]
@@ -32,9 +32,12 @@
   "tokens": [
     "--joy-surface-card",
     "--joy-border-subtle",
-    "--joy-text-primary",
     "--joy-text-muted",
-    "--joy-duration-fast"
+    "--joy-duration-fast",
+    "--joy-accent-text",
+    "--joy-ease-out-quint",
+    "--joy-focus-ring",
+    "--joy-font-family-sans"
   ],
   "scenarios": [
     {
@@ -54,8 +57,8 @@
           "change": 1
         },
         "minTouchTarget": {
-          "width": 44.0,
-          "height": 44.0
+          "width": 44,
+          "height": 44
         }
       }
     },
@@ -70,8 +73,8 @@
       "expect": {
         "events": {},
         "minTouchTarget": {
-          "width": 44.0,
-          "height": 44.0
+          "width": 44,
+          "height": 44
         }
       }
     },

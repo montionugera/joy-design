@@ -40,9 +40,7 @@
     "--joy-font-family-mono",
     "--joy-elevation-1",
     "--joy-text-muted",
-    "--joy-accent-text",
-    "--joy-status-success-fg",
-    "--joy-status-danger-fg"
+    "--joy-accent-text"
   ],
   "scenarios": [
     {

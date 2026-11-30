@@ -7,7 +7,7 @@
     "keyboard": [],
     "aria": []
   },
-  "tokens": ["--joy-space-2", "--joy-space-4"],
+  "tokens": [],
   "scenarios": [
     {
       "id": "render_default",
