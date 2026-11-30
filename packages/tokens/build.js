@@ -1314,6 +1314,10 @@ select.joy-select:disabled,
 .joy-dropdown__search:focus {
   border-color: var(--joy-border-focus);
 }
+.joy-dropdown__search:focus-visible {
+  outline: var(--joy-focus-ring);
+  outline-offset: -2px;
+}
 .joy-dropdown__empty {
   padding: var(--joy-space-3);
   text-align: center;
@@ -1541,6 +1545,10 @@ select.joy-select__input {
 }
 .joy-select__search:focus {
   border-color: var(--joy-border-focus);
+}
+.joy-select__search:focus-visible {
+  outline: var(--joy-focus-ring);
+  outline-offset: -2px;
 }
 .joy-select__empty {
   padding: var(--joy-space-3);
@@ -1975,7 +1983,13 @@ h1, h2, h3, .joy-display {
 .joy-date-picker:focus-within,
 .joy-date-picker--open {
   border-color: var(--joy-accent-default);
-  box-shadow: var(--joy-focus-ring);
+}
+.joy-date-picker:focus-within {
+  outline: var(--joy-focus-ring);
+  outline-offset: 2px;
+}
+.joy-date-picker .joy-date-picker__input:focus-visible {
+  outline: none;
 }
 .joy-date-picker__input {
   border: none;
@@ -2021,6 +2035,8 @@ h1, h2, h3, .joy-display {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-width: 24px;
+  min-height: 24px;
   background: transparent;
   border: none;
   padding: 0;
@@ -2071,7 +2087,10 @@ h1, h2, h3, .joy-display {
 .joy-date-range-picker:focus-within,
 .joy-date-range-picker--open {
   border-color: var(--joy-accent-default);
-  box-shadow: var(--joy-focus-ring);
+}
+.joy-date-range-picker:focus-within {
+  outline: var(--joy-focus-ring);
+  outline-offset: 2px;
 }
 .joy-date-range-picker__input {
   border: none;
@@ -2110,6 +2129,8 @@ h1, h2, h3, .joy-display {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-width: 24px;
+  min-height: 24px;
   background: transparent;
   border: none;
   padding: 0;
@@ -2212,6 +2233,9 @@ h1, h2, h3, .joy-display {
   padding: var(--joy-space-2) 0;
   justify-content: center;
 }
+.joy-calendar__row {
+  display: contents;
+}
 .joy-calendar__weekday {
   display: flex;
   align-items: center;
@@ -2237,12 +2261,15 @@ h1, h2, h3, .joy-display {
   cursor: pointer;
   transition: background-color var(--joy-duration-fast) var(--joy-ease-out), color var(--joy-duration-fast) var(--joy-ease-out);
 }
+.joy-calendar__cell:focus-visible {
+  outline: var(--joy-focus-ring);
+  outline-offset: 1px;
+}
 .joy-calendar__cell:hover:not(.joy-calendar__cell--disabled) {
   background: var(--joy-accent-subtle);
 }
 .joy-calendar__cell--muted {
   color: var(--joy-text-muted);
-  opacity: 0.45;
 }
 .joy-calendar__cell--today {
   border: 1px solid var(--joy-accent-default);
@@ -2250,7 +2277,7 @@ h1, h2, h3, .joy-display {
 }
 .joy-calendar__cell--selected {
   background: var(--joy-accent-default) !important;
-  color: var(--joy-accent-contrast) !important;
+  color: var(--joy-text-on-accent) !important;
   font-weight: 700;
 }
 .joy-calendar__cell--in-range {
@@ -2264,7 +2291,7 @@ h1, h2, h3, .joy-display {
   border-top-right-radius: 0 !important;
   border-bottom-right-radius: 0 !important;
   background: var(--joy-accent-default) !important;
-  color: var(--joy-accent-contrast) !important;
+  color: var(--joy-text-on-accent) !important;
 }
 .joy-calendar__cell--range-end {
   border-top-right-radius: var(--joy-radius-sm) !important;
@@ -2272,7 +2299,7 @@ h1, h2, h3, .joy-display {
   border-top-left-radius: 0 !important;
   border-bottom-left-radius: 0 !important;
   background: var(--joy-accent-default) !important;
-  color: var(--joy-accent-contrast) !important;
+  color: var(--joy-text-on-accent) !important;
 }
 .joy-calendar__cell--disabled {
   opacity: 0.35;
@@ -2311,7 +2338,7 @@ h1, h2, h3, .joy-display {
 }
 .joy-calendar__action-btn {
   font-size: var(--joy-font-size-xs);
-  color: var(--joy-accent-default);
+  color: var(--joy-text-primary);
   background: transparent;
   border: none;
   cursor: pointer;
@@ -2823,11 +2850,11 @@ h1, h2, h3, .joy-display {
   inset: 0;
   background-image: linear-gradient(
     -45deg,
-    color-mix(in srgb, var(--joy-accent-contrast) 25%, transparent) 25%,
+    color-mix(in srgb, var(--joy-text-on-accent) 25%, transparent) 25%,
     transparent 25%,
     transparent 50%,
-    color-mix(in srgb, var(--joy-accent-contrast) 25%, transparent) 50%,
-    color-mix(in srgb, var(--joy-accent-contrast) 25%, transparent) 75%,
+    color-mix(in srgb, var(--joy-text-on-accent) 25%, transparent) 50%,
+    color-mix(in srgb, var(--joy-text-on-accent) 25%, transparent) 75%,
     transparent 75%,
     transparent
   );
@@ -5524,6 +5551,11 @@ h1, h2, h3, .joy-display {
   position: relative;
   display: inline-block;
 }
+.joy-popconfirm__trigger[role="button"]:focus-visible {
+  outline: var(--joy-focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--joy-radius-sm);
+}
 /* Positioned by openOverlay (position: fixed + top/left inline). The popover layer sits above the modal, so a
    confirm opened from inside a Modal or Drawer is never hidden behind it. */
 .joy-popconfirm__panel {
@@ -6040,7 +6072,8 @@ h1, h2, h3, .joy-display {
 }
 .joy-treeselect__search:focus {
   border-color: var(--joy-border-focus);
-  box-shadow: var(--joy-focus-ring);
+  outline: var(--joy-focus-ring);
+  outline-offset: -2px;
 }
 .joy-treeselect__empty {
   padding: 12px;
@@ -7956,7 +7989,8 @@ a.joy-logo-cloud__item:focus-visible {
 }
 .joy-omni-command-bar:focus-within .joy-omni-command-bar__field {
   border-color: var(--joy-border-focus);
-  box-shadow: 0 0 0 1px var(--joy-border-focus);
+  outline: var(--joy-focus-ring);
+  outline-offset: 2px;
 }
 .joy-omni-command-bar__input {
   flex: 1;
@@ -8766,6 +8800,10 @@ a.joy-logo-cloud__item:focus-visible {
   gap: var(--joy-space-2);
   padding: var(--joy-space-3) var(--joy-space-4);
   border-bottom: 1px solid var(--joy-border-subtle);
+}
+.joy-command-palette__search:focus-within {
+  outline: var(--joy-focus-ring);
+  outline-offset: -2px;
 }
 .joy-command-palette__search-icon {
   display: inline-flex;
