@@ -1,0 +1,34 @@
+{
+  "$schema": "./contract-schema-v2.json",
+  "component": "JoyTimeline",
+  "version": "2.0.0",
+  "a11y": {
+    "role": "list",
+    "keyboard": [],
+    "aria": [
+      "role=\"list\" on the root list"
+    ]
+  },
+  "tokens": [
+    "--joy-text-secondary",
+    "--joy-border-default",
+    "--joy-surface-card",
+    "--joy-accent-text",
+    "--joy-status-success-fg",
+    "--joy-status-warning-fg",
+    "--joy-status-danger-fg",
+    "--joy-status-info-fg",
+    "--joy-text-primary"
+  ],
+  "scenarios": [
+    {
+      "id": "render_default",
+      "description": "Renders with default props",
+      "props": {
+        "items": []
+      },
+      "actions": [],
+      "expect": {}
+    }
+  ]
+}

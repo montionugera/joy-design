@@ -1,0 +1,13 @@
+{
+  "component": "TelemetryStrip",
+  "targets": {
+    "react": "JoyTelemetryStrip",
+    "svelte": "TelemetryStrip",
+    "flutter": false
+  },
+  "props": {
+    "metrics": {
+      "type": "array"
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "component": "FilterChips",
+  "targets": {
+    "react": "JoyFilterChips",
+    "svelte": "FilterChips",
+    "flutter": false
+  },
+  "props": {
+    "chips": {
+      "type": "array"
+    },
+    "clearLabel": {
+      "type": "string",
+      "default": "Clear all"
+    }
+  },
+  "events": {
+    "remove": {
+      "react": "onRemove",
+      "svelte": "onremove"
+    },
+    "clear": {
+      "react": "onClear",
+      "svelte": "onclear"
+    }
+  }
+}

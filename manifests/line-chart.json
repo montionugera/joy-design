@@ -6,15 +6,38 @@
     "flutter": "JoyLineChart"
   },
   "props": {
-    "data": { "type": "array" },
-    "height": { "type": "number", "default": 320 },
-    "showGrid": { "type": "boolean", "default": true },
-    "showArea": { "type": "boolean", "default": true }
+    "series": {
+      "type": "array"
+    },
+    "height": {
+      "type": "number",
+      "default": 360
+    },
+    "smooth": {
+      "type": "boolean",
+      "default": true
+    },
+    "theme": {
+      "type": "enum",
+      "values": ["light", "dark"]
+    },
+    "data": {
+      "type": "array",
+      "only": "flutter"
+    },
+    "showGrid": {
+      "type": "boolean",
+      "only": "flutter",
+      "default": true
+    },
+    "showArea": {
+      "type": "boolean",
+      "only": "flutter",
+      "default": true
+    }
   },
   "events": {
     "hover": {
-      "react": "onHover",
-      "svelte": "onhover",
       "flutter": "onHover"
     }
   }

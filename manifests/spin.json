@@ -5,15 +5,28 @@
     "svelte": "Spin",
     "flutter": "JoySpin"
   },
-  "sizes": ["sm", "md", "lg"],
+  "sizes": [
+    "sm",
+    "md",
+    "lg"
+  ],
   "props": {
-    "spinning": { "type": "boolean", "default": true },
+    "spinning": {
+      "type": "boolean",
+      "default": true
+    },
     "size": {
       "type": "enum",
-      "values": ["sm", "md", "lg"],
+      "values": [
+        "sm",
+        "md",
+        "lg"
+      ],
       "default": "md"
     },
-    "tip": { "type": "string" }
+    "tip": {
+      "type": "string"
+    }
   },
   "slots": {
     "content": {

@@ -1,0 +1,65 @@
+{
+  "component": "StatCard",
+  "targets": {
+    "react": "JoyStatCard",
+    "svelte": "StatCard",
+    "flutter": false
+  },
+  "props": {
+    "label": {
+      "type": "string",
+      "default": ""
+    },
+    "value": {
+      "type": "string",
+      "default": ""
+    },
+    "delta": {
+      "type": "string"
+    },
+    "deltaTone": {
+      "type": "enum",
+      "values": [
+        "positive",
+        "critical",
+        "info",
+        "neutral"
+      ],
+      "default": "positive"
+    },
+    "trend": {
+      "type": "enum",
+      "values": [
+        "up",
+        "down",
+        "flat"
+      ]
+    },
+    "eyebrow": {
+      "type": "string"
+    },
+    "figure": {
+      "type": "string"
+    },
+    "unit": {
+      "type": "string"
+    },
+    "qualifier": {
+      "type": "string"
+    },
+    "progress": {
+      "type": "number"
+    },
+    "note": {
+      "type": "string"
+    },
+    "variant": {
+      "type": "enum",
+      "values": [
+        "default",
+        "editorial"
+      ],
+      "default": "default"
+    }
+  }
+}

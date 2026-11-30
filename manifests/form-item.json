@@ -1,0 +1,50 @@
+{
+  "component": "FormItem",
+  "targets": {
+    "react": "JoyFormItem",
+    "svelte": "FormItem",
+    "flutter": false
+  },
+  "props": {
+    "label": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "required": {
+      "type": "boolean",
+      "default": false
+    },
+    "colon": {
+      "type": "boolean",
+      "default": false
+    },
+    "labelAlign": {
+      "type": "enum",
+      "values": ["left", "right"]
+    },
+    "labelWidth": {
+      "type": "string"
+    },
+    "error": {
+      "type": "string"
+    },
+    "help": {
+      "type": "string"
+    },
+    "rules": {
+      "type": "array"
+    },
+    "layout": {
+      "type": "enum",
+      "values": ["vertical", "horizontal", "inline"]
+    }
+  },
+  "slots": {
+    "content": {
+      "react": "children",
+      "svelte": "children"
+    }
+  }
+}

@@ -5,20 +5,46 @@
     "svelte": "Tabs",
     "flutter": "JoyTabs"
   },
-  "sizes": ["sm", "md", "lg"],
-  "variants": ["line", "card"],
+  "sizes": [
+    "sm",
+    "md",
+    "lg"
+  ],
+  "variants": [
+    "line",
+    "card"
+  ],
   "props": {
-    "items": { "type": "array" },
-    "activeKey": { "type": "string" },
+    "items": {
+      "type": "array"
+    },
+    "activeKey": {
+      "type": "string"
+    },
+    "label": {
+      "type": "string"
+    },
+    "panelTabIndex": {
+      "type": "number"
+    },
     "size": {
       "type": "enum",
-      "values": ["sm", "md", "lg"],
-      "default": "md"
+      "values": [
+        "sm",
+        "md",
+        "lg"
+      ],
+      "default": "md",
+      "only": "flutter"
     },
     "type": {
       "type": "enum",
-      "values": ["line", "card"],
-      "default": "line"
+      "values": [
+        "line",
+        "card"
+      ],
+      "default": "line",
+      "only": "flutter"
     }
   },
   "events": {

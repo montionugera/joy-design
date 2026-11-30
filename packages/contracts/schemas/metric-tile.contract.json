@@ -2,6 +2,25 @@
   "$schema": "./contract-schema-v2.json",
   "component": "JoyMetricTile",
   "version": "2.0.0",
+  "a11y": {
+    "role": null,
+    "keyboard": [],
+    "aria": [
+      "trend direction is conveyed to screen readers by a visually hidden Increase or Decrease prefix"
+    ]
+  },
+  "tokens": [
+    "--joy-duration-fast",
+    "--joy-text-muted",
+    "--joy-surface-card",
+    "--joy-border-default",
+    "--joy-radius-card",
+    "--joy-elevation-1",
+    "--joy-elevation-2",
+    "--joy-font-family-mono",
+    "--joy-text-primary",
+    "--joy-status-success-fg"
+  ],
   "scenarios": [
     {
       "id": "metric_tile_render",
@@ -25,10 +44,19 @@
         "value": "42,150",
         "trend": "neutral"
       },
-      "actions": [{ "type": "tap" }],
+      "actions": [
+        {
+          "type": "tap"
+        }
+      ],
       "expect": {
-        "events": { "tap": 1 },
-        "minTouchTarget": { "width": 44.0, "height": 44.0 }
+        "events": {
+          "tap": 1
+        },
+        "minTouchTarget": {
+          "width": 44,
+          "height": 44
+        }
       }
     },
     {

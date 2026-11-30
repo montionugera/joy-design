@@ -5,29 +5,69 @@
     "svelte": "Badge",
     "flutter": "JoyBadge"
   },
-  "variants": ["defaultStatus", "success", "warning", "danger", "info"],
-  "sizes": ["sm", "md"],
+  "variants": [
+    "neutral",
+    "success",
+    "warning",
+    "danger",
+    "brand"
+  ],
+  "sizes": [
+    "sm",
+    "md"
+  ],
   "props": {
-    "status": {
+    "variant": {
       "type": "enum",
-      "values": ["defaultStatus", "success", "warning", "danger", "info"],
-      "default": "defaultStatus"
+      "values": [
+        "neutral",
+        "success",
+        "warning",
+        "danger",
+        "brand"
+      ],
+      "default": "neutral",
+      "flutter": "status"
     },
     "size": {
       "type": "enum",
-      "values": ["sm", "md"],
+      "values": [
+        "sm",
+        "md"
+      ],
       "default": "md"
     },
-    "count": { "type": "number" },
-    "overflowCount": { "type": "number", "default": 99 },
-    "dot": { "type": "boolean", "default": false },
-    "showZero": { "type": "boolean", "default": false }
+    "dot": {
+      "type": "boolean",
+      "default": false
+    },
+    "icon": {
+      "type": "snippet"
+    },
+    "count": {
+      "type": "number",
+      "only": "flutter"
+    },
+    "overflowCount": {
+      "type": "number",
+      "default": 99,
+      "only": "flutter"
+    },
+    "showZero": {
+      "type": "boolean",
+      "default": false,
+      "only": "flutter"
+    }
   },
   "slots": {
     "content": {
       "react": "children",
       "svelte": "children",
       "flutter": "child"
+    },
+    "icon": {
+      "react": "icon",
+      "svelte": "icon"
     }
   }
 }

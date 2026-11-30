@@ -2,6 +2,29 @@
   "$schema": "./contract-schema-v2.json",
   "component": "JoyCheckbox",
   "version": "2.0.0",
+  "a11y": {
+    "role": "checkbox",
+    "keyboard": [
+      {
+        "key": "Space",
+        "action": "toggles the checkbox"
+      }
+    ],
+    "aria": [
+      "native checkbox input",
+      "disabled attribute suppresses toggling"
+    ]
+  },
+  "tokens": [
+    "--joy-accent-default",
+    "--joy-control-height-md",
+    "--joy-radius-control",
+    "--joy-duration-fast",
+    "--joy-ease-out",
+    "--joy-text-on-accent",
+    "--joy-space-2",
+    "--joy-font-size-md"
+  ],
   "scenarios": [
     {
       "id": "checkbox_toggle",
@@ -10,10 +33,19 @@
         "value": false,
         "label": "Remember me"
       },
-      "actions": [{ "type": "tap" }],
+      "actions": [
+        {
+          "type": "tap"
+        }
+      ],
       "expect": {
-        "events": { "change": 1 },
-        "minTouchTarget": { "width": 44.0, "height": 44.0 }
+        "events": {
+          "change": 1
+        },
+        "minTouchTarget": {
+          "width": 44.0,
+          "height": 44.0
+        }
       }
     },
     {
@@ -24,9 +56,15 @@
         "disabled": true,
         "label": "Disabled checkbox"
       },
-      "actions": [{ "type": "tap" }],
+      "actions": [
+        {
+          "type": "tap"
+        }
+      ],
       "expect": {
-        "events": { "change": 0 }
+        "events": {
+          "change": 0
+        }
       }
     }
   ]

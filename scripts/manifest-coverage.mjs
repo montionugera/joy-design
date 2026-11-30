@@ -55,7 +55,8 @@ const NATIVE_ROLE = {
   combobox: /<select\b/,
   listbox: /<select\b/,
   code: /<code\b/,
-  status: /<output\b/
+  status: /<output\b/,
+  complementary: /<aside\b/
 };
 
 export function roleImplemented(role, src) {

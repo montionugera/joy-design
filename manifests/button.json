@@ -5,14 +5,67 @@
     "svelte": "Button",
     "flutter": "JoyButton"
   },
-  "variants": ["solid", "outline", "ghost", "danger", "link"],
-  "sizes": ["sm", "md", "lg"],
+  "variants": [
+    "solid",
+    "outline",
+    "ghost",
+    "danger",
+    "link"
+  ],
+  "sizes": [
+    "sm",
+    "md",
+    "lg"
+  ],
   "props": {
-    "variant": { "type": "enum", "values": ["solid", "outline", "ghost", "danger", "link"], "default": "solid" },
-    "size": { "type": "enum", "values": ["sm", "md", "lg"], "default": "md" },
-    "loading": { "type": "boolean", "default": false },
-    "disabled": { "type": "boolean", "default": false },
-    "block": { "type": "boolean", "default": false }
+    "variant": {
+      "type": "enum",
+      "values": [
+        "solid",
+        "outline",
+        "ghost",
+        "danger",
+        "link"
+      ],
+      "default": "solid"
+    },
+    "size": {
+      "type": "enum",
+      "values": [
+        "sm",
+        "md",
+        "lg"
+      ],
+      "default": "md"
+    },
+    "loading": {
+      "type": "boolean",
+      "default": false
+    },
+    "loadingLabel": {
+      "type": "string"
+    },
+    "disabled": {
+      "type": "boolean",
+      "default": false
+    },
+    "block": {
+      "type": "boolean",
+      "default": false
+    },
+    "iconOnly": {
+      "type": "boolean",
+      "default": false
+    },
+    "type": {
+      "type": "enum",
+      "values": [
+        "button",
+        "submit",
+        "reset"
+      ],
+      "default": "button"
+    }
   },
   "events": {
     "activate": {

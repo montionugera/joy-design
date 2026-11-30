@@ -2,6 +2,34 @@
   "$schema": "./contract-schema-v2.json",
   "component": "JoyAlert",
   "version": "2.0.0",
+  "a11y": {
+    "role": "alert",
+    "keyboard": [
+      {
+        "key": "Enter",
+        "action": "activates the focused dismiss button"
+      },
+      {
+        "key": "Space",
+        "action": "activates the focused dismiss button"
+      }
+    ],
+    "aria": [
+      "role=alert on root",
+      "aria-label on close button from dismissLabel",
+      "icon and decorative parts are aria-hidden"
+    ]
+  },
+  "tokens": [
+    "--joy-status-info-bg",
+    "--joy-radius-card",
+    "--joy-border-default",
+    "--joy-space-3",
+    "--joy-space-4",
+    "--joy-focus-ring",
+    "--joy-duration-fast",
+    "--joy-font-family-sans"
+  ],
   "scenarios": [
     {
       "id": "alert_default_info",
@@ -23,10 +51,19 @@
         "title": "Warning Notice",
         "closable": true
       },
-      "actions": [{ "type": "tap" }],
+      "actions": [
+        {
+          "type": "tap"
+        }
+      ],
       "expect": {
-        "events": { "close": 1 },
-        "minTouchTarget": { "width": 44.0, "height": 44.0 }
+        "events": {
+          "close": 1
+        },
+        "minTouchTarget": {
+          "width": 44.0,
+          "height": 44.0
+        }
       }
     },
     {

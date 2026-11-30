@@ -530,7 +530,7 @@ export function needsThemeRule(token) {
 }
 
 // Raw (un-normalised) names declared in `interface Props` / `export interface <X>Props`.
-const propNames = (block) => [...block.matchAll(/^\s*([A-Za-z]+)\??\s*:/gm)].map((m) => m[1]);
+const propNames = (block) => [...block.matchAll(/^\s*([A-Za-z][A-Za-z0-9]*)\??\s*:/gm)].map((m) => m[1]);
 
 export function svelteRawProps(src) {
   const startIdx = src.indexOf('interface Props');

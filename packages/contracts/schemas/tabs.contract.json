@@ -2,6 +2,40 @@
   "$schema": "./contract-schema-v2.json",
   "component": "JoyTabs",
   "version": "2.0.0",
+  "a11y": {
+    "role": "tablist",
+    "keyboard": [
+      {
+        "key": "ArrowLeft",
+        "action": "moves to and selects the previous enabled tab"
+      },
+      {
+        "key": "ArrowRight",
+        "action": "moves to and selects the next enabled tab"
+      },
+      {
+        "key": "Home",
+        "action": "moves to the first enabled tab"
+      },
+      {
+        "key": "End",
+        "action": "moves to the last enabled tab"
+      }
+    ],
+    "aria": [
+      "aria-selected marks the active tab",
+      "aria-controls links each tab to its panel",
+      "aria-labelledby links the panel to its tab",
+      "aria-label from label prop names the tablist"
+    ]
+  },
+  "tokens": [
+    "--joy-surface-card",
+    "--joy-border-subtle",
+    "--joy-text-primary",
+    "--joy-text-muted",
+    "--joy-duration-fast"
+  ],
   "scenarios": [
     {
       "id": "tabs_select",
@@ -10,10 +44,19 @@
         "activeKey": "tab1",
         "type": "line"
       },
-      "actions": [{ "type": "tap" }],
+      "actions": [
+        {
+          "type": "tap"
+        }
+      ],
       "expect": {
-        "events": { "change": 1 },
-        "minTouchTarget": { "width": 44.0, "height": 44.0 }
+        "events": {
+          "change": 1
+        },
+        "minTouchTarget": {
+          "width": 44.0,
+          "height": 44.0
+        }
       }
     },
     {
@@ -26,7 +69,10 @@
       "actions": [],
       "expect": {
         "events": {},
-        "minTouchTarget": { "width": 44.0, "height": 44.0 }
+        "minTouchTarget": {
+          "width": 44.0,
+          "height": 44.0
+        }
       }
     },
     {
@@ -35,9 +81,15 @@
       "props": {
         "activeKey": "tab1"
       },
-      "actions": [{ "type": "tap_disabled" }],
+      "actions": [
+        {
+          "type": "tap_disabled"
+        }
+      ],
       "expect": {
-        "events": { "change": 0 }
+        "events": {
+          "change": 0
+        }
       }
     }
   ]

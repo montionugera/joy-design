@@ -1,0 +1,30 @@
+{
+  "$schema": "./contract-schema-v2.json",
+  "component": "JoyTelemetryStrip",
+  "version": "2.0.0",
+  "a11y": {
+    "role": null,
+    "keyboard": [],
+    "aria": []
+  },
+  "tokens": [
+    "--joy-space-4",
+    "--joy-space-1",
+    "--joy-font-size-xs",
+    "--joy-surface-card",
+    "--joy-border-default",
+    "--joy-radius-card",
+    "--joy-elevation-1"
+  ],
+  "scenarios": [
+    {
+      "id": "render_default",
+      "description": "Renders with default props",
+      "props": {
+        "metrics": []
+      },
+      "actions": [],
+      "expect": {}
+    }
+  ]
+}

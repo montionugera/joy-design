@@ -1,0 +1,33 @@
+{
+  "$schema": "./contract-schema-v2.json",
+  "component": "JoyTrendLine",
+  "version": "2.0.0",
+  "a11y": {
+    "role": "img",
+    "keyboard": [],
+    "aria": [
+      "aria-label from label prop names the chart"
+    ]
+  },
+  "tokens": [
+    "--joy-accent-default",
+    "--joy-text-muted"
+  ],
+  "scenarios": [
+    {
+      "id": "render_default",
+      "description": "Renders with default props",
+      "props": {
+        "points": [
+          1,
+          3,
+          2,
+          5
+        ],
+        "label": "Trend"
+      },
+      "actions": [],
+      "expect": {}
+    }
+  ]
+}

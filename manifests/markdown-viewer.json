@@ -1,0 +1,18 @@
+{
+  "component": "MarkdownViewer",
+  "targets": {
+    "react": "JoyMarkdownViewer",
+    "svelte": "MarkdownViewer",
+    "flutter": false
+  },
+  "props": {
+    "content": {
+      "type": "string",
+      "default": ""
+    },
+    "allowCopy": {
+      "type": "boolean",
+      "default": true
+    }
+  }
+}

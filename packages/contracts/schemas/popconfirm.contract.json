@@ -1,0 +1,70 @@
+{
+  "$schema": "./contract-schema-v2.json",
+  "component": "JoyPopconfirm",
+  "version": "2.0.0",
+  "a11y": {
+    "role": "alertdialog",
+    "keyboard": [
+      {
+        "key": "Enter",
+        "action": "opens or closes the panel from a non-focusable trigger"
+      },
+      {
+        "key": " ",
+        "action": "opens or closes the panel from a non-focusable trigger"
+      },
+      {
+        "key": "Escape",
+        "action": "closes the panel and returns focus to the trigger"
+      }
+    ],
+    "aria": [
+      "aria-labelledby points at the title",
+      "aria-expanded reflects open on a self-trigger",
+      "aria-haspopup is dialog on a self-trigger"
+    ]
+  },
+  "tokens": [
+    "--joy-duration-overlay",
+    "--joy-ease-overlay",
+    "--joy-surface-overlay",
+    "--joy-radius-overlay",
+    "--joy-surface-sunken",
+    "--joy-focus-ring",
+    "--joy-radius-sm"
+  ],
+  "scenarios": [
+    {
+      "id": "confirm_emits",
+      "description": "Tapping confirm emits confirm",
+      "props": {
+        "open": true,
+        "title": "Delete item?"
+      },
+      "actions": [
+        {
+          "type": "tap"
+        }
+      ],
+      "expect": {
+        "events": {
+          "confirm": 1
+        }
+      }
+    },
+    {
+      "id": "closed_no_events",
+      "description": "A closed popconfirm emits nothing until opened",
+      "props": {
+        "open": false
+      },
+      "actions": [],
+      "expect": {
+        "events": {
+          "confirm": 0,
+          "cancel": 0
+        }
+      }
+    }
+  ]
+}

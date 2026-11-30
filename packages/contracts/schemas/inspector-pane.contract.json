@@ -1,0 +1,69 @@
+{
+  "$schema": "./contract-schema-v2.json",
+  "component": "JoyInspectorPane",
+  "version": "2.0.0",
+  "a11y": {
+    "role": "complementary",
+    "keyboard": [
+      {
+        "key": "Enter",
+        "action": "activates the close button when onclose is provided"
+      },
+      {
+        "key": "Space",
+        "action": "activates the close button when onclose is provided"
+      }
+    ],
+    "aria": [
+      "aside is labelled by aria-label from title",
+      "aria-hidden is set when open is false",
+      "close button aria-label comes from closeLabel"
+    ]
+  },
+  "tokens": [
+    "--joy-text-primary",
+    "--joy-space-4",
+    "--joy-space-3",
+    "--joy-border-subtle",
+    "--joy-surface-card",
+    "--joy-border-default",
+    "--joy-radius-card",
+    "--joy-elevation-1",
+    "--joy-font-family-sans",
+    "--joy-font-size-sm"
+  ],
+  "scenarios": [
+    {
+      "id": "render_default",
+      "description": "Renders open with title and subtitle",
+      "props": {
+        "title": "Details",
+        "subtitle": "Selected item",
+        "open": true
+      },
+      "actions": [],
+      "expect": {}
+    },
+    {
+      "id": "close_action",
+      "description": "Close button triggers the close event",
+      "props": {
+        "title": "Details"
+      },
+      "actions": [
+        {
+          "type": "tap"
+        }
+      ],
+      "expect": {
+        "events": {
+          "close": 1
+        },
+        "minTouchTarget": {
+          "width": 44,
+          "height": 44
+        }
+      }
+    }
+  ]
+}

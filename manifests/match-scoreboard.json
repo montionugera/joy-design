@@ -1,0 +1,56 @@
+{
+  "component": "MatchScoreboard",
+  "targets": {
+    "react": "JoyMatchScoreboard",
+    "svelte": "MatchScoreboard",
+    "flutter": false
+  },
+  "props": {
+    "player1": {
+      "type": "string"
+    },
+    "player2": {
+      "type": "string"
+    },
+    "seed1": {
+      "type": "string"
+    },
+    "seed2": {
+      "type": "string"
+    },
+    "sets1": {
+      "type": "array",
+      "default": []
+    },
+    "sets2": {
+      "type": "array",
+      "default": []
+    },
+    "currentPoints1": {
+      "type": "string"
+    },
+    "currentPoints2": {
+      "type": "string"
+    },
+    "serving": {
+      "type": "enum",
+      "values": [1, 2],
+      "default": 1
+    },
+    "surface": {
+      "type": "string",
+      "default": "Center Court — Hard"
+    },
+    "status": {
+      "type": "string",
+      "default": "LIVE"
+    },
+    "matchTime": {
+      "type": "string",
+      "default": "00:00"
+    },
+    "tournament": {
+      "type": "string"
+    }
+  }
+}

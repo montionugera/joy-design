@@ -1,0 +1,44 @@
+{
+  "$schema": "./contract-schema-v2.json",
+  "component": "JoyFormItem",
+  "version": "2.0.0",
+  "a11y": {
+    "role": null,
+    "keyboard": [],
+    "aria": [
+      "role is alert on the error message",
+      "aria-hidden on the required asterisk"
+    ]
+  },
+  "tokens": [
+    "--joy-text-primary",
+    "--joy-text-secondary",
+    "--joy-status-danger-fg",
+    "--joy-font-size-sm",
+    "--joy-space-2",
+    "--joy-form-label-width"
+  ],
+  "scenarios": [
+    {
+      "id": "render_default",
+      "description": "Item renders its label",
+      "props": {
+        "label": "Email",
+        "name": "email"
+      },
+      "actions": [],
+      "expect": {}
+    },
+    {
+      "id": "render_error",
+      "description": "Item renders an error message",
+      "props": {
+        "label": "Email",
+        "name": "email",
+        "error": "Required"
+      },
+      "actions": [],
+      "expect": {}
+    }
+  ]
+}

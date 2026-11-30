@@ -1,0 +1,23 @@
+{
+  "component": "FAQSection",
+  "targets": {
+    "react": "JoyFAQSection",
+    "svelte": "FAQSection",
+    "flutter": false
+  },
+  "props": {
+    "title": {
+      "type": "string"
+    },
+    "subtitle": {
+      "type": "string"
+    },
+    "items": {
+      "type": "array"
+    },
+    "allowMultiple": {
+      "type": "boolean",
+      "default": false
+    }
+  }
+}

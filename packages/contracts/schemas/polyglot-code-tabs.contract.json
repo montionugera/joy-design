@@ -1,0 +1,90 @@
+{
+  "$schema": "./contract-schema-v2.json",
+  "component": "JoyPolyglotCodeTabs",
+  "version": "2.0.0",
+  "a11y": {
+    "role": "region",
+    "keyboard": [
+      {
+        "key": "ArrowRight",
+        "action": "moves to the next item"
+      },
+      {
+        "key": "ArrowDown",
+        "action": "moves to the next item"
+      },
+      {
+        "key": "ArrowLeft",
+        "action": "moves to the previous item"
+      },
+      {
+        "key": "ArrowUp",
+        "action": "moves to the previous item"
+      },
+      {
+        "key": "Home",
+        "action": "moves to the first item"
+      },
+      {
+        "key": "End",
+        "action": "moves to the last item"
+      }
+    ],
+    "aria": [
+      "aria-label names the region as Code tabs",
+      "aria-selected marks the active tab",
+      "tablist is labelled Programming languages"
+    ]
+  },
+  "tokens": [
+    "--joy-border-subtle",
+    "--joy-space-2",
+    "--joy-space-1",
+    "--joy-duration-fast",
+    "--joy-ease-out",
+    "--joy-accent-default",
+    "--joy-radius-control"
+  ],
+  "scenarios": [
+    {
+      "id": "render_default",
+      "description": "Renders the tab list and active code panel",
+      "props": {
+        "allowCopy": true
+      },
+      "actions": [],
+      "expect": {}
+    },
+    {
+      "id": "tab_select_emits_change",
+      "description": "Selecting a tab emits change",
+      "props": {},
+      "actions": [
+        {
+          "type": "tap"
+        }
+      ],
+      "expect": {
+        "events": {
+          "change": 1
+        }
+      }
+    },
+    {
+      "id": "key_navigation",
+      "description": "Arrow keys move between tabs and emit change",
+      "props": {},
+      "actions": [
+        {
+          "type": "key",
+          "key": "ArrowRight"
+        }
+      ],
+      "expect": {
+        "events": {
+          "change": 1
+        }
+      }
+    }
+  ]
+}

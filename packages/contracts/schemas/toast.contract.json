@@ -1,0 +1,63 @@
+{
+  "$schema": "./contract-schema-v2.json",
+  "component": "JoyToast",
+  "version": "2.0.0",
+  "a11y": {
+    "role": "status",
+    "keyboard": [
+      {
+        "key": "Enter",
+        "action": "activates the focused dismiss button"
+      },
+      {
+        "key": "Space",
+        "action": "activates the focused dismiss button"
+      }
+    ],
+    "aria": [
+      "role=\"status\" with aria-live=\"polite\" announces the message",
+      "aria-label \"Dismiss notification\" on the close button"
+    ]
+  },
+  "tokens": [
+    "--joy-radius-control",
+    "--joy-surface-card",
+    "--joy-text-primary",
+    "--joy-elevation-3",
+    "--joy-border-subtle",
+    "--joy-duration-normal",
+    "--joy-status-info-bg",
+    "--joy-status-info-border"
+  ],
+  "scenarios": [
+    {
+      "id": "render_default",
+      "description": "Renders with default props",
+      "props": {
+        "open": true,
+        "message": "Saved",
+        "variant": "success"
+      },
+      "actions": [],
+      "expect": {}
+    },
+    {
+      "id": "dismiss",
+      "description": "Tapping dismiss fires close",
+      "props": {
+        "open": true,
+        "message": "Saved"
+      },
+      "actions": [
+        {
+          "type": "tap"
+        }
+      ],
+      "expect": {
+        "events": {
+          "close": 1
+        }
+      }
+    }
+  ]
+}

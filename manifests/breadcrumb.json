@@ -6,7 +6,17 @@
     "flutter": "JoyBreadcrumb"
   },
   "props": {
-    "items": { "type": "array" },
-    "separator": { "type": "string", "default": "/" }
+    "items": {
+      "type": "array"
+    },
+    "separator": {
+      "type": "string",
+      "default": "/"
+    }
+  },
+  "events": {
+    "click": {
+      "flutter": "onClick"
+    }
   }
 }

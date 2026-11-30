@@ -5,15 +5,37 @@
     "svelte": "Progress",
     "flutter": "JoyProgress"
   },
-  "variants": ["normal", "active", "success", "exception"],
+  "variants": [
+    "normal",
+    "active",
+    "success",
+    "exception"
+  ],
   "props": {
-    "percent": { "type": "number", "default": 0 },
+    "percent": {
+      "type": "number",
+      "default": 0
+    },
     "status": {
       "type": "enum",
-      "values": ["normal", "active", "success", "exception"],
+      "values": [
+        "normal",
+        "active",
+        "success",
+        "exception"
+      ],
       "default": "normal"
     },
-    "showInfo": { "type": "boolean", "default": true },
-    "strokeWidth": { "type": "number", "default": 8 }
+    "showInfo": {
+      "type": "boolean",
+      "default": true
+    },
+    "strokeWidth": {
+      "type": "number",
+      "default": 8
+    },
+    "strokeColor": {
+      "type": "string"
+    }
   }
 }

@@ -1,0 +1,24 @@
+{
+  "component": "DenseRow",
+  "targets": {
+    "react": "JoyDenseRow",
+    "svelte": "DenseRow",
+    "flutter": false
+  },
+  "props": {
+    "label": {
+      "type": "string"
+    },
+    "figure": {
+      "type": "string"
+    },
+    "delta": {
+      "type": "string"
+    },
+    "tone": {
+      "type": "enum",
+      "values": ["positive", "critical", "info", "neutral"],
+      "default": "neutral"
+    }
+  }
+}

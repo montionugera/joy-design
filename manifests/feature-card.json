@@ -1,0 +1,38 @@
+{
+  "component": "FeatureCard",
+  "targets": {
+    "react": "JoyFeatureCard",
+    "svelte": "FeatureCard",
+    "flutter": false
+  },
+  "props": {
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "linkText": {
+      "type": "string"
+    },
+    "linkHref": {
+      "type": "string"
+    }
+  },
+  "events": {
+    "linkClick": {
+      "react": "onLinkClick",
+      "svelte": "onlinkclick"
+    }
+  },
+  "slots": {
+    "icon": {
+      "react": "icon",
+      "svelte": "icon"
+    },
+    "badge": {
+      "react": "badge",
+      "svelte": "badge"
+    }
+  }
+}

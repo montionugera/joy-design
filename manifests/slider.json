@@ -6,11 +6,36 @@
     "flutter": "JoySlider"
   },
   "props": {
-    "value": { "type": "number", "default": 0 },
-    "min": { "type": "number", "default": 0 },
-    "max": { "type": "number", "default": 100 },
-    "step": { "type": "number", "default": 1 },
-    "disabled": { "type": "boolean", "default": false }
+    "value": {
+      "type": "number",
+      "default": 0
+    },
+    "min": {
+      "type": "number",
+      "default": 0
+    },
+    "max": {
+      "type": "number",
+      "default": 100
+    },
+    "step": {
+      "type": "number",
+      "default": 1
+    },
+    "disabled": {
+      "type": "boolean",
+      "default": false
+    },
+    "defaultValue": {
+      "type": "number"
+    },
+    "showTooltip": {
+      "type": "boolean",
+      "default": true
+    },
+    "label": {
+      "type": "string"
+    }
   },
   "events": {
     "change": {

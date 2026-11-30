@@ -1,0 +1,36 @@
+{
+  "$schema": "./contract-schema-v2.json",
+  "component": "JoyPerformanceFigure",
+  "version": "2.0.0",
+  "a11y": {
+    "role": null,
+    "keyboard": [],
+    "aria": []
+  },
+  "tokens": [
+    "--joy-font-family-mono",
+    "--joy-space-1",
+    "--joy-font-size-xs",
+    "--joy-text-muted",
+    "--joy-font-size-2xl",
+    "--joy-stat-numeric",
+    "--joy-text-primary",
+    "--joy-font-size-sm",
+    "--joy-text-secondary",
+    "--joy-font-family-sans"
+  ],
+  "scenarios": [
+    {
+      "id": "render_default",
+      "description": "Renders a figure with unit and tally",
+      "props": {
+        "figure": "72",
+        "unit": "%",
+        "tally": "18/25",
+        "label": "First serve"
+      },
+      "actions": [],
+      "expect": {}
+    }
+  ]
+}

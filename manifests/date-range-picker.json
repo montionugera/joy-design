@@ -1,0 +1,73 @@
+{
+  "component": "DateRangePicker",
+  "targets": {
+    "react": "JoyDateRangePicker",
+    "svelte": "DateRangePicker",
+    "flutter": false
+  },
+  "props": {
+    "value": {
+      "type": "object"
+    },
+    "defaultValue": {
+      "type": "object"
+    },
+    "min": {
+      "type": "string"
+    },
+    "max": {
+      "type": "string"
+    },
+    "disabled": {
+      "type": "boolean",
+      "default": false
+    },
+    "error": {
+      "type": "boolean",
+      "default": false
+    },
+    "size": {
+      "type": "enum",
+      "values": ["sm", "md", "lg"],
+      "default": "md"
+    },
+    "startId": {
+      "type": "string"
+    },
+    "endId": {
+      "type": "string"
+    },
+    "startPlaceholder": {
+      "type": "string"
+    },
+    "endPlaceholder": {
+      "type": "string"
+    },
+    "allowClear": {
+      "type": "boolean",
+      "default": false
+    },
+    "presets": {
+      "type": "array"
+    },
+    "disabledDate": {
+      "type": "function"
+    },
+    "blackoutDates": {
+      "type": "array"
+    },
+    "blackoutRanges": {
+      "type": "array"
+    },
+    "forbidCrossBlackout": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "events": {
+    "change": {
+      "react": "onChange",
+      "svelte": "onchange"
+    }
+  }
+}

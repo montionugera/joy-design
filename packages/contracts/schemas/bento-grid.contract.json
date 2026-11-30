@@ -1,0 +1,24 @@
+{
+  "$schema": "./contract-schema-v2.json",
+  "component": "JoyBentoGrid",
+  "version": "2.0.0",
+  "a11y": {
+    "role": null,
+    "keyboard": [],
+    "aria": []
+  },
+  "tokens": [
+    "--joy-space-4",
+    "--joy-radius-card",
+    "--joy-surface-raised"
+  ],
+  "scenarios": [
+    {
+      "id": "render_default",
+      "description": "BentoGrid renders an empty grid",
+      "props": {},
+      "actions": [],
+      "expect": {}
+    }
+  ]
+}

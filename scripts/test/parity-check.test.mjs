@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { isFlutterExported, checkManifests, runParityCheck, classes } from '../parity-check.mjs';
+import { isFlutterExported, checkManifests, runParityCheck, classes, svelteRawProps } from '../parity-check.mjs';
 
 test('isFlutterExported returns true for existing tokens export', () => {
   // joy_tokens.g.dart is exported in joymify_flutter.dart
@@ -73,4 +73,8 @@ test('checkManifests skips the Flutter export check when targets.flutter is fals
     checks.filter((c) => c.status === 'FAIL'),
     []
   );
+});
+
+test('svelteRawProps keeps prop names that contain digits', () => {
+  assert.deepEqual(svelteRawProps('interface Props {\n  player1: string;\n  seed2?: number;\n}'), ['player1', 'seed2']);
 });

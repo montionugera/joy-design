@@ -5,14 +5,29 @@
     "svelte": "Timeline",
     "flutter": "JoyTimeline"
   },
-  "variants": ["left", "right", "alternate"],
+  "variants": [
+    "left",
+    "right",
+    "alternate"
+  ],
   "props": {
-    "items": { "type": "array" },
+    "items": {
+      "type": "array"
+    },
     "mode": {
       "type": "enum",
-      "values": ["left", "right", "alternate"],
-      "default": "left"
+      "values": [
+        "left",
+        "right",
+        "alternate"
+      ],
+      "default": "left",
+      "only": "flutter"
     },
-    "reverse": { "type": "boolean", "default": false }
+    "reverse": {
+      "type": "boolean",
+      "default": false,
+      "only": "flutter"
+    }
   }
 }

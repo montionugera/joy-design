@@ -2,6 +2,35 @@
   "$schema": "./contract-schema-v2.json",
   "component": "JoyTag",
   "version": "2.0.0",
+  "a11y": {
+    "role": "checkbox",
+    "keyboard": [
+      {
+        "key": "Enter",
+        "action": "toggles a checkable tag"
+      },
+      {
+        "key": "Space",
+        "action": "toggles a checkable tag"
+      }
+    ],
+    "aria": [
+      "role is checkbox when checkable, otherwise status",
+      "aria-checked reflects checked on a checkable tag",
+      "aria-label on the close button"
+    ]
+  },
+  "tokens": [
+    "--joy-accent-default",
+    "--joy-radius-control",
+    "--joy-surface-raised",
+    "--joy-focus-ring",
+    "--joy-border-subtle",
+    "--joy-text-primary",
+    "--joy-accent-text",
+    "--joy-status-success-bg",
+    "--joy-status-success-border"
+  ],
   "scenarios": [
     {
       "id": "tag_close_activation",
@@ -10,10 +39,19 @@
         "text": "Closable Tag",
         "closable": true
       },
-      "actions": [{ "type": "tap_close" }],
+      "actions": [
+        {
+          "type": "tap_close"
+        }
+      ],
       "expect": {
-        "events": { "close": 1 },
-        "minTouchTarget": { "width": 44.0, "height": 44.0 }
+        "events": {
+          "close": 1
+        },
+        "minTouchTarget": {
+          "width": 44.0,
+          "height": 44.0
+        }
       }
     },
     {
@@ -24,9 +62,15 @@
         "checkable": true,
         "checked": false
       },
-      "actions": [{ "type": "tap" }],
+      "actions": [
+        {
+          "type": "tap"
+        }
+      ],
       "expect": {
-        "events": { "change": 1 }
+        "events": {
+          "change": 1
+        }
       }
     }
   ]

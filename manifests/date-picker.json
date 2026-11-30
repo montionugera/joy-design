@@ -1,0 +1,60 @@
+{
+  "component": "DatePicker",
+  "targets": {
+    "react": "JoyDatePicker",
+    "svelte": "DatePicker",
+    "flutter": false
+  },
+  "props": {
+    "value": {
+      "type": "string"
+    },
+    "defaultValue": {
+      "type": "string"
+    },
+    "min": {
+      "type": "string"
+    },
+    "max": {
+      "type": "string"
+    },
+    "placeholder": {
+      "type": "string"
+    },
+    "disabled": {
+      "type": "boolean",
+      "default": false
+    },
+    "error": {
+      "type": "boolean",
+      "default": false
+    },
+    "size": {
+      "type": "enum",
+      "values": ["sm", "md", "lg"],
+      "default": "md"
+    },
+    "id": {
+      "type": "string"
+    },
+    "allowClear": {
+      "type": "boolean",
+      "default": false
+    },
+    "disabledDate": {
+      "type": "function"
+    },
+    "blackoutDates": {
+      "type": "array"
+    },
+    "blackoutRanges": {
+      "type": "array"
+    }
+  },
+  "events": {
+    "change": {
+      "react": "onChange",
+      "svelte": "onchange"
+    }
+  }
+}

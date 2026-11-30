@@ -1,0 +1,69 @@
+{
+  "$schema": "./contract-schema-v2.json",
+  "component": "JoyNotification",
+  "version": "2.0.0",
+  "a11y": {
+    "role": "alert",
+    "keyboard": [
+      {
+        "key": "Enter",
+        "action": "activates the dismiss button"
+      },
+      {
+        "key": "Space",
+        "action": "activates the dismiss button"
+      }
+    ],
+    "aria": [
+      "role alert with aria-live polite",
+      "dismiss button is labelled Dismiss notification",
+      "icon is aria-hidden"
+    ]
+  },
+  "tokens": [
+    "--joy-space-8",
+    "--joy-text-primary",
+    "--joy-text-muted",
+    "--joy-space-4",
+    "--joy-z-toast",
+    "--joy-surface-card",
+    "--joy-radius-card",
+    "--joy-elevation-3",
+    "--joy-border-subtle",
+    "--joy-duration-normal"
+  ],
+  "scenarios": [
+    {
+      "id": "render_default",
+      "description": "Renders title and description",
+      "props": {
+        "title": "Saved",
+        "description": "Changes stored",
+        "type": "success"
+      },
+      "actions": [],
+      "expect": {}
+    },
+    {
+      "id": "dismiss_action",
+      "description": "Dismiss button triggers close",
+      "props": {
+        "title": "Saved"
+      },
+      "actions": [
+        {
+          "type": "tap"
+        }
+      ],
+      "expect": {
+        "events": {
+          "close": 1
+        },
+        "minTouchTarget": {
+          "width": 44,
+          "height": 44
+        }
+      }
+    }
+  ]
+}

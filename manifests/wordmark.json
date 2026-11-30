@@ -1,0 +1,30 @@
+{
+  "component": "Wordmark",
+  "targets": {
+    "react": "JoyWordmark",
+    "svelte": "Wordmark",
+    "flutter": false
+  },
+  "props": {
+    "tone": {
+      "type": "enum",
+      "values": [
+        "deep",
+        "cream"
+      ],
+      "default": "deep"
+    },
+    "height": {
+      "type": "number",
+      "default": 32
+    },
+    "withMark": {
+      "type": "boolean",
+      "default": true
+    },
+    "title": {
+      "type": "string",
+      "default": "Joymify"
+    }
+  }
+}

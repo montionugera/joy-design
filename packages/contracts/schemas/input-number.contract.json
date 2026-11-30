@@ -1,0 +1,73 @@
+{
+  "$schema": "./contract-schema-v2.json",
+  "component": "JoyInputNumber",
+  "version": "2.0.0",
+  "a11y": {
+    "role": "spinbutton",
+    "keyboard": [
+      {
+        "key": "ArrowUp",
+        "action": "increments the value by step when not disabled or readonly"
+      },
+      {
+        "key": "ArrowDown",
+        "action": "decrements the value by step when not disabled or readonly"
+      }
+    ],
+    "aria": [
+      "aria-valuenow reflects value",
+      "aria-valuemin and aria-valuemax reflect min and max when finite",
+      "aria-invalid is set when error is true",
+      "increase and decrease buttons carry aria-label"
+    ]
+  },
+  "tokens": [
+    "--joy-duration-fast",
+    "--joy-ease-out",
+    "--joy-surface-sunken",
+    "--joy-border-subtle",
+    "--joy-border-focus",
+    "--joy-font-size-md",
+    "--joy-text-primary",
+    "--joy-radius-control",
+    "--joy-focus-ring",
+    "--joy-text-disabled"
+  ],
+  "scenarios": [
+    {
+      "id": "render_default",
+      "description": "Renders with min, max and step",
+      "props": {
+        "value": 5,
+        "min": 0,
+        "max": 10,
+        "step": 1
+      },
+      "actions": [],
+      "expect": {
+        "minTouchTarget": {
+          "width": 44,
+          "height": 44
+        }
+      }
+    },
+    {
+      "id": "disabled_suppression",
+      "description": "Disabled field suppresses change events on tap",
+      "props": {
+        "value": 5,
+        "disabled": true
+      },
+      "actions": [
+        {
+          "type": "tap"
+        }
+      ],
+      "expect": {
+        "events": {
+          "change": 0
+        }
+      }
+    }
+  ]
+}

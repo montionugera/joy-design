@@ -1,0 +1,24 @@
+{
+  "component": "Image",
+  "targets": {
+    "react": "JoyImage",
+    "svelte": "Image",
+    "flutter": false
+  },
+  "props": {
+    "src": {
+      "type": "string"
+    },
+    "alt": {
+      "type": "string",
+      "default": ""
+    },
+    "preview": {
+      "type": "boolean",
+      "default": true
+    },
+    "fallback": {
+      "type": "string"
+    }
+  }
+}

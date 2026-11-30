@@ -6,11 +6,32 @@
     "flutter": "JoyRate"
   },
   "props": {
-    "value": { "type": "number", "default": 0 },
-    "count": { "type": "number", "default": 5 },
-    "allowHalf": { "type": "boolean", "default": false },
-    "disabled": { "type": "boolean", "default": false },
-    "readonly": { "type": "boolean", "default": false }
+    "value": {
+      "type": "number",
+      "default": 0
+    },
+    "count": {
+      "type": "number",
+      "default": 5
+    },
+    "allowHalf": {
+      "type": "boolean",
+      "default": false
+    },
+    "disabled": {
+      "type": "boolean",
+      "default": false
+    },
+    "readonly": {
+      "type": "boolean",
+      "default": false
+    },
+    "defaultValue": {
+      "type": "number"
+    },
+    "label": {
+      "type": "string"
+    }
   },
   "events": {
     "change": {
