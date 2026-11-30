@@ -89,7 +89,7 @@
 
   $effect(() => {
     if (!isOpen || !wrapperEl || !panelEl) return;
-    const h = openOverlay({ anchor: wrapperEl, panel: panelEl, onClose: close });
+    const h = openOverlay({ anchor: wrapperEl, panel: panelEl, onClose: () => (isOpen = false) });
     const releaseTrap = trapFocus(panelEl);
     untrack(() => focusDay(activeDate ?? new Date()));
     return () => {
@@ -144,25 +144,17 @@
     handleSelect(todayStr, today);
   }
 
-  function prevYear(e: MouseEvent) {
+  // The roving tab stop moves with the view, so Tab still reaches the grid after a month/year button.
+  function shiftView(e: MouseEvent, key: 'PageUp' | 'PageDown', byYear = false) {
     e.stopPropagation();
-    viewDate = new Date(viewDate.getFullYear() - 1, viewDate.getMonth(), 1);
+    const next = moveCalendarFocus(focusedDate ?? viewDate, key, byYear) as Date;
+    focusedDate = next;
+    viewDate = new Date(next.getFullYear(), next.getMonth(), 1);
   }
-
-  function nextYear(e: MouseEvent) {
-    e.stopPropagation();
-    viewDate = new Date(viewDate.getFullYear() + 1, viewDate.getMonth(), 1);
-  }
-
-  function prevMonth(e: MouseEvent) {
-    e.stopPropagation();
-    viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth() - 1, 1);
-  }
-
-  function nextMonth(e: MouseEvent) {
-    e.stopPropagation();
-    viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth() + 1, 1);
-  }
+  const prevYear = (e: MouseEvent) => shiftView(e, 'PageUp', true);
+  const nextYear = (e: MouseEvent) => shiftView(e, 'PageDown', true);
+  const prevMonth = (e: MouseEvent) => shiftView(e, 'PageUp');
+  const nextMonth = (e: MouseEvent) => shiftView(e, 'PageDown');
 
   const viewYear = $derived(viewDate.getFullYear());
   const viewMonth = $derived(viewDate.getMonth());

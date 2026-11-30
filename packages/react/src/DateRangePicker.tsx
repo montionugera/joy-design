@@ -259,6 +259,17 @@ export const DateRangePicker = React.forwardRef<HTMLDivElement, DateRangePickerP
       return false;
     };
 
+    // The panel stops keydown from reaching the wrapper, so it handles Escape itself and returns focus to the input.
+    const handlePanelKeyDown = (e: React.KeyboardEvent) => {
+      e.stopPropagation();
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      const input = wrapperRef.current?.querySelectorAll<HTMLInputElement>('.joy-date-range-picker__input')[activeInput === 'end' ? 1 : 0];
+      setIsOpen(false);
+      setHoverDate(null);
+      input?.focus();
+    };
+
     const openFromKey = (e: React.KeyboardEvent, which: 'start' | 'end') => {
       if (disabled || (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'ArrowDown')) return;
       e.preventDefault();
@@ -357,7 +368,7 @@ export const DateRangePicker = React.forwardRef<HTMLDivElement, DateRangePickerP
             aria-label="Choose date range"
             tabIndex={-1}
             onClick={e => e.stopPropagation()}
-            onKeyDown={e => e.stopPropagation()}
+            onKeyDown={handlePanelKeyDown}
           >
             <div className="joy-calendar__body">
               {/* Left Month Pane */}

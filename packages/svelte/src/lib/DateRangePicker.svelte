@@ -89,13 +89,12 @@
     }
   });
 
-  let wrapperEl = $state<HTMLDivElement | null>(null);
   let panelEl = $state<HTMLDivElement | null>(null);
 
   $effect(() => {
-    if (!isOpen || !wrapperEl || !panelEl) return;
+    if (!isOpen || !ref || !panelEl) return;
     const h = openOverlay({
-      anchor: wrapperEl,
+      anchor: ref,
       panel: panelEl,
       onClose: () => {
         isOpen = false;
@@ -253,6 +252,17 @@
     return false;
   }
 
+  // The panel stops keydown from reaching the wrapper, so it handles Escape itself and returns focus to the input.
+  function handlePanelKeyDown(e: KeyboardEvent) {
+    e.stopPropagation();
+    if (e.key !== 'Escape') return;
+    e.preventDefault();
+    const input = ref?.querySelectorAll<HTMLInputElement>('.joy-date-range-picker__input')[activeInput === 'end' ? 1 : 0];
+    isOpen = false;
+    hoverDate = null;
+    input?.focus();
+  }
+
   function openFromKey(e: KeyboardEvent, which: 'start' | 'end') {
     if (disabled || (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'ArrowDown')) return;
     e.preventDefault();
@@ -334,7 +344,7 @@
       aria-label="Choose date range"
       tabindex="-1"
       onclick={(e) => e.stopPropagation()}
-      onkeydown={(e) => e.stopPropagation()}
+      onkeydown={handlePanelKeyDown}
     >
       <div class="joy-calendar__body">
         <!-- Left Month Pane -->

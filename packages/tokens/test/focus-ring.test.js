@@ -17,10 +17,12 @@ const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(
 const RING = /outline:\s*var\(--joy-focus-ring\)/;
 
 const COVERED_BY_PARENT = {
-  ".joy-date-picker__input": ".joy-date-picker:focus-within",
+  ".joy-date-picker__input":
+    ".joy-date-picker:focus-within:not(:has(.joy-calendar-overlay:focus-within))",
   ".joy-date-picker .joy-date-picker__input:focus-visible":
-    ".joy-date-picker:focus-within",
-  ".joy-date-range-picker__input": ".joy-date-range-picker:focus-within",
+    ".joy-date-picker:focus-within:not(:has(.joy-calendar-overlay:focus-within))",
+  ".joy-date-range-picker__input":
+    ".joy-date-range-picker:focus-within:not(:has(.joy-calendar-overlay:focus-within))",
   ".joy-input-number .joy-input-number__input:focus":
     ".joy-input-number:focus-within",
   ".joy-input-number .joy-input-number__input:focus-visible":

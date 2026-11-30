@@ -55,6 +55,7 @@
   // A trigger without its own focusable control (plain text, an icon) makes the wrapper the button.
   let selfTrigger = $state(false);
   $effect(() => {
+    void children;
     if (triggerEl) selfTrigger = !triggerEl.querySelector(FOCUSABLE);
   });
 

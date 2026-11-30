@@ -88,7 +88,7 @@ export const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
       inputRef.current?.focus();
     };
 
-    useOverlay(isOpen, wrapperRef, panelRef, close);
+    useOverlay(isOpen, wrapperRef, panelRef, () => setIsOpen(false));
 
     const focusDay = (d: Date) => {
       setFocusedDate(d);
@@ -110,8 +110,11 @@ export const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
     React.useEffect(() => {
       const key = pendingFocus.current;
       if (!key) return;
+      // The cell may belong to a month that renders on the next commit; keep the request until it exists.
+      const cell = panelRef.current?.querySelector<HTMLElement>(`[data-date="${key}"]`);
+      if (!cell) return;
       pendingFocus.current = null;
-      panelRef.current?.querySelector<HTMLElement>(`[data-date="${key}"]`)?.focus();
+      cell.focus();
     });
 
     const handleCellKeyDown = (e: React.KeyboardEvent, from: Date) => {
@@ -164,25 +167,17 @@ export const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
       handleSelect(todayStr, today);
     };
 
-    const prevYear = (e: React.MouseEvent) => {
+    // The roving tab stop moves with the view, so Tab still reaches the grid after a month/year button.
+    const shiftView = (e: React.MouseEvent, key: 'PageUp' | 'PageDown', byYear = false) => {
       e.stopPropagation();
-      setViewDate(prev => new Date(prev.getFullYear() - 1, prev.getMonth(), 1));
+      const next = moveCalendarFocus(focusedDate ?? viewDate, key, byYear) as Date;
+      setFocusedDate(next);
+      setViewDate(new Date(next.getFullYear(), next.getMonth(), 1));
     };
-
-    const nextYear = (e: React.MouseEvent) => {
-      e.stopPropagation();
-      setViewDate(prev => new Date(prev.getFullYear() + 1, prev.getMonth(), 1));
-    };
-
-    const prevMonth = (e: React.MouseEvent) => {
-      e.stopPropagation();
-      setViewDate(prev => new Date(prev.getFullYear(), prev.getMonth() - 1, 1));
-    };
-
-    const nextMonth = (e: React.MouseEvent) => {
-      e.stopPropagation();
-      setViewDate(prev => new Date(prev.getFullYear(), prev.getMonth() + 1, 1));
-    };
+    const prevYear = (e: React.MouseEvent) => shiftView(e, 'PageUp', true);
+    const nextYear = (e: React.MouseEvent) => shiftView(e, 'PageDown', true);
+    const prevMonth = (e: React.MouseEvent) => shiftView(e, 'PageUp');
+    const nextMonth = (e: React.MouseEvent) => shiftView(e, 'PageDown');
 
     const viewYear = viewDate.getFullYear();
     const viewMonth = viewDate.getMonth();

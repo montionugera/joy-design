@@ -259,3 +259,59 @@ test("svelte Popconfirm: a trigger with its own button keeps the wrapper non-int
   assert.strictEqual(trigger.getAttribute("tabindex"), null);
   r.done();
 });
+
+test("svelte DatePicker: month buttons keep one roving stop and reopening focuses the selected day", async () => {
+  const r = render(DatePicker, { value: "2026-01-14" });
+  const input = r.target.querySelector(".joy-date-picker__input");
+  input.focus();
+  await press(input, "Enter");
+  await settle();
+  r.target.querySelector('[aria-label="Next Month"]').click();
+  await settle();
+  const stops = r.target.querySelectorAll('[role="gridcell"][tabindex="0"]');
+  assert.deepStrictEqual(
+    [...stops].map((c) => c.dataset.date),
+    ["2026-02-14"],
+  );
+  await press(document.activeElement, "Escape");
+  await press(input, "Enter");
+  await settle();
+  assert.strictEqual(document.activeElement.dataset.date, "2026-01-14");
+  r.done();
+});
+
+test("svelte DateRangePicker: Escape inside the panel closes it and returns focus to the input", async () => {
+  const r = render(DateRangePicker, {});
+  const [start] = r.target.querySelectorAll(".joy-date-range-picker__input");
+  start.focus();
+  await press(start, "Enter");
+  const cell = r.target.querySelector(
+    '.joy-calendar-overlay [role="gridcell"]',
+  );
+  cell.focus();
+  await press(cell, "Escape");
+  assert.strictEqual(
+    r.target.querySelector(".joy-calendar-overlay"),
+    null,
+    "closed",
+  );
+  assert.ok(
+    document.activeElement === start,
+    `focus on start input, got ${document.activeElement?.outerHTML.slice(0, 80)}`,
+  );
+  r.done();
+});
+
+test("svelte DateRangePicker: the overlay is attached (outside pointerdown closes the calendar)", async () => {
+  const r = render(DateRangePicker, {});
+  const [start] = r.target.querySelectorAll(".joy-date-range-picker__input");
+  await press(start, "Enter");
+  assert.ok(
+    r.target.querySelector(".joy-calendar-overlay.joy-overlay"),
+    "positioned by openOverlay",
+  );
+  document.body.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+  await settle();
+  assert.strictEqual(r.target.querySelector(".joy-calendar-overlay"), null);
+  r.done();
+});

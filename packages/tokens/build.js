@@ -1984,7 +1984,7 @@ h1, h2, h3, .joy-display {
 .joy-date-picker--open {
   border-color: var(--joy-accent-default);
 }
-.joy-date-picker:focus-within {
+.joy-date-picker:focus-within:not(:has(.joy-calendar-overlay:focus-within)) {
   outline: var(--joy-focus-ring);
   outline-offset: 2px;
 }
@@ -2088,7 +2088,7 @@ h1, h2, h3, .joy-display {
 .joy-date-range-picker--open {
   border-color: var(--joy-accent-default);
 }
-.joy-date-range-picker:focus-within {
+.joy-date-range-picker:focus-within:not(:has(.joy-calendar-overlay:focus-within)) {
   outline: var(--joy-focus-ring);
   outline-offset: 2px;
 }
@@ -2262,6 +2262,7 @@ h1, h2, h3, .joy-display {
   transition: background-color var(--joy-duration-fast) var(--joy-ease-out), color var(--joy-duration-fast) var(--joy-ease-out);
 }
 .joy-calendar__cell:focus-visible {
+  z-index: 1;
   outline: var(--joy-focus-ring);
   outline-offset: 1px;
 }
