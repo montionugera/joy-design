@@ -7,14 +7,23 @@
   },
   "variants": ["right", "left"],
   "props": {
-    "open": { "type": "boolean", "default": false },
-    "title": { "type": "string" },
+    "open": {
+      "type": "boolean",
+      "default": false
+    },
+    "title": {
+      "type": "string"
+    },
     "placement": {
       "type": "enum",
       "values": ["right", "left"],
       "default": "right"
     },
-    "closable": { "type": "boolean", "default": true }
+    "closable": {
+      "type": "boolean",
+      "default": true,
+      "only": "flutter"
+    }
   },
   "events": {
     "close": {

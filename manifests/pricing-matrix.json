@@ -1,0 +1,30 @@
+{
+  "component": "PricingMatrix",
+  "targets": {
+    "react": "JoyPricingMatrix",
+    "svelte": "PricingMatrix",
+    "flutter": false
+  },
+  "props": {
+    "columns": {
+      "type": "array"
+    },
+    "rows": {
+      "type": "array"
+    },
+    "rowHeaderLabel": {
+      "type": "string",
+      "default": "Feature"
+    },
+    "label": {
+      "type": "string",
+      "default": "Pricing plans"
+    }
+  },
+  "slots": {
+    "content": {
+      "react": "children",
+      "svelte": "children"
+    }
+  }
+}

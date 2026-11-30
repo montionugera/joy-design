@@ -1,0 +1,91 @@
+{
+  "$schema": "./contract-schema-v2.json",
+  "component": "JoyDropdown",
+  "version": "2.0.0",
+  "a11y": {
+    "role": "menu",
+    "keyboard": [
+      {
+        "key": "ArrowDown",
+        "action": "opens the menu on the first item"
+      },
+      {
+        "key": "ArrowUp",
+        "action": "opens the menu on the last item"
+      },
+      {
+        "key": "Enter",
+        "action": "opens the menu from the trigger"
+      },
+      {
+        "key": "Space",
+        "action": "opens the menu from the trigger"
+      },
+      {
+        "key": "Escape",
+        "action": "closes the menu and returns focus to the trigger"
+      }
+    ],
+    "aria": [
+      "aria-haspopup is menu on the trigger",
+      "aria-expanded reflects menu open state",
+      "aria-controls links the trigger to the open menu",
+      "aria-orientation is vertical on the menu"
+    ]
+  },
+  "tokens": [
+    "--joy-surface-card",
+    "--joy-border-subtle",
+    "--joy-radius-control",
+    "--joy-text-primary",
+    "--joy-status-danger-fg",
+    "--joy-focus-ring"
+  ],
+  "scenarios": [
+    {
+      "id": "select_item",
+      "description": "Activating a menu item emits select",
+      "props": {
+        "items": [
+          {
+            "key": "edit",
+            "label": "Edit"
+          }
+        ]
+      },
+      "actions": [
+        {
+          "type": "tap"
+        }
+      ],
+      "expect": {
+        "events": {
+          "select": 1
+        }
+      }
+    },
+    {
+      "id": "disabled_item_suppression",
+      "description": "Disabled item does not emit select",
+      "props": {
+        "items": [
+          {
+            "key": "edit",
+            "label": "Edit",
+            "disabled": true
+          }
+        ]
+      },
+      "actions": [
+        {
+          "type": "tap"
+        }
+      ],
+      "expect": {
+        "events": {
+          "select": 0
+        }
+      }
+    }
+  ]
+}

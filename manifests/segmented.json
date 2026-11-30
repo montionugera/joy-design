@@ -5,14 +5,31 @@
     "svelte": "Segmented",
     "flutter": "JoySegmented"
   },
-  "sizes": ["sm", "md", "lg"],
+  "sizes": [
+    "sm",
+    "md"
+  ],
   "props": {
-    "value": { "type": "string" },
-    "disabled": { "type": "boolean", "default": false },
+    "value": {
+      "type": "string"
+    },
+    "disabled": {
+      "type": "boolean",
+      "default": false
+    },
     "size": {
       "type": "enum",
-      "values": ["sm", "md", "lg"],
+      "values": [
+        "sm",
+        "md"
+      ],
       "default": "md"
+    },
+    "options": {
+      "type": "array"
+    },
+    "defaultValue": {
+      "type": "string"
     }
   },
   "events": {

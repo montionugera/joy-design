@@ -1,0 +1,38 @@
+{
+  "component": "CourtRadar",
+  "targets": {
+    "react": "JoyCourtRadar",
+    "svelte": "CourtRadar",
+    "flutter": false
+  },
+  "props": {
+    "surface": {
+      "type": "enum",
+      "values": ["clay", "grass", "hard", "indoor"],
+      "default": "hard"
+    },
+    "interactive": {
+      "type": "boolean",
+      "default": false
+    },
+    "title": {
+      "type": "string",
+      "default": "Court Radar"
+    },
+    "badge": {
+      "type": "string"
+    },
+    "shots": {
+      "type": "array"
+    },
+    "trajectories": {
+      "type": "array"
+    }
+  },
+  "events": {
+    "courtClick": {
+      "react": "onCourtClick",
+      "svelte": "oncourtclick"
+    }
+  }
+}

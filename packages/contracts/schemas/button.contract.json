@@ -2,33 +2,92 @@
   "$schema": "./contract-schema-v2.json",
   "component": "JoyButton",
   "version": "2.0.0",
+  "a11y": {
+    "role": "button",
+    "keyboard": [
+      {
+        "key": "Enter",
+        "action": "activates the button"
+      },
+      {
+        "key": "Space",
+        "action": "activates the button"
+      }
+    ],
+    "aria": [
+      "aria-busy while loading",
+      "disabled attribute suppresses activation"
+    ]
+  },
+  "tokens": [
+    "--joy-border-strong",
+    "--joy-text-primary",
+    "--joy-duration-fast",
+    "--joy-ease-out",
+    "--joy-accent-default",
+    "--joy-text-on-accent",
+    "--joy-surface-raised",
+    "--joy-surface-sunken"
+  ],
   "scenarios": [
     {
       "id": "activation_default",
       "description": "Default button triggers activate event on tap",
-      "props": { "variant": "solid", "size": "md" },
-      "actions": [{ "type": "tap" }],
+      "props": {
+        "variant": "solid",
+        "size": "md"
+      },
+      "actions": [
+        {
+          "type": "tap"
+        }
+      ],
       "expect": {
-        "events": { "activate": 1 },
-        "minTouchTarget": { "width": 44.0, "height": 44.0 }
+        "events": {
+          "activate": 1
+        },
+        "minTouchTarget": {
+          "width": 44.0,
+          "height": 44.0
+        }
       }
     },
     {
       "id": "disabled_suppression",
       "description": "Disabled button suppresses activate event on tap",
-      "props": { "variant": "solid", "size": "md", "disabled": true },
-      "actions": [{ "type": "tap" }],
+      "props": {
+        "variant": "solid",
+        "size": "md",
+        "disabled": true
+      },
+      "actions": [
+        {
+          "type": "tap"
+        }
+      ],
       "expect": {
-        "events": { "activate": 0 }
+        "events": {
+          "activate": 0
+        }
       }
     },
     {
       "id": "loading_suppression",
       "description": "Loading button suppresses activate event on tap",
-      "props": { "variant": "solid", "size": "md", "loading": true },
-      "actions": [{ "type": "tap" }],
+      "props": {
+        "variant": "solid",
+        "size": "md",
+        "loading": true
+      },
+      "actions": [
+        {
+          "type": "tap"
+        }
+      ],
       "expect": {
-        "events": { "activate": 0 }
+        "events": {
+          "activate": 0
+        }
       }
     }
   ]

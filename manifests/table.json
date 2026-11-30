@@ -5,17 +5,65 @@
     "svelte": "Table",
     "flutter": "JoyTable"
   },
-  "variants": ["auto", "table", "stack"],
+  "variants": [
+    "stack",
+    "scroll"
+  ],
   "props": {
-    "columns": { "type": "array" },
-    "dataSource": { "type": "array" },
-    "striped": { "type": "boolean", "default": false },
-    "bordered": { "type": "boolean", "default": false },
-    "loading": { "type": "boolean", "default": false },
+    "columns": {
+      "type": "array"
+    },
+    "data": {
+      "type": "array",
+      "flutter": "dataSource"
+    },
+    "density": {
+      "type": "enum",
+      "values": [
+        "compact",
+        "normal"
+      ]
+    },
+    "responsive": {
+      "type": "enum",
+      "values": [
+        "scroll",
+        "stack",
+        true,
+        false
+      ]
+    },
     "variant": {
       "type": "enum",
-      "values": ["auto", "table", "stack"],
-      "default": "auto"
+      "values": [
+        "stack",
+        "scroll"
+      ]
+    },
+    "sortKey": {
+      "type": "string"
+    },
+    "sortDirection": {
+      "type": "enum",
+      "values": [
+        "asc",
+        "desc"
+      ]
+    },
+    "striped": {
+      "type": "boolean",
+      "default": false,
+      "only": "flutter"
+    },
+    "bordered": {
+      "type": "boolean",
+      "default": false,
+      "only": "flutter"
+    },
+    "loading": {
+      "type": "boolean",
+      "default": false,
+      "only": "flutter"
     }
   },
   "events": {
@@ -24,9 +72,7 @@
       "svelte": "onsort",
       "flutter": "onSort"
     },
-    "selectionChange": {
-      "react": "onSelectionChanged",
-      "svelte": "onselectionchanged",
+    "selection": {
       "flutter": "onSelectionChanged"
     }
   }

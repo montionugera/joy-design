@@ -530,7 +530,7 @@ export function needsThemeRule(token) {
 }
 
 // Raw (un-normalised) names declared in `interface Props` / `export interface <X>Props`.
-const propNames = (block) => [...block.matchAll(/^\s*([A-Za-z]+)\??\s*:/gm)].map((m) => m[1]);
+const propNames = (block) => [...block.matchAll(/^\s*([A-Za-z][A-Za-z0-9]*)\??\s*:/gm)].map((m) => m[1]);
 
 export function svelteRawProps(src) {
   const startIdx = src.indexOf('interface Props');
@@ -700,7 +700,10 @@ export function checkManifests(rootDir = process.cwd(), options = {}) {
       const targets = manifest.targets || {};
 
       // Check Flutter target
-      if (options.triplet || options.flutter || options.side === 'flutter') {
+      const flutterSkipped = targets.flutter === false || targets.flutter === 'none';
+      if ((options.triplet || options.flutter || options.side === 'flutter') && flutterSkipped) {
+        checks.push({ component: comp, check: 'Flutter export (skipped: not targeted)', status: 'PASS' });
+      } else if (options.triplet || options.flutter || options.side === 'flutter') {
         const flutterTarget =
           typeof targets.flutter === 'string' && targets.flutter !== 'required'
             ? targets.flutter

@@ -1,0 +1,37 @@
+{
+  "component": "Dropdown",
+  "targets": {
+    "react": "JoyDropdown",
+    "svelte": "Dropdown",
+    "flutter": false
+  },
+  "props": {
+    "items": {
+      "type": "array"
+    },
+    "searchable": {
+      "type": "enum",
+      "values": [
+        true,
+        false,
+        "auto"
+      ],
+      "default": "auto"
+    },
+    "searchPlaceholder": {
+      "type": "string"
+    }
+  },
+  "events": {
+    "select": {
+      "react": "onSelect",
+      "svelte": "onselect"
+    }
+  },
+  "slots": {
+    "trigger": {
+      "react": "children",
+      "svelte": "children"
+    }
+  }
+}

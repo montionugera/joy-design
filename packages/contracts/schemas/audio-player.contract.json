@@ -1,0 +1,69 @@
+{
+  "$schema": "./contract-schema-v2.json",
+  "component": "JoyAudioPlayer",
+  "version": "2.0.0",
+  "a11y": {
+    "role": "region",
+    "keyboard": [
+      {
+        "key": "Enter",
+        "action": "activates the focused play, loop, speed or cue button"
+      },
+      {
+        "key": "Space",
+        "action": "activates the focused button"
+      },
+      {
+        "key": "ArrowLeft",
+        "action": "decrements the seek slider"
+      },
+      {
+        "key": "ArrowRight",
+        "action": "increments the seek slider"
+      }
+    ],
+    "aria": [
+      "role=region labelled by title",
+      "aria-pressed reflects playing and loop",
+      "aria-label on play, loop, speed and seek controls"
+    ]
+  },
+  "tokens": [
+    "--joy-border-focus",
+    "--joy-duration-fast",
+    "--joy-border-default",
+    "--joy-text-primary",
+    "--joy-accent-default",
+    "--joy-font-size-xs",
+    "--joy-radius-pill",
+    "--joy-space-2"
+  ],
+  "scenarios": [
+    {
+      "id": "render_default",
+      "description": "AudioPlayer renders with a title",
+      "props": {
+        "title": "Track"
+      },
+      "actions": [],
+      "expect": {}
+    },
+    {
+      "id": "toggle_play",
+      "description": "Tapping play emits toggle",
+      "props": {
+        "title": "Track"
+      },
+      "actions": [
+        {
+          "type": "tap"
+        }
+      ],
+      "expect": {
+        "events": {
+          "toggle": 1
+        }
+      }
+    }
+  ]
+}

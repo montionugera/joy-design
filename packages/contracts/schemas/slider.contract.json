@@ -1,0 +1,99 @@
+{
+  "$schema": "./contract-schema-v2.json",
+  "component": "JoySlider",
+  "version": "2.0.0",
+  "a11y": {
+    "role": "slider",
+    "keyboard": [
+      {
+        "key": "ArrowRight",
+        "action": "increases the value by one step"
+      },
+      {
+        "key": "ArrowUp",
+        "action": "increases the value by one step"
+      },
+      {
+        "key": "ArrowLeft",
+        "action": "decreases the value by one step"
+      },
+      {
+        "key": "ArrowDown",
+        "action": "decreases the value by one step"
+      },
+      {
+        "key": "PageUp",
+        "action": "increases the value by a large step"
+      },
+      {
+        "key": "PageDown",
+        "action": "decreases the value by a large step"
+      },
+      {
+        "key": "Home",
+        "action": "jumps to min"
+      },
+      {
+        "key": "End",
+        "action": "jumps to max"
+      }
+    ],
+    "aria": [
+      "aria-valuenow, aria-valuemin and aria-valuemax mirror value, min and max",
+      "aria-disabled reflects disabled",
+      "aria-label from label prop"
+    ]
+  },
+  "tokens": [
+    "--joy-accent-default",
+    "--joy-duration-fast",
+    "--joy-ease-out",
+    "--joy-accent-subtle",
+    "--joy-space-2",
+    "--joy-control-height-md",
+    "--joy-border-subtle",
+    "--joy-radius-pill"
+  ],
+  "scenarios": [
+    {
+      "id": "key_increase",
+      "description": "ArrowRight emits change",
+      "props": {
+        "value": 10,
+        "min": 0,
+        "max": 100,
+        "step": 1
+      },
+      "actions": [
+        {
+          "type": "key",
+          "key": "ArrowRight"
+        }
+      ],
+      "expect": {
+        "events": {
+          "change": 1
+        }
+      }
+    },
+    {
+      "id": "disabled_suppression",
+      "description": "Disabled slider suppresses change on key",
+      "props": {
+        "value": 10,
+        "disabled": true
+      },
+      "actions": [
+        {
+          "type": "key",
+          "key": "ArrowRight"
+        }
+      ],
+      "expect": {
+        "events": {
+          "change": 0
+        }
+      }
+    }
+  ]
+}

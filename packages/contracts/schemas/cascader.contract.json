@@ -1,0 +1,93 @@
+{
+  "$schema": "./contract-schema-v2.json",
+  "component": "JoyCascader",
+  "version": "2.0.0",
+  "a11y": {
+    "role": "combobox",
+    "keyboard": [
+      {
+        "key": "Enter",
+        "action": "opens the panel or selects the focused option"
+      },
+      {
+        "key": "Space",
+        "action": "opens the panel or selects the focused option"
+      },
+      {
+        "key": "ArrowDown",
+        "action": "opens the panel or moves to the next option"
+      },
+      {
+        "key": "ArrowUp",
+        "action": "moves to the previous option"
+      },
+      {
+        "key": "ArrowRight",
+        "action": "expands into child options"
+      },
+      {
+        "key": "ArrowLeft",
+        "action": "collapses to the parent column"
+      }
+    ],
+    "aria": [
+      "aria-expanded reflects panel open state",
+      "aria-controls points at the panel when open (Svelte only)",
+      "aria-haspopup=listbox",
+      "menuitem aria-expanded and aria-disabled reflect option state (Svelte only)",
+      "aria-label on clear button"
+    ]
+  },
+  "tokens": [
+    "--joy-duration-fast",
+    "--joy-ease-out",
+    "--joy-text-muted",
+    "--joy-space-1",
+    "--joy-text-primary",
+    "--joy-space-3",
+    "--joy-font-family-sans",
+    "--joy-control-height-md",
+    "--joy-radius-control",
+    "--joy-border-focus"
+  ],
+  "scenarios": [
+    {
+      "id": "render_default",
+      "description": "Cascader renders its placeholder",
+      "props": {
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          }
+        ],
+        "placeholder": "Pick"
+      },
+      "actions": [],
+      "expect": {}
+    },
+    {
+      "id": "disabled_suppression",
+      "description": "Disabled Cascader does not open or emit change",
+      "props": {
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          }
+        ],
+        "disabled": true
+      },
+      "actions": [
+        {
+          "type": "tap"
+        }
+      ],
+      "expect": {
+        "events": {
+          "change": 0
+        }
+      }
+    }
+  ]
+}

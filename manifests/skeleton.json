@@ -5,15 +5,34 @@
     "svelte": "Skeleton",
     "flutter": "JoySkeleton"
   },
-  "variants": ["text", "rect", "circle"],
+  "variants": [
+    "text",
+    "rect",
+    "circle"
+  ],
   "props": {
     "variant": {
       "type": "enum",
-      "values": ["text", "rect", "circle"],
+      "values": [
+        "text",
+        "rect",
+        "circle"
+      ],
       "default": "text"
     },
-    "width": { "type": "number" },
-    "height": { "type": "number" },
-    "lines": { "type": "number", "default": 1 }
+    "width": {
+      "type": "number"
+    },
+    "height": {
+      "type": "number"
+    },
+    "lines": {
+      "type": "number",
+      "default": 1
+    },
+    "decorative": {
+      "type": "boolean",
+      "default": false
+    }
   }
 }

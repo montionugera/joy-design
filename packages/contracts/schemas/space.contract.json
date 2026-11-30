@@ -1,0 +1,23 @@
+{
+  "$schema": "./contract-schema-v2.json",
+  "component": "JoySpace",
+  "version": "2.0.0",
+  "a11y": {
+    "role": null,
+    "keyboard": [],
+    "aria": []
+  },
+  "tokens": [],
+  "scenarios": [
+    {
+      "id": "render_default",
+      "description": "Lays out children horizontally with small gap",
+      "props": {
+        "direction": "horizontal",
+        "size": "small"
+      },
+      "actions": [],
+      "expect": {}
+    }
+  ]
+}

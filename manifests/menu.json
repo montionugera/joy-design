@@ -1,0 +1,26 @@
+{
+  "component": "Menu",
+  "targets": {
+    "react": "JoyMenu",
+    "svelte": "Menu",
+    "flutter": false
+  },
+  "props": {
+    "items": {
+      "type": "array"
+    },
+    "selectedKey": {
+      "type": "string"
+    },
+    "mode": {
+      "type": "enum",
+      "values": ["horizontal", "vertical", "inline"]
+    }
+  },
+  "events": {
+    "select": {
+      "react": "onSelect",
+      "svelte": "onselect"
+    }
+  }
+}

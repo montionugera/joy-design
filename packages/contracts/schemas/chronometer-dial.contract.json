@@ -1,0 +1,60 @@
+{
+  "$schema": "./contract-schema-v2.json",
+  "component": "JoyChronometerDial",
+  "version": "2.0.0",
+  "a11y": {
+    "role": "img",
+    "keyboard": [
+      {
+        "key": "Enter",
+        "action": "activates the focused start, stop, lap or reset button"
+      },
+      {
+        "key": "Space",
+        "action": "activates the focused button"
+      }
+    ],
+    "aria": [
+      "dial svg role=img with aria-label Stopwatch dial"
+    ]
+  },
+  "tokens": [
+    "--joy-accent-default",
+    "--joy-duration-fast",
+    "--joy-border-default",
+    "--joy-space-4",
+    "--joy-font-family-mono",
+    "--joy-text-primary",
+    "--joy-font-size-xs",
+    "--joy-text-secondary"
+  ],
+  "scenarios": [
+    {
+      "id": "render_default",
+      "description": "ChronometerDial renders the idle time",
+      "props": {
+        "time": "00:00.00",
+        "running": false
+      },
+      "actions": [],
+      "expect": {}
+    },
+    {
+      "id": "toggle_activation",
+      "description": "Tapping start/stop emits toggle",
+      "props": {
+        "running": false
+      },
+      "actions": [
+        {
+          "type": "tap"
+        }
+      ],
+      "expect": {
+        "events": {
+          "toggle": 1
+        }
+      }
+    }
+  ]
+}

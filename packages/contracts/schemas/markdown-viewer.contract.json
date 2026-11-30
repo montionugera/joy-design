@@ -1,0 +1,46 @@
+{
+  "$schema": "./contract-schema-v2.json",
+  "component": "JoyMarkdownViewer",
+  "version": "2.0.0",
+  "a11y": {
+    "role": "region",
+    "keyboard": [
+      {
+        "key": "Enter",
+        "action": "activates the focused copy button"
+      },
+      {
+        "key": "Space",
+        "action": "activates the focused copy button"
+      }
+    ],
+    "aria": [
+      "root has role region labelled Markdown content",
+      "copy button is labelled Copy code to clipboard",
+      "copy confirmation is announced through role status"
+    ]
+  },
+  "tokens": [
+    "--joy-text-primary",
+    "--joy-radius-control",
+    "--joy-surface-sunken",
+    "--joy-border-subtle",
+    "--joy-border-default",
+    "--joy-text-secondary",
+    "--joy-font-family-sans",
+    "--joy-font-family-mono",
+    "--joy-accent-subtle",
+    "--joy-focus-ring"
+  ],
+  "scenarios": [
+    {
+      "id": "render_default",
+      "description": "Renders markdown content",
+      "props": {
+        "content": "# Hello"
+      },
+      "actions": [],
+      "expect": {}
+    }
+  ]
+}

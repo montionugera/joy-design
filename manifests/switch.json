@@ -5,16 +5,45 @@
     "svelte": "Switch",
     "flutter": "JoySwitch"
   },
-  "sizes": ["sm", "md"],
+  "sizes": [
+    "sm",
+    "md"
+  ],
   "props": {
-    "checked": { "type": "boolean", "default": false },
-    "disabled": { "type": "boolean", "default": false },
+    "checked": {
+      "type": "boolean",
+      "default": false,
+      "flutter": "value"
+    },
+    "disabled": {
+      "type": "boolean",
+      "default": false
+    },
     "size": {
       "type": "enum",
-      "values": ["sm", "md"],
+      "values": [
+        "sm",
+        "md"
+      ],
       "default": "md"
     },
-    "label": { "type": "string" }
+    "label": {
+      "type": "string"
+    },
+    "controlled": {
+      "type": "boolean"
+    },
+    "id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "loading": {
+      "type": "boolean",
+      "default": false,
+      "only": "flutter"
+    }
   },
   "events": {
     "change": {

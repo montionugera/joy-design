@@ -1,0 +1,44 @@
+{
+  "$schema": "./contract-schema-v2.json",
+  "component": "JoyProgress",
+  "version": "2.0.0",
+  "a11y": {
+    "role": "progressbar",
+    "keyboard": [],
+    "aria": [
+      "aria-valuenow carries the clamped percent",
+      "aria-valuemin is 0",
+      "aria-valuemax is 100"
+    ]
+  },
+  "tokens": [
+    "--joy-text-on-accent",
+    "--joy-ease-out",
+    "--joy-status-success-fg",
+    "--joy-status-danger-fg",
+    "--joy-text-primary",
+    "--joy-surface-sunken",
+    "--joy-duration-slow"
+  ],
+  "scenarios": [
+    {
+      "id": "render_default",
+      "description": "Renders a progressbar at the given percent",
+      "props": {
+        "percent": 40
+      },
+      "actions": [],
+      "expect": {}
+    },
+    {
+      "id": "success_at_full",
+      "description": "Reaching 100 percent renders the success status",
+      "props": {
+        "percent": 100,
+        "status": "normal"
+      },
+      "actions": [],
+      "expect": {}
+    }
+  ]
+}

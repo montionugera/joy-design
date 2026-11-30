@@ -1,0 +1,20 @@
+{
+  "component": "ThinkingDots",
+  "targets": {
+    "react": "JoyThinkingDots",
+    "svelte": "ThinkingDots",
+    "flutter": false
+  },
+  "props": {
+    "size": {
+      "type": "enum",
+      "values": [
+        "sm",
+        "md"
+      ]
+    },
+    "label": {
+      "type": "string"
+    }
+  }
+}

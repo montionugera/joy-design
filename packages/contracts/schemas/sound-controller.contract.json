@@ -1,0 +1,74 @@
+{
+  "$schema": "./contract-schema-v2.json",
+  "component": "JoySoundController",
+  "version": "2.0.0",
+  "a11y": {
+    "role": "group",
+    "keyboard": [
+      {
+        "key": "Enter",
+        "action": "activates the focused button"
+      },
+      {
+        "key": " ",
+        "action": "activates the focused button"
+      },
+      {
+        "key": "ArrowRight",
+        "action": "raises the focused channel volume"
+      },
+      {
+        "key": "ArrowLeft",
+        "action": "lowers the focused channel volume"
+      }
+    ],
+    "aria": [
+      "aria-label from label prop names the group",
+      "aria-pressed on mute and music toggles",
+      "aria-expanded on the mixer toggle",
+      "each channel slider has an aria-label"
+    ]
+  },
+  "tokens": [
+    "--joy-duration-fast",
+    "--joy-ease-out",
+    "--joy-space-1",
+    "--joy-radius-pill",
+    "--joy-space-3",
+    "--joy-font-size-xs",
+    "--joy-font-weight-semibold",
+    "--joy-space-2"
+  ],
+  "scenarios": [
+    {
+      "id": "mute_toggle",
+      "description": "Tapping mute emits mutechange",
+      "props": {
+        "muted": false
+      },
+      "actions": [
+        {
+          "type": "tap"
+        }
+      ],
+      "expect": {
+        "events": {
+          "mutechange": 1
+        },
+        "minTouchTarget": {
+          "width": 44,
+          "height": 44
+        }
+      }
+    },
+    {
+      "id": "render_blocked",
+      "description": "Blocked state offers the unlock label",
+      "props": {
+        "blocked": true
+      },
+      "actions": [],
+      "expect": {}
+    }
+  ]
+}

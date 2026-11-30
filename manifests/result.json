@@ -1,0 +1,50 @@
+{
+  "component": "Result",
+  "targets": {
+    "react": "JoyResult",
+    "svelte": "Result",
+    "flutter": false
+  },
+  "props": {
+    "status": {
+      "type": "enum",
+      "values": [
+        "success",
+        "error",
+        "warning",
+        "info",
+        "404",
+        "403"
+      ],
+      "default": "info"
+    },
+    "title": {
+      "type": "string"
+    },
+    "subtitle": {
+      "type": "string"
+    },
+    "primaryActionText": {
+      "type": "string"
+    },
+    "secondaryActionText": {
+      "type": "string"
+    }
+  },
+  "events": {
+    "primaryaction": {
+      "react": "onPrimaryAction",
+      "svelte": "onprimaryaction"
+    },
+    "secondaryaction": {
+      "react": "onSecondaryAction",
+      "svelte": "onsecondaryaction"
+    }
+  },
+  "slots": {
+    "extra": {
+      "react": "extra",
+      "svelte": "extra"
+    }
+  }
+}

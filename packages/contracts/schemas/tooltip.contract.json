@@ -2,6 +2,27 @@
   "$schema": "./contract-schema-v2.json",
   "component": "JoyTooltip",
   "version": "2.0.0",
+  "a11y": {
+    "role": "tooltip",
+    "keyboard": [
+      {
+        "key": "Escape",
+        "action": "dismisses the tooltip"
+      }
+    ],
+    "aria": [
+      "aria-describedby on the trigger references the tooltip id while it is shown"
+    ]
+  },
+  "tokens": [
+    "--joy-surface-inverse",
+    "--joy-text-inverse",
+    "--joy-radius-control",
+    "--joy-z-tooltip",
+    "--joy-elevation-2",
+    "--joy-duration-fast",
+    "--joy-ease-out-quint"
+  ],
   "scenarios": [
     {
       "id": "tooltip_mount_default",
@@ -20,10 +41,17 @@
       "props": {
         "title": "Pinned description"
       },
-      "actions": [{ "type": "tap" }],
+      "actions": [
+        {
+          "type": "tap"
+        }
+      ],
       "expect": {
         "events": {},
-        "minTouchTarget": { "width": 44.0, "height": 44.0 }
+        "minTouchTarget": {
+          "width": 44.0,
+          "height": 44.0
+        }
       }
     }
   ]

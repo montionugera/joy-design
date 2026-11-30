@@ -1,0 +1,60 @@
+{
+  "$schema": "./contract-schema-v2.json",
+  "component": "JoyResult",
+  "version": "2.0.0",
+  "a11y": {
+    "role": "alert",
+    "keyboard": [
+      {
+        "key": "Enter",
+        "action": "activates the focused action button"
+      },
+      {
+        "key": " ",
+        "action": "activates the focused action button"
+      }
+    ],
+    "aria": [
+      "role alert announces the result when rendered"
+    ]
+  },
+  "tokens": [
+    "--joy-status-success-bg",
+    "--joy-status-success-fg",
+    "--joy-status-danger-bg",
+    "--joy-status-danger-fg",
+    "--joy-status-warning-bg",
+    "--joy-status-warning-fg",
+    "--joy-status-info-bg",
+    "--joy-status-info-fg"
+  ],
+  "scenarios": [
+    {
+      "id": "primary_action",
+      "description": "Tapping the primary action emits primaryaction",
+      "props": {
+        "title": "Done",
+        "primaryActionText": "Continue"
+      },
+      "actions": [
+        {
+          "type": "tap"
+        }
+      ],
+      "expect": {
+        "events": {
+          "primaryaction": 1
+        }
+      }
+    },
+    {
+      "id": "render_default",
+      "description": "Renders title with the default info status",
+      "props": {
+        "title": "Heads up"
+      },
+      "actions": [],
+      "expect": {}
+    }
+  ]
+}

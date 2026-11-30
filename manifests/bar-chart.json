@@ -6,14 +6,29 @@
     "flutter": "JoyBarChart"
   },
   "props": {
-    "data": { "type": "array" },
-    "height": { "type": "number", "default": 320 },
-    "showGrid": { "type": "boolean", "default": true }
+    "series": {
+      "type": "array",
+      "flutter": "data"
+    },
+    "height": {
+      "type": "number",
+      "default": 360
+    },
+    "theme": {
+      "type": "enum",
+      "values": [
+        "light",
+        "dark"
+      ]
+    },
+    "showGrid": {
+      "type": "boolean",
+      "default": true,
+      "only": "flutter"
+    }
   },
   "events": {
     "hover": {
-      "react": "onHover",
-      "svelte": "onhover",
       "flutter": "onHover"
     }
   }

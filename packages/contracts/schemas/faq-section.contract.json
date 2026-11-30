@@ -1,0 +1,66 @@
+{
+  "$schema": "./contract-schema-v2.json",
+  "component": "JoyFAQSection",
+  "version": "2.0.0",
+  "a11y": {
+    "role": "region",
+    "keyboard": [
+      {
+        "key": "Enter",
+        "action": "toggles the focused question"
+      },
+      {
+        "key": "Space",
+        "action": "toggles the focused question"
+      }
+    ],
+    "aria": [
+      "aria-expanded reflects whether the answer is open",
+      "aria-controls links each question to its answer",
+      "aria-labelledby links each answer region to its question"
+    ]
+  },
+  "tokens": [
+    "--joy-text-primary",
+    "--joy-text-secondary",
+    "--joy-border-default",
+    "--joy-radius-control",
+    "--joy-surface-raised",
+    "--joy-duration-fast"
+  ],
+  "scenarios": [
+    {
+      "id": "render_default",
+      "description": "FAQ renders the given questions",
+      "props": {
+        "title": "FAQ",
+        "items": [
+          {
+            "question": "What is Joy?",
+            "answer": "A design system."
+          }
+        ]
+      },
+      "actions": [],
+      "expect": {}
+    },
+    {
+      "id": "toggle_item",
+      "description": "Activating a question toggles its answer",
+      "props": {
+        "items": [
+          {
+            "question": "What is Joy?",
+            "answer": "A design system."
+          }
+        ]
+      },
+      "actions": [
+        {
+          "type": "tap"
+        }
+      ],
+      "expect": {}
+    }
+  ]
+}

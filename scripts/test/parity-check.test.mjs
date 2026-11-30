@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isFlutterExported, checkManifests, runParityCheck, classes } from '../parity-check.mjs';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { isFlutterExported, checkManifests, runParityCheck, classes, svelteRawProps } from '../parity-check.mjs';
 
 test('isFlutterExported returns true for existing tokens export', () => {
   // joy_tokens.g.dart is exported in joymify_flutter.dart
@@ -56,4 +59,22 @@ test('runParityCheck passes in default twin mode', () => {
   const result = runParityCheck();
   assert.equal(result.passed, true);
   assert.equal(result.totalViolations, 0);
+});
+
+test('checkManifests skips the Flutter export check when targets.flutter is false', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'manifest-'));
+  fs.mkdirSync(path.join(root, 'manifests'));
+  fs.writeFileSync(
+    path.join(root, 'manifests/x.json'),
+    JSON.stringify({ component: 'X', targets: { react: false, svelte: false, flutter: false } })
+  );
+  const checks = checkManifests(root, { triplet: true });
+  assert.deepEqual(
+    checks.filter((c) => c.status === 'FAIL'),
+    []
+  );
+});
+
+test('svelteRawProps keeps prop names that contain digits', () => {
+  assert.deepEqual(svelteRawProps('interface Props {\n  player1: string;\n  seed2?: number;\n}'), ['player1', 'seed2']);
 });

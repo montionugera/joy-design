@@ -1,0 +1,28 @@
+{
+  "$schema": "./contract-schema-v2.json",
+  "component": "JoyStatistic",
+  "version": "2.0.0",
+  "a11y": {
+    "role": null,
+    "keyboard": [],
+    "aria": []
+  },
+  "tokens": [
+    "--joy-text-primary",
+    "--joy-text-muted",
+    "--joy-font-family-sans"
+  ],
+  "scenarios": [
+    {
+      "id": "render_default",
+      "description": "Renders with default props",
+      "props": {
+        "title": "Revenue",
+        "value": 1234.5,
+        "precision": 1
+      },
+      "actions": [],
+      "expect": {}
+    }
+  ]
+}

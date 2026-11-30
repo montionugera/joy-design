@@ -6,15 +6,33 @@
     "flutter": "JoyCandlestickChart"
   },
   "props": {
-    "data": { "type": "array" },
-    "height": { "type": "number", "default": 360 },
-    "showGrid": { "type": "boolean", "default": true },
-    "showCrosshair": { "type": "boolean", "default": true }
+    "data": {
+      "type": "array"
+    },
+    "height": {
+      "type": "number",
+      "default": 420
+    },
+    "theme": {
+      "type": "enum",
+      "values": [
+        "light",
+        "dark"
+      ]
+    },
+    "showGrid": {
+      "type": "boolean",
+      "default": true,
+      "only": "flutter"
+    },
+    "showCrosshair": {
+      "type": "boolean",
+      "default": true,
+      "only": "flutter"
+    }
   },
   "events": {
     "hover": {
-      "react": "onHover",
-      "svelte": "onhover",
       "flutter": "onHover"
     }
   }

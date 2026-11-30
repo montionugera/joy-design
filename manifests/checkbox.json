@@ -6,16 +6,43 @@
     "flutter": "JoyCheckbox"
   },
   "props": {
-    "checked": { "type": "boolean", "default": false },
-    "indeterminate": { "type": "boolean", "default": false },
-    "disabled": { "type": "boolean", "default": false },
-    "label": { "type": "string" }
+    "checked": {
+      "type": "boolean",
+      "default": false,
+      "flutter": "value"
+    },
+    "indeterminate": {
+      "type": "boolean",
+      "default": false
+    },
+    "disabled": {
+      "type": "boolean",
+      "default": false
+    },
+    "name": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string"
+    },
+    "value": {
+      "type": "string"
+    },
+    "label": {
+      "type": "string"
+    }
   },
   "events": {
     "change": {
       "react": "onChange",
       "svelte": "onchange",
       "flutter": "onChanged"
+    }
+  },
+  "slots": {
+    "content": {
+      "react": "children",
+      "svelte": "children"
     }
   }
 }

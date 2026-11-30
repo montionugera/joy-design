@@ -1,0 +1,51 @@
+{
+  "component": "PricingCard",
+  "targets": {
+    "react": "JoyPricingCard",
+    "svelte": "PricingCard",
+    "flutter": false
+  },
+  "props": {
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "price": {
+      "type": "string"
+    },
+    "period": {
+      "type": "string",
+      "default": "/month"
+    },
+    "features": {
+      "type": "array"
+    },
+    "ctaText": {
+      "type": "string",
+      "default": "Get started"
+    },
+    "featured": {
+      "type": "boolean",
+      "default": false
+    },
+    "badge": {
+      "type": "string"
+    },
+    "loading": {
+      "type": "boolean",
+      "default": false
+    },
+    "disabled": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "events": {
+    "select": {
+      "react": "onSelect",
+      "svelte": "onselect"
+    }
+  }
+}

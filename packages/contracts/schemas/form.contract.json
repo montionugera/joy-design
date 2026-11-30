@@ -1,0 +1,37 @@
+{
+  "$schema": "./contract-schema-v2.json",
+  "component": "JoyForm",
+  "version": "2.0.0",
+  "a11y": {
+    "role": "form",
+    "keyboard": [
+      {
+        "key": "Enter",
+        "action": "submits the form from a text field"
+      }
+    ],
+    "aria": []
+  },
+  "tokens": ["--joy-space-4", "--joy-font-family-sans"],
+  "scenarios": [
+    {
+      "id": "render_default",
+      "description": "Form renders with the vertical layout",
+      "props": {
+        "layout": "vertical"
+      },
+      "actions": [],
+      "expect": {}
+    },
+    {
+      "id": "render_horizontal",
+      "description": "Form renders the horizontal layout",
+      "props": {
+        "layout": "horizontal",
+        "labelAlign": "right"
+      },
+      "actions": [],
+      "expect": {}
+    }
+  ]
+}

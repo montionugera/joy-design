@@ -2,6 +2,38 @@
   "$schema": "./contract-schema-v2.json",
   "component": "JoyModal",
   "version": "2.0.0",
+  "a11y": {
+    "role": "dialog",
+    "keyboard": [
+      {
+        "key": "Escape",
+        "action": "closes the topmost open dialog"
+      },
+      {
+        "key": "Tab",
+        "action": "cycles focus inside the dialog (focus is trapped)"
+      }
+    ],
+    "aria": [
+      "aria-modal is true",
+      "aria-labelledby points at the title when title is set",
+      "aria-label falls back to Dialog when there is no title",
+      "close button aria-label comes from closeLabel",
+      "focus returns to the opener on close"
+    ]
+  },
+  "tokens": [
+    "--joy-duration-overlay",
+    "--joy-ease-overlay",
+    "--joy-text-primary",
+    "--joy-surface-sunken",
+    "--joy-border-subtle",
+    "--joy-surface-overlay",
+    "--joy-z-modal",
+    "--joy-border-bevel",
+    "--joy-radius-overlay",
+    "--joy-elevation-3"
+  ],
   "scenarios": [
     {
       "id": "modal_default_render",
@@ -22,10 +54,19 @@
         "title": "Modal Flow",
         "closable": true
       },
-      "actions": [{ "type": "tap" }],
+      "actions": [
+        {
+          "type": "tap"
+        }
+      ],
       "expect": {
-        "events": { "close": 1 },
-        "minTouchTarget": { "width": 44.0, "height": 44.0 }
+        "events": {
+          "close": 1
+        },
+        "minTouchTarget": {
+          "width": 44,
+          "height": 44
+        }
       }
     }
   ]

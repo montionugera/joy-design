@@ -7,14 +7,25 @@
   },
   "variants": ["info", "success", "warning", "error"],
   "props": {
-    "title": { "type": "string" },
-    "description": { "type": "string" },
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
     "type": {
       "type": "enum",
       "values": ["info", "success", "warning", "error"],
       "default": "info"
     },
-    "duration": { "type": "number", "default": 4500 }
+    "duration": {
+      "type": "number",
+      "default": 4500
+    },
+    "visible": {
+      "type": "boolean",
+      "default": true
+    }
   },
   "events": {
     "close": {

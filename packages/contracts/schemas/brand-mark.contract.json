@@ -1,0 +1,31 @@
+{
+  "$schema": "./contract-schema-v2.json",
+  "component": "JoyBrandMark",
+  "version": "2.0.0",
+  "a11y": {
+    "role": "img",
+    "keyboard": [],
+    "aria": [
+      "role=img and aria-label only when title is set",
+      "aria-hidden=true when title is absent"
+    ]
+  },
+  "tokens": [
+    "--joy-brand-tile",
+    "--joy-brand-mark",
+    "--joy-brand-mark-on-tile",
+    "--joy-brand-mark-contrast"
+  ],
+  "scenarios": [
+    {
+      "id": "render_default",
+      "description": "BrandMark renders the tile mark",
+      "props": {
+        "variant": "tile",
+        "size": 32
+      },
+      "actions": [],
+      "expect": {}
+    }
+  ]
+}

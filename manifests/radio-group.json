@@ -1,0 +1,48 @@
+{
+  "component": "RadioGroup",
+  "targets": {
+    "react": "JoyRadioGroup",
+    "svelte": "RadioGroup",
+    "flutter": "JoyRadioGroup"
+  },
+  "props": {
+    "name": {
+      "type": "string"
+    },
+    "value": {
+      "type": "string"
+    },
+    "defaultValue": {
+      "type": "string"
+    },
+    "options": {
+      "type": "array"
+    },
+    "direction": {
+      "type": "enum",
+      "values": [
+        "horizontal",
+        "vertical"
+      ],
+      "default": "horizontal"
+    },
+    "disabled": {
+      "type": "boolean",
+      "default": false
+    },
+    "error": {
+      "type": "boolean",
+      "default": false
+    },
+    "message": {
+      "type": "string"
+    }
+  },
+  "events": {
+    "change": {
+      "react": "onChange",
+      "svelte": "onchange",
+      "flutter": "onChanged"
+    }
+  }
+}

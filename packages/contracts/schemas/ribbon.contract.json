@@ -1,0 +1,40 @@
+{
+  "$schema": "./contract-schema-v2.json",
+  "component": "JoyRibbon",
+  "version": "2.0.0",
+  "a11y": {
+    "role": null,
+    "keyboard": [],
+    "aria": [
+      "aria-hidden is true when decorative"
+    ]
+  },
+  "tokens": [
+    "--joy-font-size-xs",
+    "--joy-accent-default",
+    "--joy-text-on-accent",
+    "--joy-brand-tile",
+    "--joy-brand-ink-on-tile"
+  ],
+  "scenarios": [
+    {
+      "id": "render_default",
+      "description": "Renders the label inline in gold",
+      "props": {
+        "label": "New"
+      },
+      "actions": [],
+      "expect": {}
+    },
+    {
+      "id": "render_decorative",
+      "description": "Decorative ribbon is hidden from assistive tech",
+      "props": {
+        "label": "New",
+        "decorative": true
+      },
+      "actions": [],
+      "expect": {}
+    }
+  ]
+}

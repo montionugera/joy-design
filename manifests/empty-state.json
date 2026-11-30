@@ -1,0 +1,26 @@
+{
+  "component": "EmptyState",
+  "targets": {
+    "react": "JoyEmptyState",
+    "svelte": "EmptyState",
+    "flutter": false
+  },
+  "props": {
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    }
+  },
+  "slots": {
+    "icon": {
+      "react": "icon",
+      "svelte": "icon"
+    },
+    "action": {
+      "react": "action",
+      "svelte": "action"
+    }
+  }
+}

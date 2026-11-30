@@ -7,13 +7,22 @@
   },
   "variants": ["info", "success", "warning", "error"],
   "props": {
-    "content": { "type": "string" },
+    "content": {
+      "type": "string"
+    },
     "type": {
       "type": "enum",
       "values": ["info", "success", "warning", "error"],
       "default": "info"
     },
-    "duration": { "type": "number", "default": 3000 }
+    "duration": {
+      "type": "number",
+      "default": 3000
+    },
+    "visible": {
+      "type": "boolean",
+      "default": true
+    }
   },
   "events": {
     "close": {

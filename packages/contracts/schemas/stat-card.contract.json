@@ -1,0 +1,44 @@
+{
+  "$schema": "./contract-schema-v2.json",
+  "component": "JoyStatCard",
+  "version": "2.0.0",
+  "a11y": {
+    "role": null,
+    "keyboard": [],
+    "aria": []
+  },
+  "tokens": [
+    "--joy-text-muted",
+    "--joy-font-family-sans",
+    "--joy-text-primary",
+    "--joy-space-1",
+    "--joy-space-2",
+    "--joy-text-secondary",
+    "--joy-font-size-sm",
+    "--joy-space-3"
+  ],
+  "scenarios": [
+    {
+      "id": "render_default",
+      "description": "Renders label, value and delta",
+      "props": {
+        "label": "Revenue",
+        "value": "$12k",
+        "delta": "+4%"
+      },
+      "actions": [],
+      "expect": {}
+    },
+    {
+      "id": "render_editorial",
+      "description": "Renders the editorial variant",
+      "props": {
+        "variant": "editorial",
+        "eyebrow": "Q4",
+        "figure": "42"
+      },
+      "actions": [],
+      "expect": {}
+    }
+  ]
+}
