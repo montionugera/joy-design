@@ -435,55 +435,62 @@ public enum JoyModernTokens {
 /// Canonical JoyDesign namespace shared across macOS & iOS SwiftUI tools.
 public enum JoyDesign {
     public enum Palette {
-        public static let navy950 = JoyColorRamps.navy950
-        public static let navy900 = Color(joyHex: 0x0F1320)
-        public static let navy800 = Color(joyHex: 0x1A2036)
-        public static let navy700 = Color(joyHex: 0x232A45)
-        public static let navy600 = Color(joyHex: 0x2E3757)
-        public static let navy500 = Color(joyHex: 0x3A4468)
+        public static let navy950 = Color(joyHex: 0x0A121F)
+        public static let navy900 = Color(joyHex: 0x0D1624)
+        public static let navy800 = Color(joyHex: 0x111B2B)
+        public static let navy700 = Color(joyHex: 0x132033)
+        public static let navy600 = Color(joyHex: 0x142238)
+        public static let navy500 = Color(joyHex: 0x14253E)
 
-        public static let gold400 = Color(joyHex: 0xFFE24D)
-        public static let gold500 = Color(joyHex: 0xFFD700)
-        public static let gold600 = Color(joyHex: 0xE6C200)
+        public static let gold400 = Color(joyHex: 0xC49A3A)
+        public static let gold500 = Color(joyHex: 0xA5802B)
+        public static let gold600 = Color(joyHex: 0x856515)
 
-        public static let bronze400 = Color(joyHex: 0xDDA05A)
-        public static let bronze500 = Color(joyHex: 0xCD7F32)
-        public static let bronze600 = Color(joyHex: 0xA9662A)
+        @available(*, deprecated, message: "No canonical token; use JoyColorRamps.gold300.")
+        public static let bronze400 = Color(joyHex: 0xDAB362)
+        @available(*, deprecated, message: "No canonical token; use JoyColorRamps.gold400.")
+        public static let bronze500 = Color(joyHex: 0xC49A3A)
+        @available(*, deprecated, message: "No canonical token; use JoyColorRamps.gold500.")
+        public static let bronze600 = Color(joyHex: 0xA5802B)
 
-        public static let sand50  = Color(joyHex: 0xF5EFE0)
-        public static let sand200 = Color(joyHex: 0xD8CFBB)
-        public static let sand400 = Color(joyHex: 0xA89F8B)
-        public static let sand600 = Color(joyHex: 0x6B6355)
+        @available(*, deprecated, message: "No canonical token; use JoyColorRamps.cream100.")
+        public static let sand50 = Color(joyHex: 0xF8F3E8)
+        @available(*, deprecated, message: "No canonical token; use JoyColorRamps.cream300.")
+        public static let sand200 = Color(joyHex: 0xE3DCCC)
+        @available(*, deprecated, message: "No canonical token; use Colors.textSecondary.")
+        public static let sand400 = Color(joyHex: 0xBAB7B0)
+        @available(*, deprecated, message: "No canonical token; use Colors.textMuted.")
+        public static let sand600 = Color(joyHex: 0xA2B2CB)
 
-        public static let success = Color(joyHex: 0x4ADE80)
-        public static let danger  = Color(joyHex: 0xF87171)
-        public static let warn    = Color(joyHex: 0xFBBF24)
-        public static let info    = Color(joyHex: 0x60A5FA)
+        public static let success = Color(joyHex: 0x93C794)
+        public static let danger  = Color(joyHex: 0xFB9890)
+        public static let warn    = Color(joyHex: 0xDFAE68)
+        public static let info    = Color(joyHex: 0x8FBCEB)
     }
 
     public enum Colors {
-        public static let background     = Palette.navy800
-        public static let surface        = Palette.navy700
-        public static let surfaceVariant = Palette.navy600
-        public static let well           = Palette.navy900
-        public static let scrim          = Palette.navy900.opacity(0.72)
+        public static let background     = Color(joyHex: 0x0D1624)
+        public static let surface        = Color(joyHex: 0x111B2B)
+        public static let surfaceVariant = Color(joyHex: 0x14253E)
+        public static let well           = Color(joyHex: 0x0A121F)
+        public static let scrim          = Color(joyHex: 0x0A121F).opacity(0.72)
 
-        public static let primary        = Palette.gold500
-        public static let primaryHover   = Palette.gold400
-        public static let primaryPressed = Palette.gold600
-        public static let onPrimary      = Palette.navy900
+        public static let primary        = Color(joyHex: 0xDAB362)
+        public static let primaryHover   = Color(joyHex: 0xE9CD94)
+        public static let primaryPressed = Color(joyHex: 0xC49A3A)
+        public static let onPrimary      = Color(joyHex: 0x0A121F)
 
-        public static let secondary      = Palette.bronze500
-        public static let secondaryHover = Palette.bronze400
+        public static let secondary      = Color(joyHex: 0xC49A3A)
+        public static let secondaryHover = Color(joyHex: 0xE9CD94)
 
-        public static let textPrimary    = Palette.sand50
-        public static let textSecondary  = Palette.sand400
-        public static let textMuted      = Palette.sand600
-        public static let textDisabled   = Palette.sand400.opacity(0.45)
+        public static let textPrimary    = Color(joyHex: 0xF8F3E8)
+        public static let textSecondary  = Color(joyHex: 0xBAB7B0)
+        public static let textMuted      = Color(joyHex: 0xA2B2CB)
+        public static let textDisabled   = Color(joyHex: 0x7487A5)
 
-        public static let border         = Palette.navy500
-        public static let borderStrong   = Palette.bronze500
-        public static let focusRing      = Palette.gold500
+        public static let border         = Color(joyHex: 0x566A87)
+        public static let borderStrong   = Color(joyHex: 0x7487A5)
+        public static let focusRing      = Color(joyHex: 0xDAB362)
 
         public static let success        = Palette.success
         public static let danger         = Palette.danger

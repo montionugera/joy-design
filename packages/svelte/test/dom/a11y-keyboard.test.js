@@ -52,7 +52,9 @@ const press = async (el, key, init = {}) => {
 };
 
 // Reduced motion: no 140ms exit (overlay-motion.ts), so a closed overlay leaves the DOM at once.
-window.matchMedia = (query) => ({ matches: query.includes("prefers-reduced-motion") });
+window.matchMedia = (query) => ({
+  matches: query.includes("prefers-reduced-motion"),
+});
 
 const snippet = (html) => createRawSnippet(() => ({ render: () => html }));
 
@@ -316,5 +318,136 @@ test("svelte DateRangePicker: the overlay is attached (outside pointerdown close
   document.body.dispatchEvent(new Event("pointerdown", { bubbles: true }));
   await settle();
   assert.strictEqual(r.target.querySelector(".joy-calendar-overlay"), null);
+  r.done();
+});
+
+const openDatePicker = async (props) => {
+  const r = render(DatePicker, props);
+  const input = r.target.querySelector(".joy-date-picker__input");
+  input.focus();
+  await press(input, "Enter");
+  await settle();
+  return { r, input };
+};
+
+test("svelte DatePicker: ArrowLeft/ArrowDown/Home/PageUp/Shift+PageDown move the roving focus", async () => {
+  const { r } = await openDatePicker({ value: "2026-03-18" });
+  const at = () => document.activeElement.dataset.date;
+  await press(document.activeElement, "ArrowLeft");
+  assert.strictEqual(at(), "2026-03-17");
+  await press(document.activeElement, "ArrowDown");
+  assert.strictEqual(at(), "2026-03-24");
+  await press(document.activeElement, "Home");
+  assert.strictEqual(at(), "2026-03-22");
+  await press(document.activeElement, "PageUp");
+  assert.strictEqual(at(), "2026-02-22");
+  await press(document.activeElement, "PageDown", { shiftKey: true });
+  assert.strictEqual(at(), "2027-02-22");
+  r.done();
+});
+
+for (const key of ["Enter", " "]) {
+  test(`svelte DatePicker: ${JSON.stringify(key)} on a focused native day button picks it, closes and refocuses the input`, async () => {
+    const picked = [];
+    const { r, input } = await openDatePicker({
+      value: "2026-03-18",
+      onchange: (d) => picked.push(d),
+    });
+    await press(document.activeElement, "ArrowRight");
+    const cell = document.activeElement;
+    assert.strictEqual(cell.dataset.date, "2026-03-19");
+    const down = new KeyboardEvent("keydown", {
+      key,
+      bubbles: true,
+      cancelable: true,
+    });
+    cell.dispatchEvent(down);
+    assert.strictEqual(
+      cell.tagName,
+      "BUTTON",
+      "native button activates on Enter/Space",
+    );
+    assert.ok(!down.defaultPrevented, "grid leaves native activation alone");
+    cell.click();
+    await settle();
+    assert.deepStrictEqual(picked, ["2026-03-19"]);
+    assert.strictEqual(r.target.querySelector(".joy-calendar-overlay"), null);
+    assert.strictEqual(document.activeElement, input);
+    r.done();
+  });
+}
+
+test("svelte DatePicker: Space on the input opens, Escape on the focused cell closes and restores the input", async () => {
+  const r = render(DatePicker, { value: "2026-03-18" });
+  const input = r.target.querySelector(".joy-date-picker__input");
+  input.focus();
+  await press(input, " ");
+  assert.ok(r.target.querySelector(".joy-calendar-overlay"), "opened by Space");
+  const cell = document.activeElement;
+  assert.ok(cell.dataset.date, "focus moved to a day cell");
+  await press(cell, "Escape");
+  assert.strictEqual(r.target.querySelector(".joy-calendar-overlay"), null);
+  assert.strictEqual(document.activeElement, input);
+  r.done();
+});
+
+const openPopconfirm = async (props = {}) => {
+  const r = render(Popconfirm, {
+    children: snippet("<span>Delete</span>"),
+    ...props,
+  });
+  await settle();
+  const trigger = r.target.querySelector(".joy-popconfirm__trigger");
+  trigger.focus();
+  return { r, trigger };
+};
+
+test("svelte Popconfirm: Space on the trigger opens it", async () => {
+  const { r, trigger } = await openPopconfirm();
+  await press(trigger, " ");
+  assert.strictEqual(trigger.getAttribute("aria-expanded"), "true");
+  r.done();
+});
+
+test("svelte Popconfirm: Tab and Shift+Tab wrap inside the alertdialog", async () => {
+  const { r, trigger } = await openPopconfirm();
+  await press(trigger, "Enter");
+  const [cancel, confirm] = r.target.querySelectorAll(
+    ".joy-popconfirm__buttons button",
+  );
+  for (const b of [cancel, confirm])
+    Object.defineProperty(b, "offsetParent", { get: () => b.parentNode });
+  confirm.focus();
+  await press(confirm, "Tab");
+  assert.ok(document.activeElement === cancel, "Tab wraps to first");
+  await press(cancel, "Tab", { shiftKey: true });
+  assert.ok(document.activeElement === confirm, "Shift+Tab wraps to last");
+  r.done();
+});
+
+for (const [name, index, cb] of [
+  ["cancel", 0, "oncancel"],
+  ["confirm", 1, "onconfirm"],
+]) {
+  test(`svelte Popconfirm: ${name} closes, fires ${cb} once and restores focus to the trigger`, async () => {
+    let calls = 0;
+    const { r, trigger } = await openPopconfirm({ [cb]: () => calls++ });
+    await press(trigger, "Enter");
+    r.target.querySelectorAll(".joy-popconfirm__buttons button")[index].click();
+    await settle();
+    assert.strictEqual(calls, 1);
+    assert.strictEqual(r.target.querySelector('[role="alertdialog"]'), null);
+    assert.strictEqual(document.activeElement, trigger);
+    r.done();
+  });
+}
+
+test("svelte Popconfirm: an outside pointerdown closes it and restores focus to the trigger", async () => {
+  const { r, trigger } = await openPopconfirm();
+  await press(trigger, "Enter");
+  document.body.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
+  await settle();
+  assert.strictEqual(r.target.querySelector('[role="alertdialog"]'), null);
+  assert.strictEqual(document.activeElement, trigger);
   r.done();
 });
