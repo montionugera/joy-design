@@ -220,10 +220,31 @@ test("Modal, Drawer, Popconfirm and CommandPalette sit on the overlay surface wi
     /animation: joy-overlay-out var\(--joy-duration-overlay\) var\(--joy-ease-overlay\) forwards/,
   );
   assert.match(exit, /pointer-events: none/);
+  // A finished animation does not restart on a direction flip, so the Drawer exits on its own keyframes.
   assert.match(
     ruleBody(theme, '.joy-drawer[data-state="closed"]'),
-    /animation-direction: reverse/,
+    /animation-name: joy-drawer-slide-out-right;/,
   );
+  assert.match(
+    ruleBody(theme, '.joy-drawer--left[data-state="closed"]'),
+    /animation-name: joy-drawer-slide-out-left;/,
+  );
+  assert.match(
+    strip(theme),
+    /@media \(max-width: 480px\) \{[^@]*\.joy-drawer\[data-state="closed"\],\n\s*\.joy-drawer--left\[data-state="closed"\] \{\n\s*animation-name: joy-drawer-slide-out-down;/,
+  );
+  for (const [name, to] of [
+    ["right", "translateX\\(100%\\)"],
+    ["left", "translateX\\(-100%\\)"],
+    ["down", "translateY\\(100%\\)"],
+  ]) {
+    assert.match(
+      theme,
+      new RegExp(
+        `@keyframes joy-drawer-slide-out-${name} \\{[^}]*\\}\\n {2}to \\{ transform: ${to}; \\}`,
+      ),
+    );
+  }
   const rm = [
     ...strip(theme).matchAll(
       /@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}\n/g,
@@ -260,6 +281,24 @@ test("standard buttons and filter chips press to scale(0.98); reduced motion kee
   assert.match(
     theme,
     /@media \(prefers-reduced-motion: reduce\) \{\n {2}\.joy-button:active:not\(:disabled\) \{ transform: none; \}/,
+  );
+});
+
+test("hover inside overlays sinks instead of using --joy-surface-raised (which equals the overlay surface)", () => {
+  assert.match(
+    theme,
+    /:is\(\.joy-modal, \.joy-drawer, \.joy-popconfirm__panel, \.joy-command-palette, \.joy-overlay\) :is\(\.joy-button--outline, \.joy-button--ghost\):is\(:hover, \.joy-button--demo-hover\):not\(:disabled\) \{ background-color: var\(--joy-surface-sunken\); \}/,
+  );
+  assert.match(
+    ruleBody(theme, ".joy-select__option:hover,\n.joy-select__option--active"),
+    /background: var\(--joy-surface-sunken\)/,
+  );
+  assert.match(
+    ruleBody(
+      theme,
+      ".joy-dropdown__item:hover,\n.joy-dropdown__item:focus-visible",
+    ),
+    /background-color: var\(--joy-surface-sunken\)/,
   );
 });
 
@@ -314,6 +353,14 @@ test("Honey solid and outline buttons have a tactile lip at rest, hover and pres
   assert.match(active, /transform: translateY\(3px\)/);
   assert.match(active, /box-shadow: 0 1px 0 var\(--joy-button-lip\)/);
   assert.match(active, /transition-duration: 80ms/);
+  assert.match(
+    ruleBody(
+      src,
+      '[data-palette="honey"] :is(.joy-button--solid, .joy-button--outline)',
+    ),
+    /border-width: 2px/,
+    "same rim width when disabled, so toggling disabled does not resize the button",
+  );
   assert.match(
     src,
     /\[data-palette="honey"\], :root\[data-palette="honey"\] \{[^}]*--joy-button-lip: #/,

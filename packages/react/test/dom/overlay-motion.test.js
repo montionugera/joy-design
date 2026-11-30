@@ -100,6 +100,30 @@ for (const [name, make, outerSel, surfaceSel] of cases) {
     await r.done();
   });
 
+  test(`react ${name}: re-opening during the exit cancels the old exit timer`, async () => {
+    setReducedMotion(false);
+    const r = await render(make(true));
+    await r.rerender(make(false));
+    await wait(60);
+    await r.rerender(make(true));
+    assert.strictEqual(
+      r.target.querySelector(outerSel).getAttribute("data-state"),
+      "open",
+    );
+    assert.ok(!r.target.querySelector(outerSel).hasAttribute("inert"));
+    await r.rerender(make(false));
+    await wait(100);
+    const outer = r.target.querySelector(outerSel);
+    assert.ok(
+      outer,
+      "a leaked first timer would have unmounted it 80ms into the second exit",
+    );
+    assert.strictEqual(outer.getAttribute("data-state"), "closed");
+    await wait(150);
+    assert.strictEqual(r.target.querySelector(outerSel), null);
+    await r.done();
+  });
+
   test(`react ${name}: unmounts at once under prefers-reduced-motion`, async () => {
     setReducedMotion(true);
     const r = await render(make(true));
@@ -159,4 +183,25 @@ test("react Table, MetricTile and Statistic carry joy-tabular-nums", async () =>
       .classList.contains("joy-tabular-nums"),
   );
   await stat.done();
+});
+
+test("react Modal: Escape while the dialog is exiting does not call onClose again", async () => {
+  setReducedMotion(false);
+  let closed = 0;
+  const modal = (open) =>
+    h(Modal, { open, title: "t", onClose: () => closed++ }, "body");
+  const r = await render(modal(true));
+  await r.rerender(modal(false));
+  await act(async () =>
+    window.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Escape",
+        bubbles: true,
+        cancelable: true,
+      }),
+    ),
+  );
+  assert.strictEqual(closed, 0);
+  await wait(200);
+  await r.done();
 });

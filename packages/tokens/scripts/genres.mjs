@@ -770,6 +770,11 @@ export function buildGenresCss() {
   box-shadow: var(--joy-fx-button-shadow);
 }
 
+/* Same 2px rim in every state, so toggling disabled never shifts the button by a pixel. */
+[data-palette="honey"] :is(.joy-button--solid, .joy-button--outline) {
+  border-width: 2px;
+}
+
 /* Honey tactile lip: a 2px rim plus a solid 0 4px 0 ledge that lifts on hover and collapses on press (80ms),
  * then springs back (220ms). Multi-line labels wrap: Honey is the one genre without the forced nowrap. */
 [data-palette="honey"] :is(.joy-button--solid, .joy-button--outline):not(:disabled):not([aria-disabled="true"]) {

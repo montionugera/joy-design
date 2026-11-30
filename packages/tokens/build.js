@@ -341,6 +341,8 @@ const componentStyles = `
 .joy-button--ghost:hover:not(:disabled),
 .joy-button--ghost.joy-button--demo-hover:not(:disabled) { background-color: var(--joy-surface-raised); border-color: var(--joy-border-default); }
 .joy-button--ghost:active:not(:disabled) { transform: scale(0.98); background-color: var(--joy-surface-sunken); }
+/* Overlays sit on --joy-surface-overlay, which equals --joy-surface-raised (navy.500 dark, white light): hover sinks instead. */
+:is(.joy-modal, .joy-drawer, .joy-popconfirm__panel, .joy-command-palette, .joy-overlay) :is(.joy-button--outline, .joy-button--ghost):is(:hover, .joy-button--demo-hover):not(:disabled) { background-color: var(--joy-surface-sunken); }
 .joy-button--danger { background-color: var(--joy-status-danger-solid-bg); color: var(--joy-status-danger-solid-fg); border-color: var(--joy-status-danger-solid-border); box-shadow: var(--joy-elevation-1); }
 .joy-button--danger:hover:not(:disabled),
 .joy-button--danger.joy-button--demo-hover:not(:disabled) { transform: translateY(-2px); box-shadow: var(--joy-elevation-2); }
@@ -1382,7 +1384,7 @@ select.joy-select:disabled,
 }
 .joy-dropdown__item:hover,
 .joy-dropdown__item:focus-visible {
-  background-color: var(--joy-surface-raised);
+  background-color: var(--joy-surface-sunken);
   color: var(--joy-accent-default);
 }
 .joy-dropdown__item:focus-visible {
@@ -1623,7 +1625,7 @@ select.joy-select__input {
 }
 .joy-select__option:hover,
 .joy-select__option--active {
-  background: var(--joy-surface-raised);
+  background: var(--joy-surface-sunken);
 }
 .joy-select__option[aria-selected="true"] {
   background: var(--joy-accent-subtle);
@@ -1834,6 +1836,18 @@ select.joy-select__input {
   from { transform: translateY(100%); }
   to { transform: translateY(0); }
 }
+@keyframes joy-drawer-slide-out-right {
+  from { transform: translateX(0); }
+  to { transform: translateX(100%); }
+}
+@keyframes joy-drawer-slide-out-left {
+  from { transform: translateX(0); }
+  to { transform: translateX(-100%); }
+}
+@keyframes joy-drawer-slide-out-down {
+  from { transform: translateY(0); }
+  to { transform: translateY(100%); }
+}
 /* Like the modal, the backdrop is the panel's positioning parent and carries the drawer layer (below the
    modal, so a modal opened from a drawer stacks above it). Same solid dark scrim, no backdrop-filter. */
 .joy-drawer-backdrop {
@@ -1867,9 +1881,12 @@ select.joy-select__input {
   animation-name: joy-drawer-slide-left;
 }
 .joy-drawer[data-state="closed"] {
-  animation-direction: reverse;
+  animation-name: joy-drawer-slide-out-right;
   animation-fill-mode: forwards;
   pointer-events: none;
+}
+.joy-drawer--left[data-state="closed"] {
+  animation-name: joy-drawer-slide-out-left;
 }
 .joy-drawer__header {
   flex: none;
@@ -1922,6 +1939,10 @@ select.joy-select__input {
     border-radius: var(--joy-radius-overlay) var(--joy-radius-overlay) 0 0;
     animation-name: joy-drawer-slide-up;
     padding-bottom: env(safe-area-inset-bottom);
+  }
+  .joy-drawer[data-state="closed"],
+  .joy-drawer--left[data-state="closed"] {
+    animation-name: joy-drawer-slide-out-down;
   }
 }
 @media (prefers-reduced-motion: reduce) {

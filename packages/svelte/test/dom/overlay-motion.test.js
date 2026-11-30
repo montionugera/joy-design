@@ -84,6 +84,10 @@ const mountToggle = (Component, props) => {
       flag.delete("open");
       return settle();
     },
+    reopen: () => {
+      flag.add("open");
+      return settle();
+    },
   };
 };
 
@@ -114,6 +118,30 @@ for (const [name, Component, props, outerSel, surfaceSel] of cases) {
       null,
       "removed after the exit",
     );
+    r.done();
+  });
+
+  test(`svelte ${name}: re-opening during the exit cancels the old exit timer`, async () => {
+    setReducedMotion(false);
+    const r = mountToggle(Component, props);
+    await r.close();
+    await wait(60);
+    await r.reopen();
+    assert.strictEqual(
+      r.target.querySelector(outerSel).getAttribute("data-state"),
+      "open",
+    );
+    assert.ok(!r.target.querySelector(outerSel).hasAttribute("inert"));
+    await r.close();
+    await wait(100);
+    const outer = r.target.querySelector(outerSel);
+    assert.ok(
+      outer,
+      "a leaked first timer would have unmounted it 80ms into the second exit",
+    );
+    assert.strictEqual(outer.getAttribute("data-state"), "closed");
+    await wait(150);
+    assert.strictEqual(r.target.querySelector(outerSel), null);
     r.done();
   });
 
@@ -176,4 +204,22 @@ test("svelte Table, MetricTile and Statistic carry joy-tabular-nums", () => {
       .classList.contains("joy-tabular-nums"),
   );
   stat.done();
+});
+
+test("svelte Modal: Escape while the dialog is exiting does not call onclose again", async () => {
+  setReducedMotion(false);
+  let closed = 0;
+  const r = mountToggle(Modal, { title: "t", onclose: () => closed++ });
+  await r.close();
+  window.dispatchEvent(
+    new KeyboardEvent("keydown", {
+      key: "Escape",
+      bubbles: true,
+      cancelable: true,
+    }),
+  );
+  await settle();
+  assert.strictEqual(closed, 0);
+  await wait(200);
+  r.done();
 });
