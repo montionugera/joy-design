@@ -4,6 +4,7 @@ import { useOverlay } from './useOverlay.js';
 import {
   MONTH_NAMES,
   WEEKDAYS,
+  toWeeks,
   formatDate,
   getMonthMatrix,
   parseDate,
@@ -258,6 +259,13 @@ export const DateRangePicker = React.forwardRef<HTMLDivElement, DateRangePickerP
       return false;
     };
 
+    const openFromKey = (e: React.KeyboardEvent, which: 'start' | 'end') => {
+      if (disabled || (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'ArrowDown')) return;
+      e.preventDefault();
+      setActiveInput(which);
+      setIsOpen(true);
+    };
+
     return (
       <div
         ref={node => {
@@ -274,6 +282,7 @@ export const DateRangePicker = React.forwardRef<HTMLDivElement, DateRangePickerP
           className
         )}
         style={style}
+        role="presentation"
         onClick={() => {
           if (!disabled) setIsOpen(prev => !prev);
         }}
@@ -296,6 +305,7 @@ export const DateRangePicker = React.forwardRef<HTMLDivElement, DateRangePickerP
             setActiveInput('start');
             if (!disabled) setIsOpen(true);
           }}
+          onKeyDown={e => openFromKey(e, 'start')}
         />
 
         <span className="joy-date-range-picker__sep joy-date-range-picker__separator" aria-hidden="true">
@@ -319,6 +329,7 @@ export const DateRangePicker = React.forwardRef<HTMLDivElement, DateRangePickerP
             setActiveInput('end');
             if (!disabled) setIsOpen(true);
           }}
+          onKeyDown={e => openFromKey(e, 'end')}
         />
 
         <div className="joy-date-range-picker__actions">
@@ -344,7 +355,9 @@ export const DateRangePicker = React.forwardRef<HTMLDivElement, DateRangePickerP
             role="dialog"
             aria-modal="true"
             aria-label="Choose date range"
+            tabIndex={-1}
             onClick={e => e.stopPropagation()}
+            onKeyDown={e => e.stopPropagation()}
           >
             <div className="joy-calendar__body">
               {/* Left Month Pane */}
@@ -381,45 +394,51 @@ export const DateRangePicker = React.forwardRef<HTMLDivElement, DateRangePickerP
                 </div>
 
                 <div className="joy-calendar__grid" role="grid">
-                  {WEEKDAYS.map(w => (
-                    <div key={w} className="joy-calendar__weekday" role="columnheader">
-                      {w}
+                  <div className="joy-calendar__row" role="row">
+                    {WEEKDAYS.map(w => (
+                      <div key={w} className="joy-calendar__weekday" role="columnheader">
+                        {w}
+                      </div>
+                    ))}
+                  </div>
+                  {toWeeks(leftDays).map(week => (
+                    <div key={week[0].dateString} className="joy-calendar__row" role="row">
+                      {week.map(day => {
+                        const isStart = isRangeStart(day.date);
+                        const isEnd = isRangeEnd(day.date);
+                        const inRange = isDayInRange(day.date);
+                        const disabledDay = isDateDisabled(day.date);
+
+                        return (
+                          <button
+                            key={day.dateString}
+                            type="button"
+                            role="gridcell"
+                            aria-selected={isStart || isEnd}
+                            aria-disabled={disabledDay}
+                            disabled={disabledDay}
+                            className={cx(
+                              'joy-calendar__cell',
+                              !day.isCurrentMonth && 'joy-calendar__cell--muted',
+                              day.isToday && 'joy-calendar__cell--today',
+                              isStart && 'joy-calendar__cell--selected joy-calendar__cell--range-start',
+                              isEnd && 'joy-calendar__cell--selected joy-calendar__cell--range-end',
+                              inRange && !isStart && !isEnd && 'joy-calendar__cell--in-range',
+                              disabledDay && 'joy-calendar__cell--disabled'
+                            )}
+                            onMouseEnter={() => {
+                              if (currentValue.start && !currentValue.end && !disabledDay) {
+                                setHoverDate(day.date);
+                              }
+                            }}
+                            onClick={() => handleSelectDay(day.dateString, day.date)}
+                          >
+                            {day.dayNumber}
+                          </button>
+                        );
+                      })}
                     </div>
                   ))}
-                  {leftDays.map(day => {
-                    const isStart = isRangeStart(day.date);
-                    const isEnd = isRangeEnd(day.date);
-                    const inRange = isDayInRange(day.date);
-                    const disabledDay = isDateDisabled(day.date);
-
-                    return (
-                      <button
-                        key={day.dateString}
-                        type="button"
-                        role="gridcell"
-                        aria-selected={isStart || isEnd}
-                        aria-disabled={disabledDay}
-                        disabled={disabledDay}
-                        className={cx(
-                          'joy-calendar__cell',
-                          !day.isCurrentMonth && 'joy-calendar__cell--muted',
-                          day.isToday && 'joy-calendar__cell--today',
-                          isStart && 'joy-calendar__cell--selected joy-calendar__cell--range-start',
-                          isEnd && 'joy-calendar__cell--selected joy-calendar__cell--range-end',
-                          inRange && !isStart && !isEnd && 'joy-calendar__cell--in-range',
-                          disabledDay && 'joy-calendar__cell--disabled'
-                        )}
-                        onMouseEnter={() => {
-                          if (currentValue.start && !currentValue.end && !disabledDay) {
-                            setHoverDate(day.date);
-                          }
-                        }}
-                        onClick={() => handleSelectDay(day.dateString, day.date)}
-                      >
-                        {day.dayNumber}
-                      </button>
-                    );
-                  })}
                 </div>
               </div>
 
@@ -457,45 +476,51 @@ export const DateRangePicker = React.forwardRef<HTMLDivElement, DateRangePickerP
                 </div>
 
                 <div className="joy-calendar__grid" role="grid">
-                  {WEEKDAYS.map(w => (
-                    <div key={w} className="joy-calendar__weekday" role="columnheader">
-                      {w}
+                  <div className="joy-calendar__row" role="row">
+                    {WEEKDAYS.map(w => (
+                      <div key={w} className="joy-calendar__weekday" role="columnheader">
+                        {w}
+                      </div>
+                    ))}
+                  </div>
+                  {toWeeks(rightDays).map(week => (
+                    <div key={week[0].dateString} className="joy-calendar__row" role="row">
+                      {week.map(day => {
+                        const isStart = isRangeStart(day.date);
+                        const isEnd = isRangeEnd(day.date);
+                        const inRange = isDayInRange(day.date);
+                        const disabledDay = isDateDisabled(day.date);
+
+                        return (
+                          <button
+                            key={day.dateString}
+                            type="button"
+                            role="gridcell"
+                            aria-selected={isStart || isEnd}
+                            aria-disabled={disabledDay}
+                            disabled={disabledDay}
+                            className={cx(
+                              'joy-calendar__cell',
+                              !day.isCurrentMonth && 'joy-calendar__cell--muted',
+                              day.isToday && 'joy-calendar__cell--today',
+                              isStart && 'joy-calendar__cell--selected joy-calendar__cell--range-start',
+                              isEnd && 'joy-calendar__cell--selected joy-calendar__cell--range-end',
+                              inRange && !isStart && !isEnd && 'joy-calendar__cell--in-range',
+                              disabledDay && 'joy-calendar__cell--disabled'
+                            )}
+                            onMouseEnter={() => {
+                              if (currentValue.start && !currentValue.end && !disabledDay) {
+                                setHoverDate(day.date);
+                              }
+                            }}
+                            onClick={() => handleSelectDay(day.dateString, day.date)}
+                          >
+                            {day.dayNumber}
+                          </button>
+                        );
+                      })}
                     </div>
                   ))}
-                  {rightDays.map(day => {
-                    const isStart = isRangeStart(day.date);
-                    const isEnd = isRangeEnd(day.date);
-                    const inRange = isDayInRange(day.date);
-                    const disabledDay = isDateDisabled(day.date);
-
-                    return (
-                      <button
-                        key={day.dateString}
-                        type="button"
-                        role="gridcell"
-                        aria-selected={isStart || isEnd}
-                        aria-disabled={disabledDay}
-                        disabled={disabledDay}
-                        className={cx(
-                          'joy-calendar__cell',
-                          !day.isCurrentMonth && 'joy-calendar__cell--muted',
-                          day.isToday && 'joy-calendar__cell--today',
-                          isStart && 'joy-calendar__cell--selected joy-calendar__cell--range-start',
-                          isEnd && 'joy-calendar__cell--selected joy-calendar__cell--range-end',
-                          inRange && !isStart && !isEnd && 'joy-calendar__cell--in-range',
-                          disabledDay && 'joy-calendar__cell--disabled'
-                        )}
-                        onMouseEnter={() => {
-                          if (currentValue.start && !currentValue.end && !disabledDay) {
-                            setHoverDate(day.date);
-                          }
-                        }}
-                        onClick={() => handleSelectDay(day.dateString, day.date)}
-                      >
-                        {day.dayNumber}
-                      </button>
-                    );
-                  })}
                 </div>
               </div>
             </div>

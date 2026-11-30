@@ -1,14 +1,17 @@
 import * as React from 'react';
 import { Calendar, ChevronLeft, ChevronRight, Close } from '@montionugera/joy-icons/react';
 import { useOverlay } from './useOverlay.js';
+import { trapFocus } from './overlay-utils.js';
 import {
   MONTH_NAMES,
   WEEKDAYS,
+  toWeeks,
   formatDate,
   getMonthMatrix,
   parseDate,
   isSameDay,
   checkDateDisabled,
+  moveCalendarFocus,
   type DisabledDateFn,
   type DateRangeTuple
 } from './calendar-utils.js';
@@ -77,9 +80,54 @@ export const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
 
     React.useImperativeHandle(forwardedRef, () => inputRef.current!);
 
-    useOverlay(isOpen, wrapperRef, panelRef, () => {
+    const [focusedDate, setFocusedDate] = React.useState<Date | null>(null);
+    const pendingFocus = React.useRef<string | null>(null);
+
+    const close = () => {
       setIsOpen(false);
+      inputRef.current?.focus();
+    };
+
+    useOverlay(isOpen, wrapperRef, panelRef, close);
+
+    const focusDay = (d: Date) => {
+      setFocusedDate(d);
+      setViewDate(prev =>
+        prev.getFullYear() === d.getFullYear() && prev.getMonth() === d.getMonth()
+          ? prev
+          : new Date(d.getFullYear(), d.getMonth(), 1)
+      );
+      pendingFocus.current = formatDate(d);
+    };
+
+    React.useEffect(() => {
+      if (!isOpen || !panelRef.current) return;
+      const releaseTrap = trapFocus(panelRef.current);
+      focusDay(activeDate ?? new Date());
+      return releaseTrap;
+    }, [isOpen]);
+
+    React.useEffect(() => {
+      const key = pendingFocus.current;
+      if (!key) return;
+      pendingFocus.current = null;
+      panelRef.current?.querySelector<HTMLElement>(`[data-date="${key}"]`)?.focus();
     });
+
+    const handleCellKeyDown = (e: React.KeyboardEvent, from: Date) => {
+      const next = moveCalendarFocus(from, e.key, e.shiftKey);
+      if (!next) return;
+      e.preventDefault();
+      focusDay(next);
+    };
+
+    const handlePanelKeyDown = (e: React.KeyboardEvent) => {
+      e.stopPropagation();
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        close();
+      }
+    };
 
     const isDateDisabled = (d: Date) => {
       return checkDateDisabled(d, {
@@ -97,8 +145,7 @@ export const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
         setInternalValue(dateStr);
       }
       onChange?.(dateStr);
-      setIsOpen(false);
-      inputRef.current?.focus();
+      close();
     };
 
     const handleClear = (e: React.MouseEvent) => {
@@ -164,6 +211,7 @@ export const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
           className
         )}
         style={style}
+        role="presentation"
         onClick={() => {
           if (!disabled) setIsOpen(prev => !prev);
         }}
@@ -207,7 +255,9 @@ export const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
             role="dialog"
             aria-modal="true"
             aria-label="Choose date"
+            tabIndex={-1}
             onClick={e => e.stopPropagation()}
+            onKeyDown={handlePanelKeyDown}
           >
             <div className="joy-calendar__pane">
               <div className="joy-calendar__header">
@@ -266,37 +316,45 @@ export const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
               </div>
 
               <div className="joy-calendar__grid" role="grid">
-                {WEEKDAYS.map(w => (
-                  <div key={w} className="joy-calendar__weekday" role="columnheader">
-                    {w}
+                <div className="joy-calendar__row" role="row">
+                  {WEEKDAYS.map(w => (
+                    <div key={w} className="joy-calendar__weekday" role="columnheader">
+                      {w}
+                    </div>
+                  ))}
+                </div>
+
+                {toWeeks(days).map(week => (
+                  <div key={week[0].dateString} className="joy-calendar__row" role="row">
+                    {week.map(day => {
+                      const isSelected = isSameDay(activeDate, day.date);
+                      const disabledDay = isDateDisabled(day.date);
+
+                      return (
+                        <button
+                          key={day.dateString}
+                          type="button"
+                          role="gridcell"
+                          aria-selected={isSelected}
+                          aria-disabled={disabledDay}
+                          tabIndex={isSameDay(focusedDate, day.date) ? 0 : -1}
+                          data-date={day.dateString}
+                          className={cx(
+                            'joy-calendar__cell',
+                            !day.isCurrentMonth && 'joy-calendar__cell--muted',
+                            day.isToday && 'joy-calendar__cell--today',
+                            isSelected && 'joy-calendar__cell--selected',
+                            disabledDay && 'joy-calendar__cell--disabled'
+                          )}
+                          onClick={() => handleSelect(day.dateString, day.date)}
+                          onKeyDown={e => handleCellKeyDown(e, day.date)}
+                        >
+                          {day.dayNumber}
+                        </button>
+                      );
+                    })}
                   </div>
                 ))}
-
-                {days.map(day => {
-                  const isSelected = isSameDay(activeDate, day.date);
-                  const disabledDay = isDateDisabled(day.date);
-
-                  return (
-                    <button
-                      key={day.dateString}
-                      type="button"
-                      role="gridcell"
-                      aria-selected={isSelected}
-                      aria-disabled={disabledDay}
-                      disabled={disabledDay}
-                      className={cx(
-                        'joy-calendar__cell',
-                        !day.isCurrentMonth && 'joy-calendar__cell--muted',
-                        day.isToday && 'joy-calendar__cell--today',
-                        isSelected && 'joy-calendar__cell--selected',
-                        disabledDay && 'joy-calendar__cell--disabled'
-                      )}
-                      onClick={() => handleSelect(day.dateString, day.date)}
-                    >
-                      {day.dayNumber}
-                    </button>
-                  );
-                })}
               </div>
 
               <div className="joy-calendar__footer">

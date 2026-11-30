@@ -262,3 +262,41 @@ export function rangeContainsDisabledDate(
   }
   return false;
 }
+
+function shiftMonths(date: Date, months: number): Date {
+  const target = new Date(date.getFullYear(), date.getMonth() + months, 1);
+  const day = Math.min(date.getDate(), getDaysInMonth(target.getFullYear(), target.getMonth()));
+  return new Date(target.getFullYear(), target.getMonth(), day);
+}
+
+/** WAI-ARIA date grid keys: the day focus moves to, or null when `key` is not a grid key. Shift+PageUp/Down moves a year. */
+export function moveCalendarFocus(date: Date, key: string, shiftKey = false): Date | null {
+  const byDays = (n: number) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + n);
+  switch (key) {
+    case 'ArrowLeft':
+      return byDays(-1);
+    case 'ArrowRight':
+      return byDays(1);
+    case 'ArrowUp':
+      return byDays(-7);
+    case 'ArrowDown':
+      return byDays(7);
+    case 'Home':
+      return byDays(-date.getDay());
+    case 'End':
+      return byDays(6 - date.getDay());
+    case 'PageUp':
+      return shiftMonths(date, shiftKey ? -12 : -1);
+    case 'PageDown':
+      return shiftMonths(date, shiftKey ? 12 : 1);
+    default:
+      return null;
+  }
+}
+
+/** Splits the 42-day month matrix into weeks, for `role="row"` wrappers inside a `role="grid"`. */
+export function toWeeks<T>(days: T[]): T[][] {
+  const weeks: T[][] = [];
+  for (let i = 0; i < days.length; i += 7) weeks.push(days.slice(i, i + 7));
+  return weeks;
+}

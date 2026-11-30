@@ -1,6 +1,8 @@
 <script lang="ts">
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { Search, Close } from '@montionugera/joy-icons';
+	import { lockBodyScroll, registerDialog, trapFocus, type DialogHandle } from './overlay-utils.js';
+	import { createOpenerTracker } from './dialog-opener.js';
 
 	export interface CommandPaletteItem {
 		id: string;
@@ -58,12 +60,37 @@
 		onquerychange?.(query);
 	}
 
-	function handleKeyDown(e: KeyboardEvent) {
-		if (!open) return;
-		if (e.key === 'Escape') {
+	let dialog: DialogHandle | null = null;
+
+	function handleWindowKeydown(e: KeyboardEvent) {
+		if (e.key === 'Escape' && open && !e.defaultPrevented && dialog?.isTopmost()) {
 			e.preventDefault();
 			onclose?.();
-		} else if (e.key === 'ArrowDown') {
+		}
+	}
+
+	const opener = createOpenerTracker();
+	$effect.pre(() => opener.sync(open));
+
+	$effect(() => {
+		if (!open || !ref) return;
+		const previouslyFocused = opener.current;
+		const unlock = lockBodyScroll();
+		const handle = registerDialog();
+		dialog = handle;
+		const cleanupTrap = trapFocus(ref);
+		return () => {
+			cleanupTrap();
+			handle.unregister();
+			if (dialog === handle) dialog = null;
+			unlock();
+			if (previouslyFocused?.isConnected) previouslyFocused.focus();
+		};
+	});
+
+	function handleKeyDown(e: KeyboardEvent) {
+		if (!open) return;
+		if (e.key === 'ArrowDown') {
 			e.preventDefault();
 			if (filteredItems.length > 0) {
 				activeIndex = (activeIndex + 1) % filteredItems.length;
@@ -80,6 +107,8 @@
 		}
 	}
 </script>
+
+<svelte:window onkeydown={handleWindowKeydown} />
 
 {#if open}
 	<div

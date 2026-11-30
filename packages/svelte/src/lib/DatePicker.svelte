@@ -1,14 +1,17 @@
 <script lang="ts">
   import { Calendar, ChevronLeft, ChevronRight, Close } from '@montionugera/joy-icons';
-  import { openOverlay } from './overlay-utils.js';
+  import { tick, untrack } from 'svelte';
+  import { openOverlay, trapFocus } from './overlay-utils.js';
   import {
     MONTH_NAMES,
     WEEKDAYS,
+    toWeeks,
     formatDate,
     getMonthMatrix,
     parseDate,
     isSameDay,
     checkDateDisabled,
+    moveCalendarFocus,
     type DisabledDateFn,
     type DateRangeTuple
   } from './calendar-utils.js';
@@ -68,18 +71,47 @@
 
   let wrapperEl = $state<HTMLDivElement | null>(null);
   let panelEl = $state<HTMLDivElement | null>(null);
+  let focusedDate = $state<Date | null>(null);
+
+  function close() {
+    isOpen = false;
+    ref?.focus();
+  }
+
+  async function focusDay(d: Date) {
+    focusedDate = d;
+    if (d.getFullYear() !== viewDate.getFullYear() || d.getMonth() !== viewDate.getMonth()) {
+      viewDate = new Date(d.getFullYear(), d.getMonth(), 1);
+    }
+    await tick();
+    panelEl?.querySelector<HTMLElement>(`[data-date="${formatDate(d)}"]`)?.focus();
+  }
 
   $effect(() => {
     if (!isOpen || !wrapperEl || !panelEl) return;
-    const h = openOverlay({
-      anchor: wrapperEl,
-      panel: panelEl,
-      onClose: () => {
-        isOpen = false;
-      }
-    });
-    return () => h.dispose();
+    const h = openOverlay({ anchor: wrapperEl, panel: panelEl, onClose: close });
+    const releaseTrap = trapFocus(panelEl);
+    untrack(() => focusDay(activeDate ?? new Date()));
+    return () => {
+      releaseTrap();
+      h.dispose();
+    };
   });
+
+  function handleCellKeyDown(e: KeyboardEvent, from: Date) {
+    const next = moveCalendarFocus(from, e.key, e.shiftKey);
+    if (!next) return;
+    e.preventDefault();
+    focusDay(next);
+  }
+
+  function handlePanelKeyDown(e: KeyboardEvent) {
+    e.stopPropagation();
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      close();
+    }
+  }
 
   function isDateDisabled(d: Date) {
     return checkDateDisabled(d, {
@@ -95,8 +127,7 @@
     if (isDateDisabled(d)) return;
     value = dateStr;
     onchange?.(dateStr);
-    isOpen = false;
-    ref?.focus();
+    close();
   }
 
   function handleClear(e: MouseEvent) {
@@ -200,7 +231,7 @@
       aria-label="Choose date"
       tabindex="-1"
       onclick={(e) => e.stopPropagation()}
-      onkeydown={(e) => e.stopPropagation()}
+      onkeydown={handlePanelKeyDown}
     >
       <div class="joy-calendar__pane">
         <div class="joy-calendar__header">
@@ -259,26 +290,34 @@
         </div>
 
         <div class="joy-calendar__grid" role="grid">
-          {#each WEEKDAYS as w (w)}
-            <div class="joy-calendar__weekday" role="columnheader">
-              {w}
-            </div>
-          {/each}
+          <div class="joy-calendar__row" role="row">
+            {#each WEEKDAYS as w (w)}
+              <div class="joy-calendar__weekday" role="columnheader">
+                {w}
+              </div>
+            {/each}
+          </div>
 
-          {#each days as day (day.dateString)}
-            {@const isSelected = isSameDay(activeDate, day.date)}
-            {@const disabledDay = isDateDisabled(day.date)}
-            <button
-              type="button"
-              role="gridcell"
-              aria-selected={isSelected}
-              aria-disabled={disabledDay}
-              disabled={disabledDay}
-              class="joy-calendar__cell {!day.isCurrentMonth ? 'joy-calendar__cell--muted' : ''} {day.isToday ? 'joy-calendar__cell--today' : ''} {isSelected ? 'joy-calendar__cell--selected' : ''} {disabledDay ? 'joy-calendar__cell--disabled' : ''}"
-              onclick={() => handleSelect(day.dateString, day.date)}
-            >
-              {day.dayNumber}
-            </button>
+          {#each toWeeks(days) as week (week[0].dateString)}
+            <div class="joy-calendar__row" role="row">
+              {#each week as day (day.dateString)}
+                {@const isSelected = isSameDay(activeDate, day.date)}
+                {@const disabledDay = isDateDisabled(day.date)}
+                <button
+                  type="button"
+                  role="gridcell"
+                  aria-selected={isSelected}
+                  aria-disabled={disabledDay}
+                  tabindex={isSameDay(focusedDate, day.date) ? 0 : -1}
+                  data-date={day.dateString}
+                  class="joy-calendar__cell {!day.isCurrentMonth ? 'joy-calendar__cell--muted' : ''} {day.isToday ? 'joy-calendar__cell--today' : ''} {isSelected ? 'joy-calendar__cell--selected' : ''} {disabledDay ? 'joy-calendar__cell--disabled' : ''}"
+                  onclick={() => handleSelect(day.dateString, day.date)}
+                  onkeydown={(e) => handleCellKeyDown(e, day.date)}
+                >
+                  {day.dayNumber}
+                </button>
+              {/each}
+            </div>
           {/each}
         </div>
 

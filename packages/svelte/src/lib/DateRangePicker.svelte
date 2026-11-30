@@ -11,6 +11,7 @@
   import {
     MONTH_NAMES,
     WEEKDAYS,
+    toWeeks,
     getMonthMatrix,
     parseDate,
     isSameDay,
@@ -251,6 +252,13 @@
     if (startDate && hoverDate && hoverDate > startDate) return isSameDay(d, hoverDate);
     return false;
   }
+
+  function openFromKey(e: KeyboardEvent, which: 'start' | 'end') {
+    if (disabled || (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'ArrowDown')) return;
+    e.preventDefault();
+    activeInput = which;
+    isOpen = true;
+  }
 </script>
 
 <div
@@ -277,6 +285,7 @@
       activeInput = 'start';
       if (!disabled) isOpen = true;
     }}
+    onkeydown={(e) => openFromKey(e, 'start')}
   />
 
   <span class="joy-date-range-picker__sep joy-date-range-picker__separator" aria-hidden="true">
@@ -297,6 +306,7 @@
       activeInput = 'end';
       if (!disabled) isOpen = true;
     }}
+    onkeydown={(e) => openFromKey(e, 'end')}
   />
 
   <div class="joy-date-range-picker__actions">
@@ -361,33 +371,39 @@
           </div>
 
           <div class="joy-calendar__grid" role="grid">
-            {#each WEEKDAYS as w (w)}
-              <div class="joy-calendar__weekday" role="columnheader">
-                {w}
-              </div>
-            {/each}
-            {#each leftDays as day (day.dateString)}
-              {@const isStart = isRangeStart(day.date)}
-              {@const isEnd = isRangeEnd(day.date)}
-              {@const inRange = isDayInRange(day.date)}
-              {@const disabledDay = isDateDisabled(day.date)}
+            <div class="joy-calendar__row" role="row">
+              {#each WEEKDAYS as w (w)}
+                <div class="joy-calendar__weekday" role="columnheader">
+                  {w}
+                </div>
+              {/each}
+            </div>
+            {#each toWeeks(leftDays) as week (week[0].dateString)}
+              <div class="joy-calendar__row" role="row">
+                {#each week as day (day.dateString)}
+                  {@const isStart = isRangeStart(day.date)}
+                  {@const isEnd = isRangeEnd(day.date)}
+                  {@const inRange = isDayInRange(day.date)}
+                  {@const disabledDay = isDateDisabled(day.date)}
 
-              <button
-                type="button"
-                role="gridcell"
-                aria-selected={isStart || isEnd}
-                aria-disabled={disabledDay}
-                disabled={disabledDay}
-                class="joy-calendar__cell {!day.isCurrentMonth ? 'joy-calendar__cell--muted' : ''} {day.isToday ? 'joy-calendar__cell--today' : ''} {isStart ? 'joy-calendar__cell--selected joy-calendar__cell--range-start' : ''} {isEnd ? 'joy-calendar__cell--selected joy-calendar__cell--range-end' : ''} {inRange && !isStart && !isEnd ? 'joy-calendar__cell--in-range' : ''} {disabledDay ? 'joy-calendar__cell--disabled' : ''}"
-                onmouseenter={() => {
-                  if (value.start && !value.end && !disabledDay) {
-                    hoverDate = day.date;
-                  }
-                }}
-                onclick={() => handleSelectDay(day.dateString, day.date)}
-              >
-                {day.dayNumber}
-              </button>
+                  <button
+                    type="button"
+                    role="gridcell"
+                    aria-selected={isStart || isEnd}
+                    aria-disabled={disabledDay}
+                    disabled={disabledDay}
+                    class="joy-calendar__cell {!day.isCurrentMonth ? 'joy-calendar__cell--muted' : ''} {day.isToday ? 'joy-calendar__cell--today' : ''} {isStart ? 'joy-calendar__cell--selected joy-calendar__cell--range-start' : ''} {isEnd ? 'joy-calendar__cell--selected joy-calendar__cell--range-end' : ''} {inRange && !isStart && !isEnd ? 'joy-calendar__cell--in-range' : ''} {disabledDay ? 'joy-calendar__cell--disabled' : ''}"
+                    onmouseenter={() => {
+                      if (value.start && !value.end && !disabledDay) {
+                        hoverDate = day.date;
+                      }
+                    }}
+                    onclick={() => handleSelectDay(day.dateString, day.date)}
+                  >
+                    {day.dayNumber}
+                  </button>
+                {/each}
+              </div>
             {/each}
           </div>
         </div>
@@ -426,33 +442,39 @@
           </div>
 
           <div class="joy-calendar__grid" role="grid">
-            {#each WEEKDAYS as w (w)}
-              <div class="joy-calendar__weekday" role="columnheader">
-                {w}
-              </div>
-            {/each}
-            {#each rightDays as day (day.dateString)}
-              {@const isStart = isRangeStart(day.date)}
-              {@const isEnd = isRangeEnd(day.date)}
-              {@const inRange = isDayInRange(day.date)}
-              {@const disabledDay = isDateDisabled(day.date)}
+            <div class="joy-calendar__row" role="row">
+              {#each WEEKDAYS as w (w)}
+                <div class="joy-calendar__weekday" role="columnheader">
+                  {w}
+                </div>
+              {/each}
+            </div>
+            {#each toWeeks(rightDays) as week (week[0].dateString)}
+              <div class="joy-calendar__row" role="row">
+                {#each week as day (day.dateString)}
+                  {@const isStart = isRangeStart(day.date)}
+                  {@const isEnd = isRangeEnd(day.date)}
+                  {@const inRange = isDayInRange(day.date)}
+                  {@const disabledDay = isDateDisabled(day.date)}
 
-              <button
-                type="button"
-                role="gridcell"
-                aria-selected={isStart || isEnd}
-                aria-disabled={disabledDay}
-                disabled={disabledDay}
-                class="joy-calendar__cell {!day.isCurrentMonth ? 'joy-calendar__cell--muted' : ''} {day.isToday ? 'joy-calendar__cell--today' : ''} {isStart ? 'joy-calendar__cell--selected joy-calendar__cell--range-start' : ''} {isEnd ? 'joy-calendar__cell--selected joy-calendar__cell--range-end' : ''} {inRange && !isStart && !isEnd ? 'joy-calendar__cell--in-range' : ''} {disabledDay ? 'joy-calendar__cell--disabled' : ''}"
-                onmouseenter={() => {
-                  if (value.start && !value.end && !disabledDay) {
-                    hoverDate = day.date;
-                  }
-                }}
-                onclick={() => handleSelectDay(day.dateString, day.date)}
-              >
-                {day.dayNumber}
-              </button>
+                  <button
+                    type="button"
+                    role="gridcell"
+                    aria-selected={isStart || isEnd}
+                    aria-disabled={disabledDay}
+                    disabled={disabledDay}
+                    class="joy-calendar__cell {!day.isCurrentMonth ? 'joy-calendar__cell--muted' : ''} {day.isToday ? 'joy-calendar__cell--today' : ''} {isStart ? 'joy-calendar__cell--selected joy-calendar__cell--range-start' : ''} {isEnd ? 'joy-calendar__cell--selected joy-calendar__cell--range-end' : ''} {inRange && !isStart && !isEnd ? 'joy-calendar__cell--in-range' : ''} {disabledDay ? 'joy-calendar__cell--disabled' : ''}"
+                    onmouseenter={() => {
+                      if (value.start && !value.end && !disabledDay) {
+                        hoverDate = day.date;
+                      }
+                    }}
+                    onclick={() => handleSelectDay(day.dateString, day.date)}
+                  >
+                    {day.dayNumber}
+                  </button>
+                {/each}
+              </div>
             {/each}
           </div>
         </div>
