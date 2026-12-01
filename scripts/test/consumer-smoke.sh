@@ -32,7 +32,7 @@ allowed_pattern() {
     tokens | react) echo '^package/(package\.json|LICENSE|dist/.+)$' ;;
     icons) echo '^package/(package\.json|PROVENANCE\.md|dist/.+|src/index\.ts|src/index\.d\.ts|src/[^/]+\.svelte)$' ;;
     brand) echo '^package/(package\.json|PROVENANCE\.md|src/.+|assets/.+)$' ;;
-    svelte) echo '^package/(package\.json|LICENSE|src/lib/.+)$' ;;
+    svelte) echo '^package/(package\.json|LICENSE|README\.md|src/lib/.+)$' ;;
     mascots) echo '^package/(package\.json|PROVENANCE\.md|assets/[^/]+\.webp|dist/.+|src/(index\.ts|index\.d\.ts|data\.js|data\.d\.ts|urls\.js|assets\.js|assets\.d\.ts|mascot\.css)|src/[^/]+\.svelte)$' ;;
   esac
 }
