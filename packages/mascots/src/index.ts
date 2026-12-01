@@ -13,3 +13,6 @@ export function assetUrl(id: MascotId, pose: MascotPose, density: 1 | 2 = 1): st
   if (!url) throw new RangeError(`joy-mascots: no picture for ${key}`);
   return url;
 }
+export { default as YojiRig } from './YojiRig.svelte';
+export { SHAPES, COLORS, MOODS, EYE_PRESETS, MOOD_EYES } from './yoji-rig.js';
+export type { YojiRigProps, YojiShape, YojiFinish, YojiColor, YojiMood, EyePreset } from './yoji-rig.js';

@@ -44,11 +44,15 @@ test('the built dist/react.js loads in plain Node and renders the same image as 
   // The .js extensions in the sources are what make this work; build the shipped artefact and import it.
   execFileSync(path.resolve('node_modules/.bin/tsc'), ['-p', 'tsconfig.build.json'], { stdio: 'pipe' });
   const built = await import('../dist/react.js');
-  assert.deepStrictEqual(Object.keys(built).sort(), ['MASCOTS', 'Mascot', 'POSES', 'assetUrl']);
+  // F-108: joy-mascots 0.2.0 adds YojiRig and its option lists to the React entry.
+  assert.deepStrictEqual(Object.keys(built).sort(), ['COLORS', 'EYE_PRESETS', 'MASCOTS', 'MOODS', 'MOOD_EYES', 'Mascot', 'POSES', 'SHAPES', 'YojiRig', 'assetUrl']);
   assert.strictEqual(built.MASCOTS.length, 7);
   const props = { name: 'rex', pose: 'cheer', label: 'Rex' };
   assert.deepStrictEqual(
     firstTagAttrs(renderToStaticMarkup(h(built.Mascot, props))),
     firstTagAttrs(reactHtml(props)),
   );
+  const { YojiRig } = await import('../src/react/YojiRig.tsx');
+  const rig = { shape: 'cloud', color: 'violet', mood: 'thinking', showBubble: true, label: 'Yoji' };
+  assert.strictEqual(renderToStaticMarkup(h(built.YojiRig, rig)), renderToStaticMarkup(h(YojiRig, rig)), 'built YojiRig matches src');
 });

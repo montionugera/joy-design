@@ -1,6 +1,6 @@
 {
   "name": "@montionugera/joy-mascots",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "license": "SEE LICENSE IN PROVENANCE.md",
   "repository": {
@@ -21,6 +21,10 @@
     "src/urls.js",
     "src/assets.js",
     "src/assets.d.ts",
+    "src/yoji-rig.js",
+    "src/yoji-rig.d.ts",
+    "src/yoji-motion.js",
+    "src/yoji-motion.d.ts",
     "src/mascot.css",
     "src/*.svelte",
     "PROVENANCE.md"
