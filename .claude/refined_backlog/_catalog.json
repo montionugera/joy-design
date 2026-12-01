@@ -1352,5 +1352,14 @@
     "shipped_at": "2026-12-01T02:23:02.751154+00:00",
     "shipped_sha": "5fff1e7ff92e9d74bbe0eab00eff7a3762ac5bc5",
     "promoted_at": "2026-12-01T02:51:12.487977+00:00"
+  },
+  {
+    "id": "F-107",
+    "title": "Wave 1A polish: overlay inputs use border-strong, Honey buttons 12px tactile radius, 48px mobile CTA floor, SegmentedControl sunken-track polish",
+    "from_idea": "I-118",
+    "created_at": "2026-12-01T10:52:08.197672+00:00",
+    "claimed_by": null,
+    "status": "open",
+    "release_version": null
   }
 ]
