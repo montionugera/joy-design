@@ -4,10 +4,17 @@ import { fileURLToPath } from "node:url";
 import { SVG_ORNAMENTS } from "../../packages/tokens/scripts/genres.mjs";
 import { MARK, WORDMARK, heroLattice, wordmarkLayout, markScale } from "../../packages/brand/src/index.js";
 import { MASCOTS, POSES } from "../../packages/mascots/src/data.js";
+import { SHAPES as YOJI_SHAPES, COLORS as YOJI_COLORS, EYE_PRESETS as YOJI_EYES, MOODS as YOJI_MOODS } from "../../packages/mascots/src/yoji-rig.js";
+import { yojiRigHtml } from "../../packages/mascots/scripts/yoji-rig-html.mjs";
 import { highlightCodeToHtml } from "../../packages/react/src/syntax-highlighter.ts";
 import { renderMermaidToSvg } from "../../packages/react/src/mermaid-renderer.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+// F-108: YojiRig cells. The rig CSS ships in joy-mascots' mascot.css, inlined once into the Mascots view.
+const yojiCss = fs.readFileSync(path.join(__dirname, "../../packages/mascots/src/mascot.css"), "utf8");
+let yojiSeq = 0;
+const yoji = (props) => yojiRigHtml(props, `hub-yoji-${++yojiSeq}`);
 const outDir = path.join(__dirname, "dist");
 // The hub badges show the last promoted release (.release.json, kept by psrw); fail loudly if absent.
 const releaseVersion = JSON.parse(fs.readFileSync(path.join(__dirname, "../../.release.json"), "utf8")).last_promoted_version;
@@ -5561,6 +5568,25 @@ ${navigationHtml}
           </div>
         </div>`,
         ).join("")}
+        <style>${yojiCss}</style>
+        <div class="playground-box" id="hub-yoji-rig">
+          <div class="playground-header"><h3 style="margin: 0; font-size: var(--joy-font-size-lg);">Modular vector rig</h3><span>&lt;YojiRig /&gt;: 5 shapes, 5 colors, 12 eyes, 6 moods</span></div>
+          <div class="canvas" style="display: flex; flex-wrap: wrap; gap: var(--joy-space-4); justify-content: center;">
+            ${YOJI_SHAPES.map((shape, i) => `<figure style="margin: 0; text-align: center;">${yoji({ shape, color: YOJI_COLORS[i], size: 64 })}<figcaption style="font-size: var(--joy-font-size-sm); color: var(--joy-text-secondary);">${shape} / ${YOJI_COLORS[i]}</figcaption></figure>`).join("")}
+          </div>
+          <div class="canvas" style="display: flex; flex-wrap: wrap; gap: var(--joy-space-6); justify-content: center; padding-top: var(--joy-space-5);">
+            ${[["thinking", "Yoji is thinking"], ["sleepy", "Yoji is sleepy"], ["cheer", "Yoji cheers"]].map(([mood, label]) => `<figure style="margin: 0; text-align: center;">${yoji({ mood, label, showBubble: true, size: 72, interactive: true })}<figcaption style="font-size: var(--joy-font-size-sm); color: var(--joy-text-secondary);">${mood} + bubble</figcaption></figure>`).join("")}
+          </div>
+          <div class="hub-scroll-x" tabindex="0" role="region" aria-label="YojiRig eyes by mood (grid, scrolls sideways)">
+            <table class="tokens-table" style="min-width: 760px;">
+              <caption style="text-align: start; font-size: var(--joy-font-size-sm); color: var(--joy-text-secondary); padding: var(--joy-space-2) var(--joy-space-3);">12 eye presets (columns) x 6 moods (rows)</caption>
+              <thead><tr><th scope="col">mood</th>${YOJI_EYES.map((e) => `<th scope="col">${e}</th>`).join("")}</tr></thead>
+              <tbody>
+                ${YOJI_MOODS.map((mood) => `<tr><th scope="row">${mood}</th>${YOJI_EYES.map((eyes) => `<td style="text-align: center;">${yoji({ mood, eyes, size: 40 })}</td>`).join("")}</tr>`).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
       </section>
 
       <!-- View: Tokens -->

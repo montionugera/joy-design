@@ -17,6 +17,8 @@ import {
   clampRigSize,
 } from "../src/yoji-rig.js";
 
+import { yojiRigHtml } from "../scripts/yoji-rig-html.mjs";
+
 const { default: SvelteRig } = await import("../src/YojiRig.svelte");
 const { YojiRig: ReactRig } = await import("../src/react/YojiRig.tsx");
 
@@ -98,7 +100,7 @@ test("every shape x color x eye preset x mood renders in Svelte and React, with 
   assert.strictEqual(count, 5 * 5 * 12 * 6);
 });
 
-test("Svelte and React YojiRig produce identical markup, classes and aria for the same props", () => {
+test("Svelte and React YojiRig (and the hub's static renderer) produce identical markup, classes and aria for the same props", () => {
   const cases = [
     {},
     { label: "Yoji" },
@@ -119,6 +121,11 @@ test("Svelte and React YojiRig produce identical markup, classes and aria for th
       normalise(svelteHtml(props)),
       normalise(reactHtml(props)),
       JSON.stringify(props),
+    );
+    assert.deepStrictEqual(
+      normalise(yojiRigHtml(props, "hub")),
+      normalise(svelteHtml(props)),
+      `hub renderer: ${JSON.stringify(props)}`,
     );
   }
 });
