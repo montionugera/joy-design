@@ -15,13 +15,14 @@ const REGISTRY = 'https://npm.pkg.github.com';
 const REPO_URL = 'git+https://github.com/montionugera/joy-design.git';
 
 // Dependency order: this is also the order the workflow publishes in.
+// F-107 + F-108: joy-tokens 0.3.1 (F-107 polish, F-108 mascot color ramps), joy-react/svelte 0.3.1 (F-107), joy-mascots 0.2.0 (F-108 YojiRig).
 const PUBLISHED = [
   { dir: 'tokens', name: '@montionugera/joy-tokens', version: '0.3.1', license: 'MIT', sideEffects: ['**/*.css'], files: ['dist'] },
   { dir: 'icons', name: '@montionugera/joy-icons', version: '0.3.0', license: 'SEE LICENSE IN PROVENANCE.md', sideEffects: false, files: ['dist', 'src/index.ts', 'src/index.d.ts', 'src/*.svelte', 'PROVENANCE.md'] },
   { dir: 'brand', name: '@montionugera/joy-brand', version: '0.3.0', license: 'SEE LICENSE IN PROVENANCE.md', sideEffects: false, files: ['src', 'assets', 'PROVENANCE.md'] },
   { dir: 'react', name: '@montionugera/joy-react', version: '0.3.1', license: 'MIT', sideEffects: false, files: ['dist'] },
   { dir: 'svelte', name: '@montionugera/joy-svelte', version: '0.3.1', license: 'MIT', sideEffects: false, files: ['src/lib'] },
-  { dir: 'mascots', name: '@montionugera/joy-mascots', version: '0.1.0', license: 'SEE LICENSE IN PROVENANCE.md', sideEffects: ['*.css'], files: ['assets', 'dist', 'src/index.ts', 'src/index.d.ts', 'src/data.js', 'src/data.d.ts', 'src/urls.js', 'src/assets.js', 'src/assets.d.ts', 'src/mascot.css', 'src/*.svelte', 'PROVENANCE.md'] },
+  { dir: 'mascots', name: '@montionugera/joy-mascots', version: '0.2.0', license: 'SEE LICENSE IN PROVENANCE.md', sideEffects: ['*.css'], files: ['assets', 'dist', 'src/index.ts', 'src/index.d.ts', 'src/data.js', 'src/data.d.ts', 'src/urls.js', 'src/assets.js', 'src/assets.d.ts', 'src/yoji-rig.js', 'src/yoji-rig.d.ts', 'src/yoji-motion.js', 'src/yoji-motion.d.ts', 'src/mascot.css', 'src/*.svelte', 'PROVENANCE.md'] },
 ];
 
 /** Every string leaf of an `exports` value. */

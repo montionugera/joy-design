@@ -112,6 +112,21 @@ abstract final class JoyColorRamps {
   static const Color clay400 = Color(0xFFA85A34);
   static const Color clay500 = Color(0xFF8A4526);
   static const Color clay600 = Color(0xFF63311B);
+  static const Color honey300 = Color(0xFFFFDB75);
+  static const Color honey500 = Color(0xFFF5B82E);
+  static const Color honey700 = Color(0xFFBC8700);
+  static const Color cobalt300 = Color(0xFF4F88FC);
+  static const Color cobalt500 = Color(0xFF2563EB);
+  static const Color cobalt700 = Color(0xFF0032A9);
+  static const Color violet300 = Color(0xFFAC67FB);
+  static const Color violet500 = Color(0xFF9333EA);
+  static const Color violet700 = Color(0xFF6200A8);
+  static const Color lime300 = Color(0xFFABEA68);
+  static const Color lime500 = Color(0xFF84CC16);
+  static const Color lime700 = Color(0xFF599700);
+  static const Color coral300 = Color(0xFFFF9C5E);
+  static const Color coral500 = Color(0xFFF97316);
+  static const Color coral700 = Color(0xFFBA4700);
 }
 
 /// Alias for [JoyColorRamps].

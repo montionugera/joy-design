@@ -111,6 +111,21 @@ object JoyPalette {
     val clay400 = Color(0xFFA85A34)
     val clay500 = Color(0xFF8A4526)
     val clay600 = Color(0xFF63311B)
+    val honey300 = Color(0xFFFFDB75)
+    val honey500 = Color(0xFFF5B82E)
+    val honey700 = Color(0xFFBC8700)
+    val cobalt300 = Color(0xFF4F88FC)
+    val cobalt500 = Color(0xFF2563EB)
+    val cobalt700 = Color(0xFF0032A9)
+    val violet300 = Color(0xFFAC67FB)
+    val violet500 = Color(0xFF9333EA)
+    val violet700 = Color(0xFF6200A8)
+    val lime300 = Color(0xFFABEA68)
+    val lime500 = Color(0xFF84CC16)
+    val lime700 = Color(0xFF599700)
+    val coral300 = Color(0xFFFF9C5E)
+    val coral500 = Color(0xFFF97316)
+    val coral700 = Color(0xFFBA4700)
 }
 
 /** Semantic theme tokens for Light, Dark, and I-108 Modern modes. */
