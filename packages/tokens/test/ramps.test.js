@@ -79,6 +79,18 @@ test('primitive ramps in tokens.json maintain exact anchors and strictly decreas
   }
 });
 
+test('F-108 YojiRig body ramps: 500 is the exact launch hex, 300 lighter and 700 darker', () => {
+  const tokens = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../src/tokens.json'), 'utf8'));
+  const anchors = { honey: '#f5b82e', cobalt: '#2563eb', violet: '#9333ea', lime: '#84cc16', coral: '#f97316' };
+  for (const [name, hex] of Object.entries(anchors)) {
+    const ramp = tokens.color[name];
+    assert.deepStrictEqual(Object.keys(ramp), ['300', '500', '700'], `${name} has exactly 300/500/700`);
+    assert.strictEqual(ramp['500'].value, hex, `${name}-500 anchor`);
+    assert.ok(relativeLuminance(ramp['300'].value) > relativeLuminance(hex), `${name}-300 is lighter`);
+    assert.ok(relativeLuminance(ramp['700'].value) < relativeLuminance(hex), `${name}-700 is darker`);
+  }
+});
+
 test('src/tokens.json equals the generator output (it is GENERATED: edit scripts/ramps.mjs, never the JSON)', () => {
   const committed = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../src/tokens.json'), 'utf8'));
   assert.deepStrictEqual(committed, generateAllTokens(), 'run `node packages/tokens/scripts/ramps.mjs` and commit the result; hand edits and generator drift both fail here');

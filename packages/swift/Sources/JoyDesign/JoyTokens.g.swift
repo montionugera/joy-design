@@ -120,6 +120,21 @@ public enum JoyColorRamps {
     public static let clay400 = Color(joyHex: 0xA85A34)
     public static let clay500 = Color(joyHex: 0x8A4526)
     public static let clay600 = Color(joyHex: 0x63311B)
+    public static let honey300 = Color(joyHex: 0xFFDB75)
+    public static let honey500 = Color(joyHex: 0xF5B82E)
+    public static let honey700 = Color(joyHex: 0xBC8700)
+    public static let cobalt300 = Color(joyHex: 0x4F88FC)
+    public static let cobalt500 = Color(joyHex: 0x2563EB)
+    public static let cobalt700 = Color(joyHex: 0x0032A9)
+    public static let violet300 = Color(joyHex: 0xAC67FB)
+    public static let violet500 = Color(joyHex: 0x9333EA)
+    public static let violet700 = Color(joyHex: 0x6200A8)
+    public static let lime300 = Color(joyHex: 0xABEA68)
+    public static let lime500 = Color(joyHex: 0x84CC16)
+    public static let lime700 = Color(joyHex: 0x599700)
+    public static let coral300 = Color(joyHex: 0xFF9C5E)
+    public static let coral500 = Color(joyHex: 0xF97316)
+    public static let coral700 = Color(joyHex: 0xBA4700)
 }
 
 /// Generated spacing tokens from tokens.json.
