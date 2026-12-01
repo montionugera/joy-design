@@ -4,7 +4,7 @@
 
 export const BLINK_MIN_MS = 3200;
 export const BLINK_MAX_MS = 5800;
-/** Close + open together take 140ms: closed for half of it, CSS eases each half. */
+/** One close-open blink: the blink state lasts 140ms while the CSS keyframe runs scaleY 1 -> 0.08 -> 1. */
 export const BLINK_MS = 140;
 export const DOUBLE_BLINK_CHANCE = 0.2;
 export const DOUBLE_BLINK_GAP_MS = 180;
@@ -97,7 +97,7 @@ export function createYojiMotion({
   const blinkOnce = (then) => {
     state.blink = true;
     emit();
-    later(BLINK_MS / 2, () => {
+    later(BLINK_MS, () => {
       state.blink = false;
       emit();
       then();

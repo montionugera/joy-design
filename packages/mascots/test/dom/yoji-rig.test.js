@@ -66,7 +66,7 @@ const gaze = (t) =>
   t.querySelector(".joy-yoji__gaze").style.transform.replace(/\s/g, "");
 
 for (const [twin, { render }] of Object.entries(twins)) {
-  test(`${twin}: with motion allowed, the eyes blink after the drawn delay and reopen 70ms later`, async (t) => {
+  test(`${twin}: with motion allowed, the eyes blink after the drawn delay for one 140ms close-open`, async (t) => {
     setReducedMotion(false);
     mock.timers.enable({ apis: ["setTimeout"] });
     t.mock.method(Math, "random", () => 0.75);
@@ -82,7 +82,7 @@ for (const [twin, { render }] of Object.entries(twins)) {
         rig(m.target).classList.contains("joy-yoji--blink"),
         "closed at 5.15s",
       );
-      await m.tick(70);
+      await m.tick(140);
       assert.ok(
         !rig(m.target).classList.contains("joy-yoji--blink"),
         "open again",
@@ -92,7 +92,7 @@ for (const [twin, { render }] of Object.entries(twins)) {
         "translate(0px,0px)",
         "centred before the saccade",
       );
-      await m.tick(300);
+      await m.tick(230);
       assert.strictEqual(
         gaze(m.target),
         "translate(2.73px,1.64px)",

@@ -129,7 +129,7 @@ test("thinking glance only goes up-right or up-left, 15-20 degrees above horizon
   );
 });
 
-test("engine: blinks after the drawn delay, closes for 70ms, and a double blink follows 180ms later", () => {
+test("engine: blinks after the drawn delay for one 140ms close-open, and a double blink follows 180ms later", () => {
   const c = clock();
   const log = [];
   // draws in order: blink delay 0 -> 3200ms, saccade delay 0.5 -> 5000ms, double-blink 0.1 -> yes, then the next delays
@@ -144,16 +144,16 @@ test("engine: blinks after the drawn delay, closes for 70ms, and a double blink 
   assert.deepStrictEqual(log, [], "nothing before 3.2s");
   c.advance(1);
   assert.deepStrictEqual(log.at(-1), [3200, true]);
-  c.advance(70);
-  assert.deepStrictEqual(log.at(-1), [3270, false]);
+  c.advance(140);
+  assert.deepStrictEqual(log.at(-1), [3340, false]);
   c.advance(DOUBLE_BLINK_GAP_MS);
   assert.deepStrictEqual(
     log.at(-1),
-    [3450, true],
+    [3520, true],
     "second blink after the 180ms gap",
   );
-  c.advance(70);
-  assert.deepStrictEqual(log.at(-1), [3520, false]);
+  c.advance(140);
+  assert.deepStrictEqual(log.at(-1), [3660, false]);
   e.stop();
   assert.strictEqual(c.pending, 0, "stop clears every timer");
 });
@@ -173,7 +173,7 @@ test("engine: a single blink when the double-blink draw misses", () => {
     onChange: (s) => blinks.push(s.blink),
   });
   e.start();
-  c.advance(3200 + 70 + DOUBLE_BLINK_GAP_MS + 70);
+  c.advance(3200 + 140 + DOUBLE_BLINK_GAP_MS + 140);
   assert.strictEqual(blinks.filter((b) => b === true).length, 1);
   e.stop();
 });

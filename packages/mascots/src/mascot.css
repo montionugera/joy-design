@@ -114,10 +114,12 @@
 .joy-yoji__gaze { transition: transform 240ms var(--joy-ease-out); }
 .joy-yoji__eyes {
   transform-origin: 50% 50%;
-  transition: transform 70ms var(--joy-ease-in-out);
   animation: joy-yoji-morph 180ms var(--joy-ease-out);
 }
-.joy-yoji--blink .joy-yoji__eyes { transform: scaleY(0.08); }
+/* Morph stays first in the list so adding the blink does not replay it (animations match by name). */
+.joy-yoji--blink .joy-yoji__eyes {
+  animation: joy-yoji-morph 180ms var(--joy-ease-out), joy-yoji-blink 140ms var(--joy-ease-in-out);
+}
 
 .joy-yoji--mood-thinking .joy-yoji__rig { transform: rotate(3deg); }
 .joy-yoji--mood-try-again .joy-yoji__rig { transform: rotate(-4deg); }
@@ -183,6 +185,10 @@
   from { transform: scaleY(0.6); opacity: 0.4; }
   to { transform: scaleY(1); opacity: 1; }
 }
+@keyframes joy-yoji-blink {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(0.08); }
+}
 @keyframes joy-yoji-hop {
   0%, 100% { transform: translateY(0) scaleY(1); }
   30% { transform: translateY(0) scaleY(0.94); }
@@ -211,13 +217,12 @@
 
 @media (prefers-reduced-motion: reduce) {
   .joy-yoji__rig,
-  .joy-yoji__gaze,
-  .joy-yoji__eyes { transition: none; }
+  .joy-yoji__gaze { transition: none; }
   .joy-yoji__eyes,
+  .joy-yoji--blink .joy-yoji__eyes,
   .joy-yoji__motion,
   .joy-yoji__zz path,
   .joy-yoji__sparkles path { animation: none; }
   .joy-yoji__sparkles { display: none; }
-  .joy-yoji--blink .joy-yoji__eyes { transform: none; }
   .joy-yoji__bubble .joy-thinking-dots__dot { animation: joy-yoji-dot-fade 1.6s var(--joy-ease-in-out) infinite; }
 }
