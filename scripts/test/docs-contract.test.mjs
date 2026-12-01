@@ -61,7 +61,7 @@ test('README documents installing from the registry, and AGENTS.md the build and
   assert.match(readme, /^## Install from the registry$/m, 'README needs the Install from the registry section');
   for (const needle of [
     '@montionugera:registry=https://npm.pkg.github.com',
-    '//npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}',
+    '//npm.pkg.github.com/:_authToken=${JOYMIFY_PACKAGES_READ_TOKEN}',
     "import '@montionugera/joy-tokens/theme.css';",
     "import { Button, Tabs } from '@montionugera/joy-react';",
     'read:packages',

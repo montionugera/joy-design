@@ -193,8 +193,12 @@ jobs:
             name="@montionugera/joy-$dir"
             version="$(node -p "require('$packs/manifest.json').$dir.version")"
             echo "::group::$name@$version"
-            # The publish job's command line with --dry-run added.
-            tgz="$packs/$(node -p "require('$packs/manifest.json').$dir.github")"
+            # The publish job's tarball path and command line, with --dry-run added.
+            tgz="$packs/github/montionugera-joy-$dir-$version.tgz"
+            if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || [ ! -f "$tgz" ]; then
+              echo "::error::No tarball for $name@$version at the path a real run would publish."
+              exit 1
+            fi
             npm publish "$tgz" --registry "$REGISTRY_URL" "--@montionugera:registry=$REGISTRY_URL" --dry-run
             echo "Tarball file list for $name@$version:"
             tar -tzf "$tgz" | sort
@@ -292,21 +296,24 @@ jobs:
             name="@montionugera/joy-$dir"
             version="$(node -p "require('$packs/manifest.json').$dir.version")"
             found=""
+            err="$RUNNER_TEMP/npm-verify-$dir.err"
             for attempt in 1 2 3 4 5; do
               echo "Asking the registry for $name@$version (attempt $attempt of 5)"
-              found="$(npm view "$name@$version" version --registry "$REGISTRY_URL" 2> /dev/null || true)"
+              found="$(npm view "$name@$version" version --registry "$REGISTRY_URL" 2> "$err" || true)"
               if [ "$found" = "$version" ]; then break; fi
               sleep 5
             done
             if [ "$found" != "$version" ]; then
+              cat "$err"
               echo "::error::$name@$version is not visible on the registry after publish."
               exit 1
             fi
             echo "$name@$version is on the registry."
           done
 
-      # A run that found every version already on GitHub Packages fails on purpose: the tag asked
-      # for a release and nothing was new.
+      # A first attempt that found every version already on GitHub Packages fails on purpose: the tag
+      # asked for a release and nothing was new. A re-run (for example after Verify timed out) may
+      # legitimately find everything already published.
       - name: Fail when nothing was published
         if: env.DRY_RUN == 'false'
         env:
@@ -314,6 +321,10 @@ jobs:
         run: |
           echo "Published to GitHub Packages in this run: ${GITHUB_PUBLISHED:-0}."
           if [ "${GITHUB_PUBLISHED:-0}" -eq 0 ]; then
+            if [ "$GITHUB_RUN_ATTEMPT" -gt 1 ]; then
+              echo "::warning::Re-run $GITHUB_RUN_ATTEMPT: every version was already on GitHub Packages."
+              exit 0
+            fi
             echo "::error::nothing to publish: every version is already on GitHub Packages."
             exit 1
           fi

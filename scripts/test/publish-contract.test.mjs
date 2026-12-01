@@ -229,6 +229,7 @@ test('the build job checks out without credentials, gates, builds, tests and pac
   assert.ok(dryRun.block.includes("if: env.DRY_RUN == 'true'"), "Dry run step must have if: env.DRY_RUN == 'true'");
   assert.strictEqual(count(dryRun.block, /npm publish "\$tgz" --registry "\$REGISTRY_URL" "--@montionugera:registry=\$REGISTRY_URL" --dry-run$/gm), 1, 'the dry run runs npm publish --dry-run against GitHub Packages, scope pinned');
   assert.strictEqual(count(jobs.build, /npm publish/g), 1, 'the build job never publishes: its only npm publish call is the dry run');
+  assert.ok(dryRun.block.includes('tgz="$packs/github/montionugera-joy-$dir-$version.tgz"') && dryRun.block.includes('[ ! -f "$tgz" ]'), 'the dry run checks the same fixed tarball path and version shape a real run publishes');
 
   // Pack: one GitHub Packages set from pnpm pack, package.json untouched, each tarball's registry checked.
   assert.strictEqual(count(pack.block, /pnpm pack --pack-destination "\$out\/github"/g), 1, 'the tarballs must come from pnpm pack (it resolves workspace:*)');
@@ -326,4 +327,5 @@ test('a run fails as "nothing to publish" only in the final step', () => {
   assert.ok(githubPublish.block.includes('echo "published=$published" >> "$GITHUB_OUTPUT"'), 'the publish step must report how many versions it published');
   assert.ok(last.block.includes('GITHUB_PUBLISHED: ${{ steps.github.outputs.published }}') && last.block.includes('if [ "${GITHUB_PUBLISHED:-0}" -eq 0 ]; then'), 'the final step fails only when nothing was published');
   assert.ok(last.block.includes("if: env.DRY_RUN == 'false'") && !last.block.includes('always()'), 'the final step is a real-run step and does not mask an earlier failure');
+  assert.ok(last.block.indexOf('if [ "$GITHUB_RUN_ATTEMPT" -gt 1 ]; then') < last.block.indexOf('nothing to publish'), 'only a re-run may accept that every version is already published');
 });
