@@ -2,6 +2,8 @@
 // Keyframes, utilities and rules with no .joy- selector land in `base`.
 
 const BLOCK_RE = /\.joy-([a-z0-9]+(?:-[a-z0-9]+)*)/;
+// `:is(.joy-modal, .joy-drawer) .joy-button` styles the button: a leading ancestor group is scope, not the block.
+const LEADING_SCOPE_RE = /^:(?:is|where)\([^()]*\)\s+/;
 
 /** Top-level items of a stylesheet: [{ prelude, body, text }], with any leading comments kept in `text`. */
 function topLevelItems(css) {
@@ -52,11 +54,29 @@ const FAMILIES = [
   { prefix: "prop-", name: "props-table" },
 ];
 
+/** Split a selector list on its top-level commas, so `:where(.a, .b)` stays inside its selector. */
+export function topLevelSelectors(selectorList) {
+  const parts = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < selectorList.length; i++) {
+    const ch = selectorList[i];
+    if (ch === "(") depth++;
+    else if (ch === ")") depth--;
+    else if (ch === "," && depth === 0) {
+      parts.push(selectorList.slice(start, i));
+      start = i + 1;
+    }
+  }
+  parts.push(selectorList.slice(start));
+  return parts;
+}
+
 /** Block names a selector list touches: the first .joy- class of each comma-separated selector. */
 function blocksOf(selectorList) {
   const names = new Set();
-  for (const sel of selectorList.split(",")) {
-    const m = sel.match(BLOCK_RE);
+  for (const sel of topLevelSelectors(selectorList)) {
+    const m = sel.trim().replace(LEADING_SCOPE_RE, "").match(BLOCK_RE) ?? sel.match(BLOCK_RE);
     const name = m ? m[1] : "base";
     names.add(
       UTILITIES.has(name)

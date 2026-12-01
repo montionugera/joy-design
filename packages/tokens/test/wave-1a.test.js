@@ -136,7 +136,7 @@ test("package exports expose tokens.css, presets.css and components/*", () => {
   const pkg = JSON.parse(
     fs.readFileSync(path.resolve(__dirname, "../package.json"), "utf8"),
   );
-  assert.strictEqual(pkg.version, "0.3.0");
+  assert.strictEqual(pkg.version, "0.3.1"); // F-107 bumps tokens to 0.3.1
   assert.strictEqual(pkg.exports["./theme.css"], "./dist/theme.css");
   assert.strictEqual(pkg.exports["./tokens.css"], "./dist/tokens.css");
   assert.strictEqual(pkg.exports["./presets.css"], "./dist/presets.css");
