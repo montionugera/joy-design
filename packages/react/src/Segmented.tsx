@@ -101,6 +101,18 @@ export const Segmented = React.forwardRef<HTMLDivElement, SegmentedProps>(
         onKeyDown={handleKeyDown}
         {...rest}
       >
+        {selectedIndex !== -1 && (
+          <span
+            className="joy-segmented__thumb"
+            aria-hidden="true"
+            style={
+              {
+                '--joy-segmented-count': normalizedOptions.length,
+                '--joy-segmented-index': selectedIndex,
+              } as React.CSSProperties
+            }
+          />
+        )}
         {normalizedOptions.map((opt, i) => {
           const isItemDisabled = disabled || Boolean(opt.disabled);
           const isActive = currentValue === opt.value;

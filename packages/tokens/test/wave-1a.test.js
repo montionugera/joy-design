@@ -136,7 +136,7 @@ test("package exports expose tokens.css, presets.css and components/*", () => {
   const pkg = JSON.parse(
     fs.readFileSync(path.resolve(__dirname, "../package.json"), "utf8"),
   );
-  // F-108: 0.3.1 adds the YojiRig mascot color ramps (0.3.0 is already published).
+  // F-107 and F-108 both ship in joy-tokens 0.3.1 (F-108 adds the YojiRig mascot color ramps; 0.3.0 is published).
   assert.strictEqual(pkg.version, "0.3.1");
   assert.strictEqual(pkg.exports["./theme.css"], "./dist/theme.css");
   assert.strictEqual(pkg.exports["./tokens.css"], "./dist/tokens.css");
