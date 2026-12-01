@@ -104,6 +104,14 @@
   onkeydown={handleKeyDown}
   {...rest}
 >
+  {#if checkedIndex !== -1}
+    <span
+      class="joy-segmented__thumb"
+      aria-hidden="true"
+      style:--joy-segmented-count={normalizedOptions.length}
+      style:--joy-segmented-index={checkedIndex}
+    ></span>
+  {/if}
   {#each normalizedOptions as opt, i}
     {@const optDisabled = effectiveDisabled || Boolean(opt.disabled)}
     {@const isChecked = value === opt.value}

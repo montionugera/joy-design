@@ -143,6 +143,10 @@ function extractTokens(rootTokens) {
 
 const { primitiveVars, lightVars, darkVars, jsObj } = extractTokens(tokens);
 
+const overlayControlScope = ['.joy-overlay', '.joy-modal', '.joy-drawer', '.joy-popconfirm__panel', '.joy-command-palette', '.joy-omni-command-bar__tray', '.joy-sound-controller__popover']
+  .map((surface) => `${surface} *`)
+  .join(', ');
+
 // 1. theme.css with unified component classes
 const componentStyles = `
 /* ── Joymify Component Base Styling & Motion Engine ── */
@@ -364,6 +368,13 @@ const componentStyles = `
 @media (prefers-reduced-motion: reduce) {
   .joy-button:active:not(:disabled) { transform: none; }
 }
+/* F-107 mobile CTA floor: on touch, primary (solid) buttons and overlay footer actions are at least 48px tall. */
+@media (pointer: coarse) {
+  .joy-button--solid:not(.joy-button--icon-only),
+  :is(.joy-modal__footer, .joy-drawer__footer) .joy-button:not(.joy-button--icon-only) {
+    min-height: 48px;
+  }
+}
 
 /* Overlay primitive */
 .joy-overlay {
@@ -471,6 +482,15 @@ select.joy-select,
   border-radius: var(--joy-radius-control);
   text-align: left;
   transition: border-color var(--joy-duration-fast) var(--joy-ease-out), background-color var(--joy-duration-fast) var(--joy-ease-out);
+}
+/* F-107: on --joy-surface-overlay, --joy-border-default is under 3:1 in dark; overlay form controls use --joy-border-strong. */
+.joy-input:where(${overlayControlScope}),
+.joy-textarea:where(${overlayControlScope}),
+.joy-select:where(${overlayControlScope}),
+select.joy-select:where(${overlayControlScope}),
+.joy-input-number__input:where(${overlayControlScope}),
+.joy-date-picker__input:where(${overlayControlScope}) {
+  border-color: var(--joy-border-strong);
 }
 .joy-input::placeholder,
 .joy-textarea::placeholder,
@@ -1656,6 +1676,9 @@ select.joy-select__input {
   outline: none;
   transition: border-color var(--joy-duration-fast) var(--joy-ease-default);
 }
+.joy-select__search:where(${overlayControlScope}) {
+  border-color: var(--joy-border-strong);
+}
 .joy-select__search:focus {
   border-color: var(--joy-border-focus);
 }
@@ -2113,6 +2136,9 @@ h1, h2, h3, .joy-display {
   background: var(--joy-surface-card);
   border: 1px solid var(--joy-border-default);
   transition: border-color var(--joy-duration-fast) var(--joy-ease-out), box-shadow var(--joy-duration-fast) var(--joy-ease-out);
+}
+.joy-date-picker:where(${overlayControlScope}) {
+  border-color: var(--joy-border-strong);
 }
 .joy-date-picker:hover {
   border-color: var(--joy-border-strong);
@@ -4896,22 +4922,46 @@ h1, h2, h3, .joy-display {
   outline-offset: 1px;
 }
 
-/* Segmented */
+/* Segmented (F-107): one sunken track and a raised thumb that slides to the checked option. Options share equal
+ * columns, so the thumb sits at index x its own width with no DOM measuring; the twins set both vars on the thumb. */
 .joy-segmented {
-  display: inline-flex;
+  position: relative;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   align-items: center;
-  padding: 0 var(--joy-space-0-5);
+  padding: var(--joy-space-0-5);
   background: var(--joy-surface-sunken);
   border: 1px solid var(--joy-border-subtle);
   border-radius: var(--joy-radius-control);
+  box-shadow: inset 0 1px 0 var(--joy-border-subtle);
+}
+.joy-segmented__thumb {
+  position: absolute;
+  top: var(--joy-space-0-5);
+  bottom: var(--joy-space-0-5);
+  left: var(--joy-space-0-5);
+  width: calc((100% - 2 * var(--joy-space-0-5)) / var(--joy-segmented-count));
+  transform: translateX(calc(100% * var(--joy-segmented-index)));
+  background: var(--joy-surface-raised);
+  border-radius: calc(var(--joy-radius-control) - var(--joy-space-0-5));
+  box-shadow: var(--joy-elevation-1), inset 0 1px 0 var(--joy-border-bevel);
+  transition: transform var(--joy-duration-overlay) var(--joy-ease-overlay);
+  pointer-events: none;
+}
+.joy-segmented__thumb ~ .joy-segmented__item--active {
+  background: transparent;
+  box-shadow: none;
+  animation: none;
 }
 .joy-segmented__item {
   position: relative;
+  z-index: 1;
   min-height: var(--joy-control-height-md);
   padding: 0 var(--joy-space-4);
   background: transparent;
   border: 0;
-  border-radius: var(--joy-radius-control);
+  border-radius: calc(var(--joy-radius-control) - var(--joy-space-0-5));
   color: var(--joy-text-secondary);
   font: inherit;
   font-family: var(--joy-font-family-sans);
@@ -4935,6 +4985,9 @@ h1, h2, h3, .joy-display {
 @media (prefers-reduced-motion: reduce) {
   .joy-segmented__item--active {
     animation: none;
+  }
+  .joy-segmented__thumb {
+    transition: none;
   }
 }
 .joy-segmented__item:focus:not(:focus-visible) {
@@ -5058,6 +5111,9 @@ h1, h2, h3, .joy-display {
   background-color: var(--joy-surface-card);
   transition: border-color var(--joy-duration-fast) var(--joy-ease-out);
   overflow: hidden;
+}
+.joy-input-number:where(${overlayControlScope}) {
+  border-color: var(--joy-border-strong);
 }
 .joy-input-number:focus-within {
   border-color: var(--joy-border-focus);
@@ -5997,6 +6053,10 @@ h1, h2, h3, .joy-display {
   cursor: pointer;
   transition: border-color var(--joy-duration-fast) var(--joy-ease-out), background-color var(--joy-duration-fast) var(--joy-ease-out);
 }
+.joy-treeselect__control:where(${overlayControlScope}),
+.joy-cascader__control:where(${overlayControlScope}) {
+  border-color: var(--joy-border-strong);
+}
 .joy-treeselect__control:hover:not(:disabled),
 .joy-cascader__control:hover:not(:disabled) {
   border-color: var(--joy-border-strong);
@@ -6208,6 +6268,9 @@ h1, h2, h3, .joy-display {
   border-radius: var(--joy-radius-control);
   outline: none;
   transition: border-color var(--joy-duration-fast) var(--joy-ease-out), box-shadow var(--joy-duration-fast) var(--joy-ease-out);
+}
+.joy-treeselect__search:where(${overlayControlScope}) {
+  border-color: var(--joy-border-strong);
 }
 .joy-treeselect__search:focus {
   border-color: var(--joy-border-focus);

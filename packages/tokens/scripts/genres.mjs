@@ -796,7 +796,10 @@ export function buildGenresCss() {
   background-image: none;
   background-color: var(--joy-accent-active);
 }
+/* F-107: Honey buttons use the 12px tactile radius, so 2-line mobile labels read as a key, not a squashed pill.
+ * Inputs, tags and chips keep the genre's 9999px radius-control; badges keep radius-pill. */
 [data-palette="honey"] .joy-button {
+  border-radius: var(--joy-radius-control-tactile);
   white-space: normal;
   text-wrap: balance;
 }
