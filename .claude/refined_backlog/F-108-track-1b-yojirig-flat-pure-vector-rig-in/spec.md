@@ -31,12 +31,12 @@ Wave 3 (joy-quest) and joy-companion depend on it; `flat` mode needs no art asse
 
 ## Acceptance criteria
 
-- [ ] `YojiRig` exported from joy-mascots svelte entry and `./react`; added to `files` + `exports`; version 0.2.0; `publish-contract.test.mjs` updated.
-- [ ] 5 shapes x 5 colors x 12 eye presets x 6 moods render (SSR tests) with no hex literals in component code; lint-colors passes.
-- [ ] Svelte and React YojiRig produce identical markup classes and aria for the same props (twin-markup test).
-- [ ] Timing helper tests: blink interval within 3.2-5.8s, double-blink probability path, thinking glance direction up-right/up-left only, gaze clamped to ±3.5px; reduced motion disables blink/gaze/bounce (DOM test with matchMedia override).
-- [ ] `label` empty -> decorative `aria-hidden="true"`; non-empty -> `role="img"` + `aria-label`; bubble uses `role="status"`.
-- [ ] Existing `<Mascot />` tests unchanged and passing.
-- [ ] SwiftUI `YojiRigView` builds and has `swift test` coverage for props/reduced motion.
-- [ ] Storybook hub cell showing 12 eyes x 6 moods grid passes `a11y.spec.ts`.
-- [ ] `pnpm build`, `pnpm test`, `swift test` pass.
+- [x] `YojiRig` exported from joy-mascots svelte entry and `./react`; added to `files` + `exports`; version 0.2.0; `publish-contract.test.mjs` updated.
+- [x] 5 shapes x 5 colors x 12 eye presets x 6 moods render (SSR tests) with no hex literals in component code; lint-colors passes.
+- [x] Svelte and React YojiRig produce identical markup classes and aria for the same props (twin-markup test).
+- [x] Timing helper tests: blink interval within 3.2-5.8s, double-blink probability path, thinking glance direction up-right/up-left only, gaze clamped to ±3.5px; reduced motion disables blink/gaze/bounce (DOM test with matchMedia override).
+- [x] `label` empty -> decorative `aria-hidden="true"`; non-empty -> `role="img"` + `aria-label`; bubble uses `role="status"`.
+- [x] Existing `<Mascot />` tests unchanged and passing.
+- [x] SwiftUI `YojiRigView` builds and has `swift test` coverage for props/reduced motion.
+- [x] Storybook hub cell showing 12 eyes x 6 moods grid passes `a11y.spec.ts`.
+- [x] `pnpm build`, `pnpm test`, `swift test` pass.
