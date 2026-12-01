@@ -258,3 +258,26 @@ test("prefersReducedMotion reads matchMedia and is false without a window", () =
   );
   assert.strictEqual(prefersReducedMotion(undefined), false);
 });
+
+test("engine: cheer hops once on start; reduced-motion cheer does not hop", () => {
+  const c = clock();
+  const e = createYojiMotion({
+    mood: "cheer",
+    rng: () => 0.5,
+    setTimer: c.setTimer,
+    clearTimer: c.clearTimer,
+  });
+  e.start();
+  assert.strictEqual(e.state.hop, true);
+  c.advance(HOP_MS);
+  assert.strictEqual(e.state.hop, false);
+  e.stop();
+  const calm = createYojiMotion({
+    mood: "cheer",
+    reducedMotion: true,
+    setTimer: c.setTimer,
+    clearTimer: c.clearTimer,
+  });
+  calm.start();
+  assert.strictEqual(calm.state.hop, false);
+});

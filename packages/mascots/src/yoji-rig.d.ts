@@ -33,7 +33,7 @@ export interface YojiRigProps {
   size?: number;
   /** Pointer gaze follow and a hop on tap. */
   interactive?: boolean;
-  /** Shows the mood's accessory: ThinkingDots bubble (thinking), zZ (sleepy) or sparkles (cheer). */
+  /** Shows the ThinkingDots bubble (thinking) or zZ (sleepy). Cheer sparkles show without it. */
   showBubble?: boolean;
   /** Accessible name. Empty or missing = decorative (aria-hidden). */
   label?: string;
@@ -58,6 +58,7 @@ export interface YojiRigModel {
   bodyPath: string;
   shinePath: string;
   faceTransform: string;
+  gazeTransform: (gx: number, gy: number) => string;
   eyePaths: readonly YojiEye[];
   svgA11y: { role: "img"; "aria-label": string } | { "aria-hidden": "true" };
 }

@@ -12,3 +12,5 @@
 - F-104 follow-up: Swift JoyBadge .gold (#DAB362) vs .warn (#DFAE68) only ΔE 6.4 apart — distinguish tones at token level.
 - F-104 follow-up: storybook-hub nav-feedback row squeezes text at 390px (apps/storybook-hub/build.js:10216), pre-existing.
 - F-104 follow-up: gen-swift-tokens.mjs treats unknown flags (e.g. --CHECK) as write mode; reject unknown args.
+- [2026-12-01] F-108 review deferral: YojiRig/ThinkingDots status region mounts with its text, so some AT pairs may skip the announcement; keep an empty role=status mounted and fill it (change ThinkingDots + YojiRig bubble together).
+- [2026-12-01] F-108 review deferral: joy-mascots does not declare joy-tokens >=0.3.1 (YojiRig colors) as a peer; README documents it. Also no Swift test drives YojiRigView .task wiring (only the pure YojiMotion.plan).

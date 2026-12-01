@@ -13,7 +13,7 @@ const REST: YojiMotionState = { blink: false, x: 0, y: 0, hop: false };
 
 export function YojiRig(props: YojiRigProps) {
   const m = rigModel(props);
-  const uid = useId();
+  const uid = useId().replace(/[^\w-]/g, "");
   const root = useRef<HTMLSpanElement>(null);
   const [motion, setMotion] = useState(REST);
 
@@ -86,7 +86,7 @@ export function YojiRig(props: YojiRigProps) {
             <path className="joy-yoji__shine" d={m.shinePath} />
             <g
               className="joy-yoji__gaze"
-              style={{ transform: `translate(${motion.x}px,${motion.y}px)` }}
+              style={{ transform: m.gazeTransform(motion.x, motion.y) }}
             >
               <g className="joy-yoji__face" transform={m.faceTransform}>
                 <g className="joy-yoji__eyes" key={m.eyes}>

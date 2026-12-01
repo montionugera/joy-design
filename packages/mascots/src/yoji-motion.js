@@ -10,13 +10,15 @@ export const DOUBLE_BLINK_CHANCE = 0.2;
 export const DOUBLE_BLINK_GAP_MS = 180;
 export const SACCADE_MIN_MS = 4000;
 export const SACCADE_MAX_MS = 6000;
-/** Gaze offset limit, in rig units (the 100-unit view box), so it scales with size. */
+/** Gaze offset limit in screen px; the renderers convert it to view-box units for the rig size. */
 export const GAZE_MAX = 3.5;
 export const GLANCE_MIN_DEG = 15;
 export const GLANCE_MAX_DEG = 20;
 export const GLANCE_HOLD_MS = 1200;
 export const HOP_MS = 320;
 export const MORPH_MS = 180;
+/** Sleepy breathing cycle (scale 0.97 <-> 1.03). */
+export const BREATHE_MS = 3400;
 
 const between = (rng, lo, hi) => lo + rng() * (hi - lo);
 const clamp1 = (v) =>
@@ -134,6 +136,7 @@ export function createYojiMotion({
         return;
       }
       scheduleBlink();
+      if (mood === "cheer") this.hop();
       if (mood === "thinking") glance("up-right");
       else scheduleSaccade();
     },
@@ -149,7 +152,7 @@ export function createYojiMotion({
       setGaze(gazeToward(dx, dy));
       scheduleSaccade();
     },
-    /** Tap bounce: one 320ms squash-and-stretch hop. */
+    /** One 320ms squash-and-stretch hop: on tap, and once when the cheer mood starts. */
     hop() {
       if (!running || reducedMotion || state.hop) return;
       state.hop = true;

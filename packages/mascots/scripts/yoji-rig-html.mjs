@@ -43,7 +43,7 @@ export function yojiRigHtml(props, id) {
     `<path class="joy-yoji__body" d="${m.bodyPath}" fill="url(#${id}-body)"></path>` +
     `<path class="joy-yoji__rim" d="${m.bodyPath}"></path>` +
     `<path class="joy-yoji__shine" d="${m.shinePath}"></path>` +
-    '<g class="joy-yoji__gaze" style="transform:translate(0px,0px)">' +
+    `<g class="joy-yoji__gaze" style="transform:${m.gazeTransform(0, 0)}">` +
     `<g class="joy-yoji__face" transform="${m.faceTransform}"><g class="joy-yoji__eyes">` +
     eyes(
       "joy-yoji__eye-shadow joy-yoji__eye-shadow",

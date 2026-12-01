@@ -1,4 +1,5 @@
-// Runs under `node --conditions=browser`. Timers are mocked (node:test MockTimers) so the 3.2s+ blink
+// Runs under `node --conditions=browser`. Gaze is engine px shown in view-box units: at size 64, 1px = 1.5625 units.
+// Timers are mocked (node:test MockTimers) so the 3.2s+ blink
 // delay is stepped, not waited; Math.random is pinned so the delays are known (0.75 -> blink at 5150ms, single; saccade at 5500ms).
 import test, { mock } from "node:test";
 import assert from "node:assert";
@@ -12,7 +13,7 @@ await import("../helpers.js");
 const { mount, unmount, flushSync } = await import("svelte");
 const { createElement: h, act } = await import("react");
 const { createRoot } = await import("react-dom/client");
-const { default: SvelteRig } = await import("../../src/YojiRig.svelte");
+const { default: RigHost } = await import("./fixtures/RigHost.svelte");
 const { YojiRig: ReactRig } = await import("../../src/react/YojiRig.tsx");
 
 const realMatchMedia = window.matchMedia;
@@ -30,11 +31,12 @@ const twins = {
     async render(props) {
       const target = document.createElement("div");
       document.body.append(target);
-      const app = mount(SvelteRig, { target, props });
+      const app = mount(RigHost, { target, props: { initial: props } });
       flushSync();
       return {
         target,
         tick: (ms) => (mock.timers.tick(ms), flushSync()),
+        update: (next) => (app.set(next), flushSync()),
         done: () => unmount(app),
       };
     },
@@ -44,10 +46,15 @@ const twins = {
       const target = document.createElement("div");
       document.body.append(target);
       const root = createRoot(target);
-      await act(async () => root.render(h(ReactRig, props)));
+      let current = props;
+      await act(async () => root.render(h(ReactRig, current)));
       return {
         target,
         tick: (ms) => act(async () => mock.timers.tick(ms)),
+        update: (next) =>
+          act(async () =>
+            root.render(h(ReactRig, (current = { ...current, ...next }))),
+          ),
         done: () => act(async () => root.unmount()),
       };
     },
@@ -88,7 +95,7 @@ for (const [twin, { render }] of Object.entries(twins)) {
       await m.tick(300);
       assert.strictEqual(
         gaze(m.target),
-        "translate(1.75px,1.05px)",
+        "translate(2.73px,1.64px)",
         "the 5.5s saccade moved the eyes",
       );
     } finally {
@@ -177,7 +184,7 @@ for (const [twin, { render }] of Object.entries(twins)) {
             }),
           ),
           flushSync()));
-      assert.strictEqual(gaze(m.target), "translate(3.5px,-3.5px)");
+      assert.strictEqual(gaze(m.target), "translate(5.47px,-5.47px)");
       await (twin === "react"
         ? act(async () =>
             el.dispatchEvent(new window.PointerEvent("pointerdown")),
@@ -189,6 +196,71 @@ for (const [twin, { render }] of Object.entries(twins)) {
       assert.ok(!el.classList.contains("joy-yoji--hop"));
     } finally {
       await m.done();
+      mock.timers.reset();
+      window.matchMedia = realMatchMedia;
+    }
+  });
+  test(`${twin}: changing mood after mount restarts the engine (idle -> thinking glances up-right, then up-left)`, async (t) => {
+    setReducedMotion(false);
+    mock.timers.enable({ apis: ["setTimeout"] });
+    t.mock.method(Math, "random", () => 0.75);
+    const m = await render({});
+    try {
+      assert.strictEqual(gaze(m.target), "translate(0px,0px)");
+      await m.update({ mood: "thinking" });
+      let [x, y] = gaze(m.target)
+        .match(/-?[\d.]+/g)
+        .map(Number);
+      assert.ok(x > 0 && y < 0, `up-right, got ${gaze(m.target)}`);
+      await m.tick(1200);
+      [x, y] = gaze(m.target)
+        .match(/-?[\d.]+/g)
+        .map(Number);
+      assert.ok(x < 0 && y < 0, `up-left, got ${gaze(m.target)}`);
+      await m.update({ mood: "idle" });
+      assert.strictEqual(
+        gaze(m.target),
+        "translate(0px,0px)",
+        "leaving thinking re-centres the eyes",
+      );
+    } finally {
+      await m.done();
+      mock.timers.reset();
+      window.matchMedia = realMatchMedia;
+    }
+  });
+
+  test(`${twin}: cheer hops once on entry, and unmount leaves no rig timer running`, async (t) => {
+    setReducedMotion(false);
+    mock.timers.enable({ apis: ["setTimeout"] });
+    t.mock.method(Math, "random", () => 0.75);
+    const live = new Set();
+    const set = globalThis.setTimeout;
+    const clear = globalThis.clearTimeout;
+    t.mock.method(globalThis, "setTimeout", (fn, ms) => {
+      const id = set(() => (live.delete(id), fn()), ms);
+      live.add(id);
+      return id;
+    });
+    t.mock.method(
+      globalThis,
+      "clearTimeout",
+      (id) => (live.delete(id), clear(id)),
+    );
+    const m = await render({ mood: "cheer" });
+    try {
+      const el = rig(m.target);
+      assert.ok(el.classList.contains("joy-yoji--hop"), "hops on entry");
+      assert.ok(
+        m.target.querySelector(".joy-yoji__sparkles"),
+        "sparkles without showBubble",
+      );
+      await m.tick(320);
+      assert.ok(!el.classList.contains("joy-yoji--hop"), "one hop, then rest");
+      assert.ok(live.size > 0, "blink and saccade are scheduled");
+    } finally {
+      await m.done();
+      assert.strictEqual(live.size, 0, "every rig timer cleared on unmount");
       mock.timers.reset();
       window.matchMedia = realMatchMedia;
     }

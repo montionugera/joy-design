@@ -121,8 +121,7 @@
 
 .joy-yoji--mood-thinking .joy-yoji__rig { transform: rotate(3deg); }
 .joy-yoji--mood-try-again .joy-yoji__rig { transform: rotate(-4deg); }
-.joy-yoji--mood-cheer .joy-yoji__motion { animation: joy-yoji-hop 320ms var(--joy-ease-out); }
-.joy-yoji--hop .joy-yoji__motion { animation: joy-yoji-tap 320ms var(--joy-ease-out); }
+.joy-yoji--hop .joy-yoji__motion { animation: joy-yoji-hop 320ms var(--joy-ease-out); }
 .joy-yoji--mood-sleepy .joy-yoji__motion { animation: joy-yoji-breathe 3.4s var(--joy-ease-in-out) infinite; }
 .joy-yoji--interactive { cursor: pointer; }
 
@@ -189,12 +188,6 @@
   30% { transform: translateY(0) scaleY(0.94); }
   60% { transform: translateY(-8%) scaleY(1.06); }
 }
-/* Same curve as joy-yoji-hop under its own name, so a tap during cheer restarts the hop. */
-@keyframes joy-yoji-tap {
-  0%, 100% { transform: translateY(0) scaleY(1); }
-  30% { transform: translateY(0) scaleY(0.94); }
-  60% { transform: translateY(-8%) scaleY(1.06); }
-}
 @keyframes joy-yoji-breathe {
   0%, 100% { transform: scale(0.97); }
   50% { transform: scale(1.03); }
@@ -224,6 +217,7 @@
   .joy-yoji__motion,
   .joy-yoji__zz path,
   .joy-yoji__sparkles path { animation: none; }
+  .joy-yoji__sparkles { display: none; }
   .joy-yoji--blink .joy-yoji__eyes { transform: none; }
   .joy-yoji__bubble .joy-thinking-dots__dot { animation: joy-yoji-dot-fade 1.6s var(--joy-ease-in-out) infinite; }
 }

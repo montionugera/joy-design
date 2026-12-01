@@ -248,3 +248,24 @@ test("the YojiRig components and their CSS carry no color literal (lint-colors r
     );
   }
 });
+
+test("review fixes: cheer sparkles need no showBubble; gaze px converts to view-box units by size", () => {
+  for (const html of [
+    svelteHtml({ mood: "cheer" }),
+    reactHtml({ mood: "cheer" }),
+  ]) {
+    assert.match(html, /joy-yoji__accessory joy-yoji__sparkles/);
+  }
+  assert.strictEqual(
+    rigModel({ size: 64 }).gazeTransform(3.5, -3.5),
+    "translate(5.47px,-5.47px)",
+  );
+  assert.strictEqual(
+    rigModel({ size: 256 }).gazeTransform(3.5, -3.5),
+    "translate(1.37px,-1.37px)",
+  );
+  assert.strictEqual(
+    rigModel({ size: 100 }).gazeTransform(0, 0),
+    "translate(0px,0px)",
+  );
+});

@@ -26,6 +26,7 @@ export const GLANCE_MAX_DEG: 20;
 export const GLANCE_HOLD_MS: 1200;
 export const HOP_MS: 320;
 export const MORPH_MS: 180;
+export const BREATHE_MS: 3400;
 
 export function nextBlinkDelay(rng?: () => number): number;
 export function isDoubleBlink(rng?: () => number): boolean;

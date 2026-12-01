@@ -72,4 +72,5 @@ enum YojiTiming {
     static let glanceHoldMs: Double = 1200.0
     static let hopMs: Double = 320.0
     static let morphMs: Double = 180.0
+    static let breatheMs: Double = 3400.0
 }

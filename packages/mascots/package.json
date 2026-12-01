@@ -57,7 +57,7 @@
   },
   "peerDependencies": {
     "react": "^19.0.0",
-    "svelte": "^5.0.0"
+    "svelte": "^5.20.0"
   },
   "peerDependenciesMeta": {
     "react": {

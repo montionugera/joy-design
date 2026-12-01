@@ -883,10 +883,10 @@ import '@montionugera/joy-mascots/mascot.css';
 ```
 
 - **Colors come from joy-tokens 0.3.1 or later** (`--joy-color-{honey,cobalt,violet,lime,coral}-{300,500,700}`), so load the joy-tokens CSS on the page.
-- `mood` picks the eyes, the body pose and the accessory; `eyes` overrides the eyes. `showBubble` shows the mood's accessory: a ThinkingDots bubble (`role="status"`) for `thinking`, zZ for `sleepy`, sparkles for `cheer`.
-- `interactive` makes the eyes follow the pointer (they move at most 3.5 units of the 100-unit face in each direction) and makes Yoji hop when tapped. Without it, the eyes glance around every 4 to 6s.
+- `mood` picks the eyes, the body pose and the accessory; `eyes` overrides the eyes. `showBubble` shows a ThinkingDots bubble (`role="status"`) for `thinking` and zZ for `sleepy`. `cheer` always hops once and shows sparkles.
+- `interactive` makes the eyes follow the pointer (they move at most 3.5px in each direction) and makes Yoji hop when tapped. Without it, the eyes glance around every 4 to 6s.
 - `label` gives the rig `role="img"` and an `aria-label`. Without a label it is decorative (`aria-hidden="true"`).
-- `prefers-reduced-motion` turns off blinking, eye movement, hops and breathing. A thinking Yoji keeps a still glance up and to the right.
+- `prefers-reduced-motion` turns off blinking, eye movement, hops, breathing and sparkles. A thinking Yoji keeps a still glance up and to the right.
 - `finish="plush"` is accepted but renders `flat` until the plush art ships.
 - **SwiftUI:** `YojiRigView(shape:finish:color:mood:eyes:size:interactive:showBubble:label:)` in the JoyDesign Swift package draws the same paths, which are generated from the web rig by `packages/mascots/scripts/gen-yoji-swift.mjs`. It follows `accessibilityReduceMotion`.
 

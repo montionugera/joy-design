@@ -53,6 +53,7 @@ export function generate() {
     "GLANCE_HOLD_MS",
     "HOP_MS",
     "MORPH_MS",
+    "BREATHE_MS",
   ].map(
     (k) =>
       `    static let ${k.toLowerCase().replace(/_(\w)/g, (_, c) => c.toUpperCase())}: Double = ${num(motion[k])}`,

@@ -49,7 +49,7 @@ export const MOOD_EYES = Object.freeze({
   focused: "focused",
 });
 
-/** Layer 3 accessory a mood shows when showBubble is on. */
+/** Layer 3 accessory per mood. Cheer sparkles always show (design §3.3); dots and zZ need showBubble (§3.4). */
 export const MOOD_ACCESSORY = Object.freeze({
   thinking: "dots",
   sleepy: "zz",
@@ -197,7 +197,9 @@ export function rigModel(props = {}) {
   const label = typeof props.label === "string" ? props.label.trim() : "";
   const interactive = props.interactive === true;
   const accessory =
-    props.showBubble === true ? (MOOD_ACCESSORY[mood] ?? null) : null;
+    mood === "cheer" || props.showBubble === true
+      ? (MOOD_ACCESSORY[mood] ?? null)
+      : null;
   const body = BODIES[shape];
   const { x, y, s } = body.face;
   const className = [
@@ -224,6 +226,9 @@ export function rigModel(props = {}) {
     bodyPath: body.d,
     shinePath: body.shine,
     faceTransform: `translate(${x} ${y}) scale(${r1(s / 100)})`,
+    /** Gaze offset in screen px (the motion engine's units) as a transform in the 100-unit view box. */
+    gazeTransform: (gx, gy) =>
+      `translate(${r1((gx * 100) / size)}px,${r1((gy * 100) / size)}px)`,
     eyePaths: EYES[eyes],
     svgA11y: label
       ? { role: "img", "aria-label": label }

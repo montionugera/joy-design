@@ -52,6 +52,7 @@ final class YojiRigViewTests: XCTestCase {
         XCTAssertEqual(YojiRigView(mood: .thinking, showBubble: true).accessory, .dots)
         XCTAssertEqual(YojiRigView(mood: .sleepy, showBubble: true).accessory, .zz)
         XCTAssertEqual(YojiRigView(mood: .cheer, showBubble: true).accessory, .sparkles)
+        XCTAssertEqual(YojiRigView(mood: .cheer).accessory, .sparkles, "cheer sparkles need no showBubble (design 3.3)")
         XCTAssertNil(YojiRigView(mood: .focused, showBubble: true).accessory)
         XCTAssertNil(YojiRigView(mood: .thinking).accessory)
     }
@@ -71,7 +72,13 @@ final class YojiRigViewTests: XCTestCase {
             XCTAssertFalse(plan.followsPointer, mood.rawValue)
             XCTAssertFalse(plan.hops, mood.rawValue)
             XCTAssertEqual(plan.staticGlance, mood == .thinking, mood.rawValue)
+            XCTAssertFalse(plan.hopsOnEntry || plan.breathes, mood.rawValue)
         }
+        XCTAssertTrue(YojiMotion.plan(mood: .cheer, reduceMotion: false).hopsOnEntry)
+        XCTAssertTrue(YojiMotion.plan(mood: .sleepy, reduceMotion: false).breathes)
+        XCTAssertFalse(YojiMotion.plan(mood: .idle, reduceMotion: false).hopsOnEntry || YojiMotion.plan(mood: .idle, reduceMotion: false).breathes)
+        XCTAssertEqual(YojiTiming.breatheMs, 3400)
+        XCTAssertEqual(YojiTiming.morphMs, 180)
         let idle = YojiMotion.plan(mood: .idle, reduceMotion: false)
         XCTAssertTrue(idle.blinks && idle.saccades && idle.followsPointer && idle.hops)
         XCTAssertFalse(idle.glances)
@@ -137,6 +144,13 @@ final class YojiRigViewTests: XCTestCase {
             }
         }
         XCTAssertEqual(YojiPath.parse("M10 10L20 -5").boundingRect, CGRect(x: 10, y: -5, width: 10, height: 15))
+    }
+
+    func testGradientFollowsTheBodyBoxLikeTheWebObjectBoundingBox() {
+        let g = YojiRigView.gradientFrame(for: CGRect(x: 8, y: 24, width: 84, height: 56))
+        XCTAssertEqual(g.center.x, 8 + 0.38 * 84, accuracy: 1e-9)
+        XCTAssertEqual(g.center.y, 24 + 0.3 * 56, accuracy: 1e-9)
+        XCTAssertEqual(g.radius, 0.78 * 84, accuracy: 1e-9)
     }
 
     func testPaletteUsesTheTokenRamps() {

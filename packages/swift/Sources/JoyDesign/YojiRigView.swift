@@ -26,7 +26,9 @@ public struct YojiRigView: View {
     @Environment(\.colorScheme) private var colorScheme
     @State private var blink = false
     @State private var gaze = CGSize.zero
-    @State private var hop = false
+    @State private var hopScale: CGFloat = 1
+    @State private var breath = false
+    @State private var morph: CGFloat = 1
 
     public init(
         shape: BodyShape = .honey,
@@ -56,30 +58,50 @@ public struct YojiRigView: View {
     public var resolvedSize: CGFloat { size.isFinite ? min(256, max(24, size.rounded())) : 64 }
     public var accessibilityText: String { label.trimmingCharacters(in: .whitespacesAndNewlines) }
     public var isDecorative: Bool { accessibilityText.isEmpty }
+    /// Cheer sparkles always show (design §3.3); the thinking dots and zZ need showBubble (§3.4).
     public var accessory: Accessory? {
-        showBubble ? YojiRigGeometry.moodAccessory[mood.rawValue].flatMap(Accessory.init(rawValue:)) : nil
+        mood == .cheer || showBubble ? YojiRigGeometry.moodAccessory[mood.rawValue].flatMap(Accessory.init(rawValue:)) : nil
     }
     public var tiltDegrees: Double { mood == .thinking ? 3 : mood == .tryAgain ? -4 : 0 }
 
     public var body: some View {
         let side = resolvedSize
         let theme = colorScheme == .dark ? JoyThemeTokens.dark : JoyThemeTokens.light
-        Canvas { ctx, canvas in draw(in: &ctx, side: canvas.width, theme: theme) }
-            .frame(width: side, height: side)
-            .modifier(YojiAccessibility(text: accessibilityText))
-            .rotationEffect(.degrees(tiltDegrees), anchor: .bottom)
-            .scaleEffect(x: 1, y: hop ? 1.06 : 1, anchor: .bottom)
-            .overlay(alignment: .topTrailing) {
-                if accessory == .dots {
-                    YojiThinkingBubble(reduceMotion: reduceMotion, theme: theme).offset(x: side * 0.14, y: -side * 0.08)
-                }
+        let plan = YojiMotion.plan(mood: mood, reduceMotion: reduceMotion)
+        let face = YojiRigGeometry.bodies[shape.rawValue].map { UnitPoint(x: ($0.faceX + $0.faceSize / 2) / 100, y: ($0.faceY + $0.faceSize / 2) / 100) } ?? .center
+        ZStack {
+            Canvas { ctx, canvas in drawBody(in: &ctx, side: canvas.width) }
+            Canvas { ctx, canvas in drawEyes(in: &ctx, side: canvas.width) }
+                .scaleEffect(x: 1, y: (blink ? 0.08 : 1) * morph, anchor: face)
+                .opacity(Double(0.4 + 0.6 * (morph - 0.6) / 0.4))
+                .offset(gaze)
+            if accessory == .zz || (accessory == .sparkles && !reduceMotion) {
+                Canvas { ctx, canvas in drawAccessory(in: &ctx, side: canvas.width, theme: theme) }
             }
-            .onContinuousHover { phase in
-                guard interactive, YojiMotion.plan(mood: mood, reduceMotion: reduceMotion).followsPointer else { return }
-                if case .active(let p) = phase { gaze = YojiMotion.gazeToward(dx: p.x - side / 2, dy: p.y - side / 2) }
+        }
+        .frame(width: side, height: side)
+        .modifier(YojiAccessibility(text: accessibilityText))
+        .scaleEffect(plan.breathes ? (breath ? 1.03 : 0.97) : 1)
+        .scaleEffect(x: 1, y: hopScale, anchor: .bottom)
+        .rotationEffect(.degrees(tiltDegrees), anchor: .bottom)
+        .overlay(alignment: .topTrailing) {
+            if accessory == .dots {
+                YojiThinkingBubble(reduceMotion: reduceMotion, theme: theme).offset(x: side * 0.14, y: -side * 0.08)
             }
-            .onTapGesture { if interactive { Task { await hopOnce() } } }
-            .task(id: "\(mood.rawValue)|\(reduceMotion)") { await runMotion() }
+        }
+        .onContinuousHover { phase in
+            guard interactive, plan.followsPointer else { return }
+            if case .active(let p) = phase {
+                withAnimation(.easeOut(duration: 0.24)) { gaze = YojiMotion.gazeToward(dx: p.x - side / 2, dy: p.y - side / 2) }
+            }
+        }
+        .onTapGesture { if interactive { Task { await hopOnce() } } }
+        .onChange(of: resolvedEyes) {
+            guard !reduceMotion else { return }
+            morph = 0.6
+            withAnimation(.easeOut(duration: YojiTiming.morphMs / 1000)) { morph = 1 }
+        }
+        .task(id: "\(mood.rawValue)|\(reduceMotion)") { await runMotion() }
     }
 
     private var ramp: (hi: Color, mid: Color, lo: Color) {
@@ -94,30 +116,40 @@ public struct YojiRigView: View {
 
     public var palette: [Color] { [ramp.hi, ramp.mid, ramp.lo] }
 
-    private func draw(in ctx: inout GraphicsContext, side: CGFloat, theme: JoyThemeTokens) {
+    /// Matches the web radialGradient (objectBoundingBox): centre at 38% / 30% of the body box, radius 78% of it.
+    static func gradientFrame(for body: CGRect) -> (center: CGPoint, radius: CGFloat) {
+        (CGPoint(x: body.minX + 0.38 * body.width, y: body.minY + 0.3 * body.height), 0.78 * max(body.width, body.height))
+    }
+
+    private func drawBody(in ctx: inout GraphicsContext, side: CGFloat) {
         guard let body = YojiRigGeometry.bodies[shape.rawValue] else { return }
         ctx.scaleBy(x: side / 100, y: side / 100)
         let bodyPath = YojiPath.parse(body.path)
         let r = ramp
-        ctx.fill(bodyPath, with: .radialGradient(Gradient(stops: [.init(color: r.hi, location: 0), .init(color: r.mid, location: 0.55), .init(color: r.lo, location: 1)]), center: CGPoint(x: 38, y: 30), startRadius: 0, endRadius: 78))
+        let g = Self.gradientFrame(for: bodyPath.boundingRect)
+        let stops = Gradient(stops: [.init(color: r.hi, location: 0), .init(color: r.mid, location: 0.55), .init(color: r.lo, location: 1)])
+        ctx.fill(bodyPath, with: .radialGradient(stops, center: g.center, startRadius: 0, endRadius: g.radius))
         ctx.stroke(bodyPath, with: .color(r.hi.opacity(0.7)), lineWidth: 1.5)
         ctx.fill(YojiPath.parse(body.shine), with: .color(JoyColorRamps.cream50.opacity(0.45)))
+    }
 
-        var face = ctx
-        face.translateBy(x: gaze.width, y: gaze.height)
-        face.translateBy(x: body.faceX, y: body.faceY)
-        face.scaleBy(x: body.faceSize / 100, y: body.faceSize / 100)
-        face.translateBy(x: 0, y: 50)
-        face.scaleBy(x: 1, y: blink ? 0.08 : 1)
-        face.translateBy(x: 0, y: -50)
-        let eyes = YojiRigGeometry.eyes[resolvedEyes.rawValue] ?? []
+    private func drawEyes(in ctx: inout GraphicsContext, side: CGFloat) {
+        guard let body = YojiRigGeometry.bodies[shape.rawValue] else { return }
+        ctx.scaleBy(x: side / 100, y: side / 100)
+        ctx.translateBy(x: body.faceX, y: body.faceY)
+        ctx.scaleBy(x: body.faceSize / 100, y: body.faceSize / 100)
         let line = StrokeStyle(lineWidth: 7, lineCap: .round, lineJoin: .round)
+        let eyes = YojiRigGeometry.eyes[resolvedEyes.rawValue] ?? []
         for (offset, tint) in [(3.0, JoyColorRamps.ink500.opacity(0.22)), (0.0, JoyColorRamps.cream50)] {
             for eye in eyes {
                 let p = YojiPath.parse(eye.path).offsetBy(dx: 0, dy: offset)
-                if eye.isLine { face.stroke(p, with: .color(tint), style: line) } else { face.fill(p, with: .color(tint)) }
+                if eye.isLine { ctx.stroke(p, with: .color(tint), style: line) } else { ctx.fill(p, with: .color(tint)) }
             }
         }
+    }
+
+    private func drawAccessory(in ctx: inout GraphicsContext, side: CGFloat, theme: JoyThemeTokens) {
+        ctx.scaleBy(x: side / 100, y: side / 100)
         switch accessory {
         case .zz:
             for d in YojiRigGeometry.zz { ctx.stroke(YojiPath.parse(d), with: .color(theme.textMuted), style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round)) }
@@ -133,18 +165,32 @@ public struct YojiRigView: View {
         return !Task.isCancelled
     }
 
+    /// The web hop: scaleY 1 -> 0.94 -> 1.06 -> 1 over 320ms, from the bottom edge.
     private func hopOnce() async {
-        guard YojiMotion.plan(mood: mood, reduceMotion: reduceMotion).hops, !hop else { return }
-        withAnimation(.easeOut(duration: YojiTiming.hopMs / 2000)) { hop = true }
-        _ = await sleep(ms: YojiTiming.hopMs / 2)
-        withAnimation(.easeOut(duration: YojiTiming.hopMs / 2000)) { hop = false }
+        guard YojiMotion.plan(mood: mood, reduceMotion: reduceMotion).hops, hopScale == 1 else { return }
+        let step = YojiTiming.hopMs * 0.3
+        withAnimation(.easeOut(duration: step / 1000)) { hopScale = 0.94 }
+        guard await sleep(ms: step) else { hopScale = 1; return }
+        withAnimation(.easeOut(duration: step / 1000)) { hopScale = 1.06 }
+        guard await sleep(ms: step) else { hopScale = 1; return }
+        withAnimation(.easeOut(duration: (YojiTiming.hopMs - 2 * step) / 1000)) { hopScale = 1 }
     }
 
     private func runMotion() async {
-        blink = false
         let plan = YojiMotion.plan(mood: mood, reduceMotion: reduceMotion)
-        gaze = plan.staticGlance ? YojiMotion.glance(.upRight, r: 0) : .zero
+        var still = Transaction(animation: nil)
+        still.disablesAnimations = true
+        withTransaction(still) {
+            blink = false
+            breath = false
+            hopScale = 1
+            gaze = plan.staticGlance ? YojiMotion.glance(.upRight, r: 0) : .zero
+        }
+        if plan.breathes {
+            withAnimation(.easeInOut(duration: YojiTiming.breatheMs / 2000).repeatForever(autoreverses: true)) { breath = true }
+        }
         await withTaskGroup(of: Void.self) { group in
+            if plan.hopsOnEntry { group.addTask { @MainActor in await hopOnce() } }
             if plan.blinks {
                 group.addTask { @MainActor in
                     while await sleep(ms: YojiMotion.nextBlinkDelay(r: .random(in: 0..<1))) {
@@ -189,15 +235,17 @@ public enum YojiMotion {
         public let followsPointer: Bool
         public let hops: Bool
         public let staticGlance: Bool
+        public let hopsOnEntry: Bool
+        public let breathes: Bool
     }
 
-    /// Reduced motion turns off blink, gaze, glance and hop; thinking keeps one still up-right glance.
+    /// Reduced motion turns off blink, gaze, glance, hop and breathing; thinking keeps one still up-right glance.
     public static func plan(mood: YojiRigView.Mood, reduceMotion: Bool) -> Plan {
         let thinking = mood == .thinking
         if reduceMotion {
-            return Plan(blinks: false, saccades: false, glances: false, followsPointer: false, hops: false, staticGlance: thinking)
+            return Plan(blinks: false, saccades: false, glances: false, followsPointer: false, hops: false, staticGlance: thinking, hopsOnEntry: false, breathes: false)
         }
-        return Plan(blinks: true, saccades: !thinking, glances: thinking, followsPointer: !thinking, hops: true, staticGlance: false)
+        return Plan(blinks: true, saccades: !thinking, glances: thinking, followsPointer: !thinking, hops: true, staticGlance: false, hopsOnEntry: mood == .cheer, breathes: mood == .sleepy)
     }
 
     public static func nextBlinkDelay(r: Double) -> Double { YojiTiming.blinkMinMs + r * (YojiTiming.blinkMaxMs - YojiTiming.blinkMinMs) }

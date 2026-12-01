@@ -60,7 +60,7 @@
         <path class="joy-yoji__body" d={m.bodyPath} fill="url(#{uid}-body)" />
         <path class="joy-yoji__rim" d={m.bodyPath} />
         <path class="joy-yoji__shine" d={m.shinePath} />
-        <g class="joy-yoji__gaze" style="transform:translate({motion.x}px,{motion.y}px)">
+        <g class="joy-yoji__gaze" style="transform:{m.gazeTransform(motion.x, motion.y)}">
           <g class="joy-yoji__face" transform={m.faceTransform}>
             {#key m.eyes}
               <g class="joy-yoji__eyes">
