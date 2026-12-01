@@ -4,12 +4,14 @@ Svelte 5 components for the Joy design system. Ships `.svelte` source (no build 
 
 ## Install
 
-The package is published to GitHub Packages. Add an `.npmrc` to the consuming repo:
+The package is published only to GitHub Packages (npmjs.org is no longer published to). Add an `.npmrc` to the consuming repo:
 
 ```ini
 @montionugera:registry=https://npm.pkg.github.com
-//npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}
+//npm.pkg.github.com/:_authToken=${JOYMIFY_PACKAGES_READ_TOKEN}
 ```
+
+`JOYMIFY_PACKAGES_READ_TOKEN` is a classic GitHub token with the `read:packages` scope, or the `GITHUB_TOKEN` of a GitHub Actions job whose repository has read access to the package. See the root `README.md` for CI and Docker builds.
 
 Then install it with the tokens package (the stylesheet lives there):
 
