@@ -64,6 +64,8 @@ const OVERLAY_CONTROLS = [
   ".joy-treeselect__control",
   ".joy-cascader__control",
   ".joy-treeselect__search",
+  ".joy-date-range-picker",
+  ".joy-dropdown__search",
 ];
 
 test("F-107 overlay inputs: the border controls use inside overlays keeps >= 3:1 on --joy-surface-overlay, light and dark", () => {
@@ -185,13 +187,13 @@ test("F-107 touch floor: under (pointer: coarse) primary CTAs are >= 48px and ev
   const coarse = mediaBodies(theme, "(pointer: coarse)");
   const cta = ruleWith(
     coarse,
-    ".joy-button--solid:not(.joy-button--icon-only)",
+    ":is(.joy-button--solid, .joy-button--danger):not(.joy-button--icon-only, .joy-button--sm)",
   );
   assert.match(cta.body, /min-height: 48px/);
   assert.strictEqual(
     ruleWith(
       coarse,
-      ":is(.joy-modal__footer, .joy-drawer__footer) .joy-button:not(.joy-button--icon-only)",
+      ":is(.joy-modal__footer, .joy-drawer__footer, .joy-popconfirm__buttons) .joy-button:not(.joy-button--icon-only)",
     ).body,
     cta.body,
     "sticky overlay footer actions share the 48px floor",
@@ -239,6 +241,15 @@ test("F-107 SegmentedControl: sunken track, raised sliding thumb on the overlay 
     /transition: transform var\(--joy-duration-overlay\) var\(--joy-ease-overlay\)/,
   );
   assert.match(thumb, /pointer-events: none/);
+  // RTL: the thumb starts at the inline start and slides the other way.
+  assert.match(thumb, /inset-inline-start: var\(--joy-space-0-5\)/);
+  assert.doesNotMatch(thumb, /\bleft:/);
+  assert.match(
+    ruleWith(theme, ".joy-segmented__thumb:dir(rtl)").body,
+    /transform: translateX\(calc\(-100% \* var\(--joy-segmented-index\)\)\)/,
+  );
+  // minmax(0, 1fr) keeps columns equal when labels outgrow a narrow track, so the thumb width stays true.
+  assert.match(track, /grid-auto-columns: minmax\(0, 1fr\)/);
   assert.match(
     ruleWith(theme, ".joy-segmented__item").body,
     /z-index: 1/,

@@ -165,6 +165,15 @@ test.describe('Ant Design 5 Benchmark Suite: Cascader & TreeSelect Advanced Cont
     const oneDayBtn = segmented.locator('.joy-segmented__item', { hasText: '1D' });
     await oneDayBtn.click();
     await expect(oneDayBtn).toHaveClass(/joy-segmented__item--active/);
+
+    // F-107: the sliding thumb lands exactly on the checked option.
+    await page.waitForTimeout(300);
+    const [thumbBox, itemBox] = await Promise.all([
+      segmented.locator('.joy-segmented__thumb').boundingBox(),
+      oneDayBtn.boundingBox(),
+    ]);
+    expect(Math.abs(thumbBox!.x - itemBox!.x)).toBeLessThan(1);
+    expect(Math.abs(thumbBox!.width - itemBox!.width)).toBeLessThan(1);
   });
 
   test('Wave 5 Form Controls: InputNumber steppers, Rate stars, and Slider attributes', async ({ page }) => {

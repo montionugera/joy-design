@@ -368,10 +368,10 @@ const componentStyles = `
 @media (prefers-reduced-motion: reduce) {
   .joy-button:active:not(:disabled) { transform: none; }
 }
-/* F-107 mobile CTA floor: on touch, primary (solid) buttons and overlay footer actions are at least 48px tall. */
+/* F-107 mobile CTA floor: on touch, primary/danger CTAs (md, lg) and every overlay footer action are at least 48px tall. */
 @media (pointer: coarse) {
-  .joy-button--solid:not(.joy-button--icon-only),
-  :is(.joy-modal__footer, .joy-drawer__footer) .joy-button:not(.joy-button--icon-only) {
+  :is(.joy-button--solid, .joy-button--danger):not(.joy-button--icon-only, .joy-button--sm),
+  :is(.joy-modal__footer, .joy-drawer__footer, .joy-popconfirm__buttons) .joy-button:not(.joy-button--icon-only) {
     min-height: 48px;
   }
 }
@@ -1444,6 +1444,9 @@ select.joy-select:disabled,
   outline: none;
   transition: border-color var(--joy-duration-fast) var(--joy-ease-default);
 }
+.joy-dropdown__search:where(${overlayControlScope}) {
+  border-color: var(--joy-border-strong);
+}
 .joy-dropdown__search:focus {
   border-color: var(--joy-border-focus);
 }
@@ -2243,6 +2246,9 @@ h1, h2, h3, .joy-display {
   background: var(--joy-surface-card);
   border: 1px solid var(--joy-border-default);
   transition: border-color var(--joy-duration-fast) var(--joy-ease-out), box-shadow var(--joy-duration-fast) var(--joy-ease-out);
+}
+.joy-date-range-picker:where(${overlayControlScope}) {
+  border-color: var(--joy-border-strong);
 }
 .joy-date-range-picker:hover {
   border-color: var(--joy-border-strong);
@@ -4928,7 +4934,7 @@ h1, h2, h3, .joy-display {
   position: relative;
   display: inline-grid;
   grid-auto-flow: column;
-  grid-auto-columns: 1fr;
+  grid-auto-columns: minmax(0, 1fr);
   align-items: center;
   padding: var(--joy-space-0-5);
   background: var(--joy-surface-sunken);
@@ -4940,7 +4946,7 @@ h1, h2, h3, .joy-display {
   position: absolute;
   top: var(--joy-space-0-5);
   bottom: var(--joy-space-0-5);
-  left: var(--joy-space-0-5);
+  inset-inline-start: var(--joy-space-0-5);
   width: calc((100% - 2 * var(--joy-space-0-5)) / var(--joy-segmented-count));
   transform: translateX(calc(100% * var(--joy-segmented-index)));
   background: var(--joy-surface-raised);
@@ -4948,6 +4954,9 @@ h1, h2, h3, .joy-display {
   box-shadow: var(--joy-elevation-1), inset 0 1px 0 var(--joy-border-bevel);
   transition: transform var(--joy-duration-overlay) var(--joy-ease-overlay);
   pointer-events: none;
+}
+.joy-segmented__thumb:dir(rtl) {
+  transform: translateX(calc(-100% * var(--joy-segmented-index)));
 }
 .joy-segmented__thumb ~ .joy-segmented__item--active {
   background: transparent;
@@ -4957,6 +4966,10 @@ h1, h2, h3, .joy-display {
 .joy-segmented__item {
   position: relative;
   z-index: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   min-height: var(--joy-control-height-md);
   padding: 0 var(--joy-space-4);
   background: transparent;
