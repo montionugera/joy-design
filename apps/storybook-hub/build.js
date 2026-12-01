@@ -4,10 +4,17 @@ import { fileURLToPath } from "node:url";
 import { SVG_ORNAMENTS } from "../../packages/tokens/scripts/genres.mjs";
 import { MARK, WORDMARK, heroLattice, wordmarkLayout, markScale } from "../../packages/brand/src/index.js";
 import { MASCOTS, POSES } from "../../packages/mascots/src/data.js";
+import { SHAPES as YOJI_SHAPES, COLORS as YOJI_COLORS, EYE_PRESETS as YOJI_EYES, MOODS as YOJI_MOODS } from "../../packages/mascots/src/yoji-rig.js";
+import { yojiRigHtml } from "../../packages/mascots/scripts/yoji-rig-html.mjs";
 import { highlightCodeToHtml } from "../../packages/react/src/syntax-highlighter.ts";
 import { renderMermaidToSvg } from "../../packages/react/src/mermaid-renderer.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+// F-108: YojiRig cells. The rig CSS ships in joy-mascots' mascot.css, inlined once into the Mascots view.
+const yojiCss = fs.readFileSync(path.join(__dirname, "../../packages/mascots/src/mascot.css"), "utf8");
+let yojiSeq = 0;
+const yoji = (props) => yojiRigHtml(props, `hub-yoji-${++yojiSeq}`);
 const outDir = path.join(__dirname, "dist");
 // The hub badges show the last promoted release (.release.json, kept by psrw); fail loudly if absent.
 const releaseVersion = JSON.parse(fs.readFileSync(path.join(__dirname, "../../.release.json"), "utf8")).last_promoted_version;
@@ -243,7 +250,7 @@ function renderFormsMatrix() {
     </section>
     <section><h3>Checkbox and switch</h3>${checkbox("Unchecked")}${checkbox("Checked", " checked")}${checkbox("Indeterminate", ' data-indeterminate="true"', " joy-checkbox--indeterminate")}${checkbox("Disabled", " disabled", " joy-checkbox--disabled")}${switchControl("Off")}${switchControl("On", true)}${switchControl("Disabled", false, true)}${switchControl("Small", true, false, "sm")}</section>
     <section><h3>RadioGroup and slider</h3><div class="joy-radio-group" role="radiogroup">${radio("Market")}${radio("Limit", true)}</div><div class="joy-radio-group joy-radio-group--vertical joy-radio-group--error" role="radiogroup" aria-invalid="true">${radio("Vertical", true)}${radio("Disabled", false, true)}<p class="joy-radio-group__message">Choose an order type</p></div><div class="joy-slider"><div class="joy-slider__rail"><div class="joy-slider__track" style="width: 60%;"></div><div class="joy-slider__handle" role="slider" tabindex="0" aria-valuenow="60" aria-valuemin="0" aria-valuemax="100" aria-disabled="false" style="left: 60%;"><span class="joy-slider__tooltip">60</span></div></div></div></section>
-    <section><h3>Rate and segmented</h3><div class="joy-rate" role="radiogroup">${[1, 2, 3, 4, 5].map((value) => `<button type="button" class="joy-rate__star${value <= 3 ? " joy-rate__star--full" : ""}" role="radio" aria-checked="${value === 3}" aria-label="${value} of 5" tabindex="${value === 3 ? "0" : "-1"}">${star}</button>`).join("")}</div><div class="joy-rate joy-rate--readonly" role="radiogroup">${[1, 2, 3, 4, 5].map((value) => `<button type="button" class="joy-rate__star${value <= 3 ? " joy-rate__star--full" : value === 4 ? " joy-rate__star--half" : ""}" role="radio" aria-checked="${value === 3}" aria-label="${value} of 5" tabindex="-1">${star}</button>`).join("")}</div><div class="joy-rate joy-rate--disabled" role="radiogroup">${[1, 2, 3, 4, 5].map((value) => `<button type="button" class="joy-rate__star" role="radio" aria-checked="false" aria-label="${value} of 5" tabindex="-1">${star}</button>`).join("")}</div><div class="joy-segmented" role="radiogroup"><button type="button" class="joy-segmented__item joy-segmented__item--active" role="radio" aria-checked="true" tabindex="0">Daily</button><button type="button" class="joy-segmented__item" role="radio" aria-checked="false" tabindex="-1">Weekly</button><button type="button" class="joy-segmented__item" role="radio" aria-checked="false" tabindex="-1" disabled>Monthly</button></div></section>
+    <section><h3>Rate and segmented</h3><div class="joy-rate" role="radiogroup">${[1, 2, 3, 4, 5].map((value) => `<button type="button" class="joy-rate__star${value <= 3 ? " joy-rate__star--full" : ""}" role="radio" aria-checked="${value === 3}" aria-label="${value} of 5" tabindex="${value === 3 ? "0" : "-1"}">${star}</button>`).join("")}</div><div class="joy-rate joy-rate--readonly" role="radiogroup">${[1, 2, 3, 4, 5].map((value) => `<button type="button" class="joy-rate__star${value <= 3 ? " joy-rate__star--full" : value === 4 ? " joy-rate__star--half" : ""}" role="radio" aria-checked="${value === 3}" aria-label="${value} of 5" tabindex="-1">${star}</button>`).join("")}</div><div class="joy-rate joy-rate--disabled" role="radiogroup">${[1, 2, 3, 4, 5].map((value) => `<button type="button" class="joy-rate__star" role="radio" aria-checked="false" aria-label="${value} of 5" tabindex="-1">${star}</button>`).join("")}</div><div class="joy-segmented" role="radiogroup"><span class="joy-segmented__thumb" aria-hidden="true" style="--joy-segmented-count: 3; --joy-segmented-index: 0"></span><button type="button" class="joy-segmented__item joy-segmented__item--active" role="radio" aria-checked="true" tabindex="0">Daily</button><button type="button" class="joy-segmented__item" role="radio" aria-checked="false" tabindex="-1">Weekly</button><button type="button" class="joy-segmented__item" role="radio" aria-checked="false" tabindex="-1" disabled>Monthly</button></div></section>
     <section><h3>Form layouts</h3><form class="joy-form joy-form--vertical"><div class="joy-form-item joy-form-item--required"><label class="joy-form-item__label" for="vertical-name"><span class="joy-form-item__required">*</span>Name</label><div class="joy-form-item__control"><div class="joy-input-wrapper"><input class="joy-input" id="vertical-name" value="Mina"></div></div></div></form><form class="joy-form joy-form--horizontal joy-form--label-left" style="--joy-form-label-width: 10rem;"><div class="joy-form-item joy-form-item--horizontal joy-form-item--error"><label class="joy-form-item__label" for="horizontal-email"><span class="joy-form-item__required">*</span>Email</label><div class="joy-form-item__control"><div class="joy-input-wrapper joy-input-wrapper--error"><input class="joy-input" id="horizontal-email" aria-invalid="true" value="invalid"></div><p class="joy-form-item__explain" role="alert">Enter a valid email address</p></div></div></form></section>
     <section><h3>Date and time</h3><div class="joy-date-picker joy-date-picker--md"><input class="joy-date-picker__input" type="date" value="2026-09-23"><span class="joy-date-picker__icon" aria-hidden="true">${chevronDown}</span></div><div class="joy-date-range-picker"><div class="joy-date-picker joy-date-picker--md"><input class="joy-date-picker__input" type="date" value="2026-09-23"></div><span class="joy-date-range-picker__sep">to</span><div class="joy-date-picker joy-date-picker--md"><input class="joy-date-picker__input" type="date" value="2026-09-30"></div></div>${sheetDemo(`<div class="joy-time-picker"><div class="joy-input-wrapper"><input class="joy-input" readonly value="09:30"><span class="joy-input-wrapper__suffix">${chevronDown}</span></div><div class="joy-time-picker__panel joy-overlay" role="listbox"><div class="joy-time-picker__column"><button type="button" class="joy-time-picker__cell joy-time-picker__cell--selected" aria-selected="true">09</button><button type="button" class="joy-time-picker__cell" aria-selected="false">10</button></div><div class="joy-time-picker__column"><button type="button" class="joy-time-picker__cell joy-time-picker__cell--selected" aria-selected="true">30</button><button type="button" class="joy-time-picker__cell" aria-selected="false">45</button></div></div></div>`)}</section>
     <section><h3>Mentions</h3>${sheetDemo(`<div class="joy-mentions"><textarea class="joy-textarea joy-mentions__textarea" aria-autocomplete="list" aria-expanded="true" aria-controls="mentions-list">@mi</textarea><ul class="joy-mentions__dropdown joy-overlay" id="mentions-list" role="listbox"><li class="joy-mentions__item joy-mentions__item--active" role="option" aria-selected="true"><span class="joy-mentions__item-label">Mina Lee</span></li><li class="joy-mentions__item" role="option" aria-selected="false"><span class="joy-mentions__item-label">Milo Chen</span></li></ul></div>`)}</section>
@@ -5561,6 +5568,25 @@ ${navigationHtml}
           </div>
         </div>`,
         ).join("")}
+        <style>${yojiCss}</style>
+        <div class="playground-box" id="hub-yoji-rig">
+          <div class="playground-header"><h3 style="margin: 0; font-size: var(--joy-font-size-lg);">Modular vector rig</h3><span>&lt;YojiRig /&gt;: 5 shapes, 5 colors, 12 eyes, 6 moods</span></div>
+          <div class="canvas" style="display: flex; flex-wrap: wrap; gap: var(--joy-space-4); justify-content: center;">
+            ${YOJI_SHAPES.map((shape, i) => `<figure style="margin: 0; text-align: center;">${yoji({ shape, color: YOJI_COLORS[i], size: 64 })}<figcaption style="font-size: var(--joy-font-size-sm); color: var(--joy-text-secondary);">${shape} / ${YOJI_COLORS[i]}</figcaption></figure>`).join("")}
+          </div>
+          <div class="canvas" style="display: flex; flex-wrap: wrap; gap: var(--joy-space-6); justify-content: center; padding-top: var(--joy-space-5);">
+            ${[["thinking", "Yoji is thinking"], ["sleepy", "Yoji is sleepy"], ["cheer", "Yoji cheers"]].map(([mood, label]) => `<figure style="margin: 0; text-align: center;">${yoji({ mood, label, showBubble: true, size: 72, interactive: true })}<figcaption style="font-size: var(--joy-font-size-sm); color: var(--joy-text-secondary);">${mood} + bubble</figcaption></figure>`).join("")}
+          </div>
+          <div class="hub-scroll-x" tabindex="0" role="region" aria-label="YojiRig eyes by mood (grid, scrolls sideways)">
+            <table class="tokens-table" style="min-width: 760px;">
+              <caption style="text-align: start; font-size: var(--joy-font-size-sm); color: var(--joy-text-secondary); padding: var(--joy-space-2) var(--joy-space-3);">12 eye presets (columns) x 6 moods (rows)</caption>
+              <thead><tr><th scope="col">mood</th>${YOJI_EYES.map((e) => `<th scope="col">${e}</th>`).join("")}</tr></thead>
+              <tbody>
+                ${YOJI_MOODS.map((mood) => `<tr><th scope="row">${mood}</th>${YOJI_EYES.map((eyes) => `<td style="text-align: center;">${yoji({ mood, eyes, size: 40 })}</td>`).join("")}</tr>`).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
       </section>
 
       <!-- View: Tokens -->
@@ -9874,6 +9900,7 @@ ${navigationHtml}
             <div>
               <div style="font-size: var(--joy-font-size-sm); color: var(--joy-text-muted); margin-bottom: 8px;">Segmented Time Horizon:</div>
               <div class="joy-segmented" id="demo-segmented">
+                <span class="joy-segmented__thumb" aria-hidden="true" style="--joy-segmented-count: 5; --joy-segmented-index: 0"></span>
                 <button type="button" class="joy-segmented__item joy-segmented__item--active" onclick="selectSegment(this, '1h')">1H</button>
                 <button type="button" class="joy-segmented__item" onclick="selectSegment(this, '1d')">1D</button>
                 <button type="button" class="joy-segmented__item" onclick="selectSegment(this, '1w')">1W</button>
@@ -12671,6 +12698,8 @@ ${navigationHtml}
       function selectSegment(btn, val) {
         document.querySelectorAll('#demo-segmented .joy-segmented__item').forEach(b => b.classList.remove('joy-segmented__item--active'));
         btn.classList.add('joy-segmented__item--active');
+        const items = [...document.querySelectorAll('#demo-segmented .joy-segmented__item')];
+        document.querySelector('#demo-segmented .joy-segmented__thumb').style.setProperty('--joy-segmented-index', items.indexOf(btn));
         showDemoToast('Time horizon set: ' + val.toUpperCase(), 'info');
       }
 

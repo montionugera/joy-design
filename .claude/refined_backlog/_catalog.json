@@ -1352,5 +1352,29 @@
     "shipped_at": "2026-12-01T02:23:02.751154+00:00",
     "shipped_sha": "5fff1e7ff92e9d74bbe0eab00eff7a3762ac5bc5",
     "promoted_at": "2026-12-01T02:51:12.487977+00:00"
+  },
+  {
+    "id": "F-107",
+    "title": "Wave 1A polish: overlay inputs use border-strong, Honey buttons 12px tactile radius, 48px mobile CTA floor, SegmentedControl sunken-track polish",
+    "from_idea": "I-118",
+    "created_at": "2026-12-01T10:52:08.197672+00:00",
+    "claimed_by": "claude-a6c35399",
+    "status": "shipped",
+    "release_version": "3.27",
+    "claimed_at": "2026-12-01T10:52:49.201906+00:00",
+    "shipped_at": "2026-12-01T11:25:28.890124+00:00",
+    "shipped_sha": "e7d7b67c7e9c3d378e45ae3cee68d12a93bead33"
+  },
+  {
+    "id": "F-108",
+    "title": "Track 1B: YojiRig flat pure-vector rig in joy-mascots 0.2.0 (5 shapes, 5 token colors, 12 eye presets, blink/gaze/mood engine, Svelte/React parity, SwiftUI YojiRigView)",
+    "from_idea": "I-119",
+    "created_at": "2026-12-01T10:52:08.566115+00:00",
+    "claimed_by": "claude-a6c35399",
+    "status": "shipped",
+    "release_version": "3.27",
+    "claimed_at": "2026-12-01T10:52:51.403206+00:00",
+    "shipped_at": "2026-12-01T11:47:53.006333+00:00",
+    "shipped_sha": "c393b461f7cc797d260bf61c561c11cae16e3927"
   }
 ]

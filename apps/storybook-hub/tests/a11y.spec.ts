@@ -21,6 +21,8 @@ const surfaces: Surface[] = [
   { name: "Tabs", view: "tabs", scope: "#view-tabs" },
   { name: "Dropdown", view: "dropdown", scope: "#view-dropdown" },
   { name: "DatePicker", view: "date-picker", scope: "#view-date-picker" },
+  // F-108: the 12 eyes x 6 moods YojiRig grid, plus the labelled rigs with their bubble / zZ / sparkles.
+  { name: "YojiRig", view: "mascots", scope: "#hub-yoji-rig" },
   {
     name: "DatePicker calendar",
     view: "date-picker",

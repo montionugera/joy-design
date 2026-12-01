@@ -187,6 +187,24 @@ export function generateAllTokens() {
     };
   }
 
+  // 8. F-108 YojiRig body colors: 500 is the exact launch hex; 300/700 are the gradient highlight and shade.
+  const mascotAnchors = {
+    honey: "#f5b82e",
+    cobalt: "#2563eb",
+    violet: "#9333ea",
+    lime: "#84cc16",
+    coral: "#f97316",
+  };
+  const mascotRamps = {};
+  for (const [name, hex] of Object.entries(mascotAnchors)) {
+    const { L, C, H } = hexToOklch(hex);
+    mascotRamps[name] = {
+      300: { value: oklchToHex(Math.min(L + 0.1, 0.95), C * 0.85, H), type: "color" },
+      500: { value: hex, type: "color" },
+      700: { value: oklchToHex(L - 0.16, C * 0.9, H), type: "color" },
+    };
+  }
+
   const semanticLight = {
     // Surfaces
     surface: {
@@ -1109,6 +1127,7 @@ export function generateAllTokens() {
       neutral: neutralRamp,
       status: statusRamps,
       clay: clayRamp,
+      ...mascotRamps,
     },
     semantic: {
       light: semanticLight,

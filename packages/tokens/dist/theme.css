@@ -59,6 +59,21 @@
   --joy-color-clay-400: #A85A34;
   --joy-color-clay-500: #8A4526;
   --joy-color-clay-600: #63311B;
+  --joy-color-honey-300: #ffdb75;
+  --joy-color-honey-500: #f5b82e;
+  --joy-color-honey-700: #bc8700;
+  --joy-color-cobalt-300: #4f88fc;
+  --joy-color-cobalt-500: #2563eb;
+  --joy-color-cobalt-700: #0032a9;
+  --joy-color-violet-300: #ac67fb;
+  --joy-color-violet-500: #9333ea;
+  --joy-color-violet-700: #6200a8;
+  --joy-color-lime-300: #abea68;
+  --joy-color-lime-500: #84cc16;
+  --joy-color-lime-700: #599700;
+  --joy-color-coral-300: #ff9c5e;
+  --joy-color-coral-500: #f97316;
+  --joy-color-coral-700: #ba4700;
   --joy-z-base: 0;
   --joy-z-sticky: 100;
   --joy-z-backdrop: 900;
@@ -1546,6 +1561,13 @@
 @media (prefers-reduced-motion: reduce) {
   .joy-button:active:not(:disabled) { transform: none; }
 }
+/* F-107 mobile CTA floor: on touch, primary/danger CTAs (md, lg) and every overlay footer action are at least 48px tall. */
+@media (pointer: coarse) {
+  :is(.joy-button--solid, .joy-button--danger):not(.joy-button--icon-only, .joy-button--sm),
+  :is(.joy-modal__footer, .joy-drawer__footer, .joy-popconfirm__buttons) .joy-button:not(.joy-button--icon-only) {
+    min-height: 48px;
+  }
+}
 
 /* Overlay primitive */
 .joy-overlay {
@@ -1653,6 +1675,15 @@ select.joy-select,
   border-radius: var(--joy-radius-control);
   text-align: left;
   transition: border-color var(--joy-duration-fast) var(--joy-ease-out), background-color var(--joy-duration-fast) var(--joy-ease-out);
+}
+/* F-107: on --joy-surface-overlay, --joy-border-default is under 3:1 in dark; overlay form controls use --joy-border-strong. */
+.joy-input:where(.joy-overlay *, .joy-modal *, .joy-drawer *, .joy-popconfirm__panel *, .joy-command-palette *, .joy-omni-command-bar__tray *, .joy-sound-controller__popover *),
+.joy-textarea:where(.joy-overlay *, .joy-modal *, .joy-drawer *, .joy-popconfirm__panel *, .joy-command-palette *, .joy-omni-command-bar__tray *, .joy-sound-controller__popover *),
+.joy-select:where(.joy-overlay *, .joy-modal *, .joy-drawer *, .joy-popconfirm__panel *, .joy-command-palette *, .joy-omni-command-bar__tray *, .joy-sound-controller__popover *),
+select.joy-select:where(.joy-overlay *, .joy-modal *, .joy-drawer *, .joy-popconfirm__panel *, .joy-command-palette *, .joy-omni-command-bar__tray *, .joy-sound-controller__popover *),
+.joy-input-number__input:where(.joy-overlay *, .joy-modal *, .joy-drawer *, .joy-popconfirm__panel *, .joy-command-palette *, .joy-omni-command-bar__tray *, .joy-sound-controller__popover *),
+.joy-date-picker__input:where(.joy-overlay *, .joy-modal *, .joy-drawer *, .joy-popconfirm__panel *, .joy-command-palette *, .joy-omni-command-bar__tray *, .joy-sound-controller__popover *) {
+  border-color: var(--joy-border-strong);
 }
 .joy-input::placeholder,
 .joy-textarea::placeholder,
@@ -2606,6 +2637,9 @@ select.joy-select:disabled,
   outline: none;
   transition: border-color var(--joy-duration-fast) var(--joy-ease-default);
 }
+.joy-dropdown__search:where(.joy-overlay *, .joy-modal *, .joy-drawer *, .joy-popconfirm__panel *, .joy-command-palette *, .joy-omni-command-bar__tray *, .joy-sound-controller__popover *) {
+  border-color: var(--joy-border-strong);
+}
 .joy-dropdown__search:focus {
   border-color: var(--joy-border-focus);
 }
@@ -2837,6 +2871,9 @@ select.joy-select__input {
   border-radius: var(--joy-radius-control);
   outline: none;
   transition: border-color var(--joy-duration-fast) var(--joy-ease-default);
+}
+.joy-select__search:where(.joy-overlay *, .joy-modal *, .joy-drawer *, .joy-popconfirm__panel *, .joy-command-palette *, .joy-omni-command-bar__tray *, .joy-sound-controller__popover *) {
+  border-color: var(--joy-border-strong);
 }
 .joy-select__search:focus {
   border-color: var(--joy-border-focus);
@@ -3296,6 +3333,9 @@ h1, h2, h3, .joy-display {
   border: 1px solid var(--joy-border-default);
   transition: border-color var(--joy-duration-fast) var(--joy-ease-out), box-shadow var(--joy-duration-fast) var(--joy-ease-out);
 }
+.joy-date-picker:where(.joy-overlay *, .joy-modal *, .joy-drawer *, .joy-popconfirm__panel *, .joy-command-palette *, .joy-omni-command-bar__tray *, .joy-sound-controller__popover *) {
+  border-color: var(--joy-border-strong);
+}
 .joy-date-picker:hover {
   border-color: var(--joy-border-strong);
 }
@@ -3399,6 +3439,9 @@ h1, h2, h3, .joy-display {
   background: var(--joy-surface-card);
   border: 1px solid var(--joy-border-default);
   transition: border-color var(--joy-duration-fast) var(--joy-ease-out), box-shadow var(--joy-duration-fast) var(--joy-ease-out);
+}
+.joy-date-range-picker:where(.joy-overlay *, .joy-modal *, .joy-drawer *, .joy-popconfirm__panel *, .joy-command-palette *, .joy-omni-command-bar__tray *, .joy-sound-controller__popover *) {
+  border-color: var(--joy-border-strong);
 }
 .joy-date-range-picker:hover {
   border-color: var(--joy-border-strong);
@@ -6078,22 +6121,53 @@ h1, h2, h3, .joy-display {
   outline-offset: 1px;
 }
 
-/* Segmented */
+/* Segmented (F-107): one sunken track and a raised thumb that slides to the checked option. Options share equal
+ * columns, so the thumb sits at index x its own width with no DOM measuring; the twins set both vars on the thumb. */
 .joy-segmented {
-  display: inline-flex;
+  position: relative;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   align-items: center;
-  padding: 0 var(--joy-space-0-5);
+  padding: var(--joy-space-0-5);
   background: var(--joy-surface-sunken);
   border: 1px solid var(--joy-border-subtle);
   border-radius: var(--joy-radius-control);
+  box-shadow: inset 0 1px 0 var(--joy-border-subtle);
+}
+.joy-segmented__thumb {
+  position: absolute;
+  top: var(--joy-space-0-5);
+  bottom: var(--joy-space-0-5);
+  inset-inline-start: var(--joy-space-0-5);
+  width: calc((100% - 2 * var(--joy-space-0-5)) / var(--joy-segmented-count));
+  transform: translateX(calc(100% * var(--joy-segmented-index)));
+  background: var(--joy-surface-raised);
+  border-radius: calc(var(--joy-radius-control) - var(--joy-space-0-5));
+  box-shadow: var(--joy-elevation-1), inset 0 1px 0 var(--joy-border-bevel);
+  transition: transform var(--joy-duration-overlay) var(--joy-ease-overlay);
+  pointer-events: none;
+}
+.joy-segmented__thumb:dir(rtl) {
+  transform: translateX(calc(-100% * var(--joy-segmented-index)));
+}
+.joy-segmented__thumb ~ .joy-segmented__item--active {
+  background: transparent;
+  box-shadow: none;
+  animation: none;
 }
 .joy-segmented__item {
   position: relative;
+  z-index: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   min-height: var(--joy-control-height-md);
   padding: 0 var(--joy-space-4);
   background: transparent;
   border: 0;
-  border-radius: var(--joy-radius-control);
+  border-radius: calc(var(--joy-radius-control) - var(--joy-space-0-5));
   color: var(--joy-text-secondary);
   font: inherit;
   font-family: var(--joy-font-family-sans);
@@ -6117,6 +6191,9 @@ h1, h2, h3, .joy-display {
 @media (prefers-reduced-motion: reduce) {
   .joy-segmented__item--active {
     animation: none;
+  }
+  .joy-segmented__thumb {
+    transition: none;
   }
 }
 .joy-segmented__item:focus:not(:focus-visible) {
@@ -6240,6 +6317,9 @@ h1, h2, h3, .joy-display {
   background-color: var(--joy-surface-card);
   transition: border-color var(--joy-duration-fast) var(--joy-ease-out);
   overflow: hidden;
+}
+.joy-input-number:where(.joy-overlay *, .joy-modal *, .joy-drawer *, .joy-popconfirm__panel *, .joy-command-palette *, .joy-omni-command-bar__tray *, .joy-sound-controller__popover *) {
+  border-color: var(--joy-border-strong);
 }
 .joy-input-number:focus-within {
   border-color: var(--joy-border-focus);
@@ -7179,6 +7259,10 @@ h1, h2, h3, .joy-display {
   cursor: pointer;
   transition: border-color var(--joy-duration-fast) var(--joy-ease-out), background-color var(--joy-duration-fast) var(--joy-ease-out);
 }
+.joy-treeselect__control:where(.joy-overlay *, .joy-modal *, .joy-drawer *, .joy-popconfirm__panel *, .joy-command-palette *, .joy-omni-command-bar__tray *, .joy-sound-controller__popover *),
+.joy-cascader__control:where(.joy-overlay *, .joy-modal *, .joy-drawer *, .joy-popconfirm__panel *, .joy-command-palette *, .joy-omni-command-bar__tray *, .joy-sound-controller__popover *) {
+  border-color: var(--joy-border-strong);
+}
 .joy-treeselect__control:hover:not(:disabled),
 .joy-cascader__control:hover:not(:disabled) {
   border-color: var(--joy-border-strong);
@@ -7390,6 +7474,9 @@ h1, h2, h3, .joy-display {
   border-radius: var(--joy-radius-control);
   outline: none;
   transition: border-color var(--joy-duration-fast) var(--joy-ease-out), box-shadow var(--joy-duration-fast) var(--joy-ease-out);
+}
+.joy-treeselect__search:where(.joy-overlay *, .joy-modal *, .joy-drawer *, .joy-popconfirm__panel *, .joy-command-palette *, .joy-omni-command-bar__tray *, .joy-sound-controller__popover *) {
+  border-color: var(--joy-border-strong);
 }
 .joy-treeselect__search:focus {
   border-color: var(--joy-border-focus);
