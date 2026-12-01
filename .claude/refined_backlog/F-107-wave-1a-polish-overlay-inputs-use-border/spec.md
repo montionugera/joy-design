@@ -29,9 +29,9 @@ Umi locked these calls; consumer migrations (Wave 2-4) start from 0.3.1.
 
 ## Acceptance criteria
 
-- [ ] A test computes contrast of the border used by inputs inside a dark overlay against `--joy-surface-overlay` and asserts >= 3:1 (and light theme >= 3:1); `--joy-border-default` value unchanged.
-- [ ] Honey `.joy-button` (solid, outline, ghost) border-radius resolves to `--joy-radius-control-tactile` (12px); chips/badges keep 9999px; tests cover both.
-- [ ] Under `(pointer: coarse)` primary CTAs have `min-height: 48px`, other interactive controls >= 44px; tested.
-- [ ] SegmentedControl renders a sunken track and a sliding thumb in svelte and react with identical markup classes; arrow-key navigation and radiogroup roles tested; reduced motion disables the slide.
-- [ ] Versions: joy-tokens, joy-svelte, joy-react = 0.3.1 and publish-contract tests updated.
-- [ ] `pnpm build`, `pnpm test`, `apps/storybook-hub` `a11y.spec.ts` pass.
+- [x] A test computes contrast of the border used by inputs inside a dark overlay against `--joy-surface-overlay` and asserts >= 3:1 (and light theme >= 3:1); `--joy-border-default` value unchanged.
+- [x] Honey `.joy-button` (solid, outline, ghost) border-radius resolves to `--joy-radius-control-tactile` (12px); chips/badges keep 9999px; tests cover both.
+- [x] Under `(pointer: coarse)` primary CTAs have `min-height: 48px`, other interactive controls >= 44px; tested.
+- [x] SegmentedControl renders a sunken track and a sliding thumb in svelte and react with identical markup classes; arrow-key navigation and radiogroup roles tested; reduced motion disables the slide.
+- [x] Versions: joy-tokens, joy-svelte, joy-react = 0.3.1 and publish-contract tests updated.
+- [x] `pnpm build`, `pnpm test`, `apps/storybook-hub` `a11y.spec.ts` pass.
