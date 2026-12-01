@@ -63,7 +63,7 @@ Lighter alternative (0.3.0): `@montionugera/joy-tokens/tokens.css` (variables + 
 
 ## Install from the registry
 
-Six packages are publishable to GitHub Packages and to the public npm registry (npmjs.org) under the `@montionugera` scope. `@montionugera/joy-svelte` (0.2.0) is ready to publish but has not been published yet; see the first-publish note under the npmjs.org trusted publishers below.
+Six packages are published under the `@montionugera` scope to GitHub Packages (`https://npm.pkg.github.com`), the only registry they are published to. npmjs.org is no longer published to: older versions already there stay, but new versions appear only on GitHub Packages.
 
 | Package | Ships | Import |
 | --- | --- | --- |
@@ -72,22 +72,17 @@ Six packages are publishable to GitHub Packages and to the public npm registry (
 | `@montionugera/joy-mascots` | The mascot pictures (WebP, 1x and 2x), shared data, a stylesheet, the Svelte `Mascot` as source and the React `Mascot` as built JavaScript with type declarations. | `@montionugera/joy-mascots/react` (React), `@montionugera/joy-mascots` (Svelte, needs a Svelte bundler) |
 | `@montionugera/joy-brand` | Brand geometry and SVG renderers (plain JavaScript with types), generated asset files, and sound effects library. | `@montionugera/joy-brand`, `@montionugera/joy-brand/sfx`, `@montionugera/joy-brand/assets/*` |
 | `@montionugera/joy-react` | The React components as built JavaScript with type declarations. | `@montionugera/joy-react` |
+| `@montionugera/joy-svelte` | The Svelte 5 components as source (`.svelte` and `.ts` under `src/lib`). | `@montionugera/joy-svelte` (needs a Svelte bundler) |
 
-**Public npm (no token needed):** tokens, icons, brand and react are on npmjs.org (svelte is not yet), so install with no `.npmrc` and no token:
-
-```bash
-pnpm add @montionugera/joy-tokens @montionugera/joy-icons @montionugera/joy-brand @montionugera/joy-react
-```
-
-Warning: a consumer `.npmrc` line `@montionugera:registry=https://npm.pkg.github.com` routes the whole `@montionugera` scope to GitHub Packages, including packages of this owner that exist only on npmjs.org. Remove that line to use the public registry, or keep it and use the token setup below.
-
-**GitHub Packages (token needed):** add an `.npmrc` to the consuming repo:
+Every install needs a token and an `.npmrc` in the consuming repo:
 
 ```ini
 # .npmrc in the consuming repo
 @montionugera:registry=https://npm.pkg.github.com
-//npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}
+//npm.pkg.github.com/:_authToken=${JOYMIFY_PACKAGES_READ_TOKEN}
 ```
+
+The first line routes the whole `@montionugera` scope to GitHub Packages, including other packages of this owner such as `@montionugera/server-decorator`, so each of them must be on GitHub Packages too.
 
 Install and use:
 
@@ -101,10 +96,11 @@ import { Button, Tabs } from '@montionugera/joy-react';
 import { Check } from '@montionugera/joy-icons/react';
 ```
 
-`@montionugera/joy-react` needs `react` and `react-dom` 19 as peers. The copies on GitHub Packages are private, so every install from there needs a token:
+`@montionugera/joy-react` needs `react` and `react-dom` 19 as peers. GitHub Packages needs a token for every install:
 
-- **On a developer machine:** a classic personal GitHub token with the `read:packages` scope, exported as `GITHUB_TOKEN`.
-- **In another repo's GitHub Actions:** that repo's automatic token cannot read these packages by default. Either grant that repo access in each of the six packages' settings on GitHub, or store a personal token with `read:packages` as a secret in the consuming repo.
+- **On a developer machine:** a classic personal GitHub token with the `read:packages` scope, exported as `JOYMIFY_PACKAGES_READ_TOKEN` (the name the `.npmrc` above reads).
+- **In GitHub Actions:** set `JOYMIFY_PACKAGES_READ_TOKEN` from a secret holding a classic token with `read:packages`, or from the job's `GITHUB_TOKEN` once the consuming repo has been granted read access in each package's settings on GitHub. `actions/setup-node` with `registry-url` writes its own `.npmrc` that reads `NODE_AUTH_TOKEN` instead.
+- **In a Docker build:** pass the token as a BuildKit secret (`docker build --secret`), never as a build arg or a file copied into an image layer.
 
 Fonts are still loaded by the consumer (see `DESIGN.md`). The token stacks name **Plus Jakarta Sans** (Latin UI), **Anuphan** (Thai) and, for `--joy-font-family-rounded` and the Honey Quest genre, **Baloo 2** and **Nunito**; if the app does not load them, text silently falls back to Inter or the system font. One Google Fonts link covers them all:
 
@@ -116,14 +112,14 @@ Fonts are still loaded by the consumer (see `DESIGN.md`). The token stacks name 
 
 Publishing is done only by `.github/workflows/publish.yml`. It runs on a pushed tag matching `packages-v*` whose commit is on `main`, or on a manual run, which defaults to a dry run. Versions are set by hand in each `package.json`. A published version is never reused: fix a bad release by publishing a higher version. The workflow has two jobs, so that the code it installs and builds never holds a publish permission:
 
-- **`build`** (read-only token, `contents: read`). On a tag run it fails unless the tag version (after `packages-v`) equals the version of at least one package; packages have independent versions, so it does not require all six to match. It runs `scripts/integration.sh`, builds `@montionugera/joy-icons`, `@montionugera/joy-react` and `@montionugera/joy-mascots`, runs the tarball test `scripts/test/consumer-smoke.sh`, and fails if the gate or build left any changed or untracked file. It then packs tokens, icons, brand, react, svelte and mascots once with `pnpm pack` (so `workspace:*` becomes real versions) into two sets: one for GitHub Packages, and one for npmjs.org whose `package.json` has `publishConfig.registry` pointed at npmjs.org (the source files are restored, so the tree stays clean). The two sets differ only in that field. Both sets and a `manifest.json` (name, version and tarball per package) are uploaded as the `publish-tarballs` artifact. A dry run ends here with `npm publish --dry-run` for every tarball against both registries, using a placeholder token (a version already on npmjs.org is reported and skipped, as a real run would skip it).
-- **`publish`** (`packages: write`, `id-token: write`; skipped on a dry run). It does not check out the repository, install dependencies or run any repository script. It downloads the artifact and, in the order tokens, icons, brand, react, svelte, mascots: publishes to GitHub Packages with this repository's built-in token (the packages live under the repository's owner, so no secret is stored), checks that all six versions are visible there, then publishes to npmjs.org with npm trusted publishing (OIDC, no stored token, `--access public`). Each registry is asked first, and a version already there is skipped. The npmjs.org loop stops at the first package that fails, so no package is published against a dependency that is missing from npmjs.org.
+- **`build`** (read-only token, `contents: read`). On a tag run it fails unless the tag version (after `packages-v`) equals the version of at least one package; packages have independent versions, so it does not require all six to match. It runs `scripts/integration.sh`, builds `@montionugera/joy-icons`, `@montionugera/joy-react` and `@montionugera/joy-mascots`, runs the tarball test `scripts/test/consumer-smoke.sh`, and fails if the gate or build left any changed or untracked file. It then packs tokens, icons, brand, react, svelte and mascots once with `pnpm pack` (so `workspace:*` becomes real versions) and checks that every tarball's `publishConfig.registry` is GitHub Packages. The tarballs and a `manifest.json` (name, version and tarball per package) are uploaded as the `publish-tarballs` artifact. A dry run ends here with `npm publish --dry-run` for every tarball against GitHub Packages, using a placeholder token.
+- **`publish`** (`packages: write`; skipped on a dry run). It does not check out the repository, install dependencies or run any repository script. It downloads the artifact and, in the order tokens, icons, brand, react, svelte, mascots, publishes to GitHub Packages with this repository's built-in token (the packages live under the repository's owner, so no secret is stored), then checks that all six versions are visible there. GitHub Packages is asked first, and a version already there is skipped.
 
-**Failures and re-runs.** A failed npmjs.org publish fails the run with an error; by then GitHub Packages is already published and verified. Re-run the failed job (or the whole workflow): versions already on GitHub Packages are skipped, the missing npmjs.org versions are published, and the run ends green. The run fails with "nothing to publish" only when every version is already on both registries.
+**Failures and re-runs.** Re-run the failed job (or the whole workflow): versions already on GitHub Packages are skipped and the missing ones are published. The run fails with "nothing to publish" only when every version is already on GitHub Packages.
 
 Both jobs run in the GitHub environment `packages`, which the repository settings restrict to the `main` branch and `packages-v*` tags, so a manual run (dry or real) from any other branch is rejected. That restriction is a repository setting, not part of the workflow file: if the environment is missing or unrestricted, anyone with write access can start a manual run with the dry run switched off.
 
-**npmjs.org trusted publishers.** tokens, icons, brand and react are live on npmjs.org and each has a trusted publisher: GitHub Actions, repository `montionugera/joy-design`, workflow file `publish.yml`, environment `packages`. Renaming the workflow file or the environment breaks the npmjs.org publish until the trusted publishers are updated. A new package needs the same one-time setup, because a trusted publisher can only be attached to a package that already exists: publish its first version by hand from a logged-in machine (`pnpm pack`, then `npm publish <tarball> --access public --registry https://registry.npmjs.org --@montionugera:registry=https://registry.npmjs.org`, with `publishConfig.registry` in the tarball pointed at npmjs.org), then add the trusted publisher in the package settings on npmjs.com. `@montionugera/joy-svelte` has no npmjs.org package yet, so its first version needs that one-time manual publish and trusted-publisher setup before the workflow can publish it to npmjs.org. It is source-exported (`.svelte` and `.ts` under `src/lib`), so a consumer compiles it and must dedupe `svelte`, `@montionugera/joy-icons` and `@montionugera/joy-brand` in Vite (`resolve.dedupe`).
+`@montionugera/joy-svelte` is source-exported (`.svelte` and `.ts` under `src/lib`), so a consumer compiles it and must dedupe `svelte`, `@montionugera/joy-icons` and `@montionugera/joy-brand` in Vite (`resolve.dedupe`).
 
 `scripts/test/consumer-smoke.sh` also runs locally. It packs the six packages, installs the tarballs into a fresh Vite + React 19 app in a temporary folder outside this workspace, type-checks, builds and renders it, and server-renders joy-svelte through Vite.
 

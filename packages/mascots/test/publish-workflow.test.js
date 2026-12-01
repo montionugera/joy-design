@@ -6,14 +6,13 @@ const yml = fs.readFileSync(new URL('../../../.github/workflows/publish.yml', im
 const smoke = fs.readFileSync(new URL('../../../scripts/test/consumer-smoke.sh', import.meta.url), 'utf8');
 const loops = yml.split('\n').filter((l) => /for dir in tokens icons brand react svelte/.test(l));
 
-test('mascots is in every package loop, GitHub Packages and npmjs.org', () => {
-  assert.strictEqual(loops.length, 7, 'seven package loops in publish.yml');
-  assert.strictEqual(loops.filter((l) => l.includes('mascots')).length, 7);
+test('mascots is in every package loop of publish.yml', () => {
+  assert.strictEqual(loops.length, 5, 'five package loops in publish.yml');
+  assert.strictEqual(loops.filter((l) => l.includes('mascots')).length, 5);
 });
 
-test('the manifest and the trap name mascots, with both tarballs', () => {
+test('the manifest names mascots', () => {
   assert.ok(yml.includes("'mascots'"), 'manifest loop lists mascots');
-  assert.ok(yml.includes("packages/mascots/package.json"), 'the trap restores the mascots package.json too');
 });
 
 test('the build job builds joy-mascots before the smoke test', () => {
