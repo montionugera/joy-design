@@ -127,7 +127,6 @@ test('@montionugera/joy-tokens exports theme.css and tailwind entry points', () 
 });
 
 // ---- The publish workflow. It is read as text: its shape is the behaviour under test. ----
-const NPMJS = 'https://registry.npmjs.org';
 const wf = read('.github/workflows/publish.yml');
 // Comment lines are dropped so that a rule cannot be satisfied, or broken, by prose.
 const code = wf.split('\n').filter((line) => !/^\s*#/.test(line)).join('\n');
@@ -155,6 +154,7 @@ test('the publish workflow triggers on a packages-v* tag or a manual run that de
   assert.ok(!topLevel.includes('NODE_AUTH_TOKEN'), 'no top-level NODE_AUTH_TOKEN');
   assert.ok(!wf.includes('JOYMIFY_PACKAGES_TOKEN'), 'no organisation token: the packages live under the repository owner');
   assert.ok(!wf.includes('@joymify'), 'no old scope in the publish workflow');
+  assert.ok(!/npmjs|id-token|trusted publish/i.test(wf), 'GitHub Packages is the only registry: no npmjs.org path, OIDC or trusted publishing');
 });
 
 test('publish permissions exist only on the publish job', () => {
@@ -163,13 +163,11 @@ test('publish permissions exist only on the publish job', () => {
   assert.deepStrictEqual(permissionsOf(jobs.build, '    '), { contents: 'read' }, 'the build job runs third-party code, so it gets contents: read only');
   assert.deepStrictEqual(
     permissionsOf(jobs.publish, '    '),
-    { contents: 'read', packages: 'write', 'id-token': 'write' },
-    'the publish job needs packages: write (GitHub Packages) and id-token: write (npmjs.org OIDC), nothing else',
+    { contents: 'read', packages: 'write' },
+    'the publish job needs packages: write (GitHub Packages), nothing else',
   );
-  for (const scope of ['packages: write', 'id-token: write']) {
-    assert.strictEqual(count(code, new RegExp(scope, 'g')), 1, `${scope} must appear exactly once in the workflow`);
-    assert.ok(jobs.publish.includes(scope) && !jobs.build.includes(scope) && !topLevel.includes(scope), `${scope} belongs to the publish job only`);
-  }
+  assert.strictEqual(count(code, /packages: write/g), 1, 'packages: write must appear exactly once in the workflow');
+  assert.ok(jobs.publish.includes('packages: write') && !jobs.build.includes('packages: write') && !topLevel.includes('packages: write'), 'packages: write belongs to the publish job only');
   assert.strictEqual(count(code, /^\s*permissions:$/gm), 3, 'permissions are declared at the top and once per job, never on a step');
   assert.ok(!/write-all|permissions:[ \t]*\S/.test(code), 'no shorthand permissions such as write-all');
 });
@@ -202,10 +200,6 @@ test('the built-in token and NODE_AUTH_TOKEN are used only where intended', () =
   assert.ok(dryRun.block.includes('NODE_AUTH_TOKEN: dry-run-no-auth'), 'a dry run must never receive the real publish token');
   assert.strictEqual(count(jobs.build, /NODE_AUTH_TOKEN/g), 1, 'the build job sets NODE_AUTH_TOKEN only to the dry-run placeholder');
   assert.strictEqual(count(jobs.publish, /NODE_AUTH_TOKEN/g), 2, 'the publish job sets NODE_AUTH_TOKEN only on the GitHub Packages publish and verify steps');
-
-  const npmjs = step(publishSteps, (s) => s.name.startsWith('Publish to npmjs.org'), 'npmjs.org publish');
-  assert.ok(!npmjs.block.includes('NODE_AUTH_TOKEN'), 'the npmjs.org publish step must have no NODE_AUTH_TOKEN: trusted publishing gets its token from OIDC');
-  assert.ok(!/^\s+env:$/m.test(npmjs.block) && !npmjs.block.includes('secrets.'), 'the npmjs.org publish step takes no env block and no secret');
 });
 
 test('the build job checks out without credentials, gates, builds, tests and packs', () => {
@@ -233,19 +227,15 @@ test('the build job checks out without credentials, gates, builds, tests and pac
   assert.ok(tagStep.block.includes("if: github.ref_type == 'tag'"), "tag check step must have if: github.ref_type == 'tag'");
   const dryRun = step(buildSteps, (s) => s.name.startsWith('Dry run'), 'dry run');
   assert.ok(dryRun.block.includes("if: env.DRY_RUN == 'true'"), "Dry run step must have if: env.DRY_RUN == 'true'");
-  assert.strictEqual(count(dryRun.block, /npm publish "\$tgz"[^\n]* --dry-run$/gm), 2, 'the dry run must run npm publish --dry-run once per registry and nothing else');
-  assert.strictEqual(count(dryRun.block, /npm publish/g), 2, 'the dry run has no npm publish without --dry-run');
-  assert.ok(dryRun.block.includes(`"--@montionugera:registry=$NPMJS_URL" --dry-run`) && dryRun.block.includes(`NPMJS_URL=${NPMJS}`), 'the npmjs.org dry run must pin the scope to npmjs.org');
-  assert.strictEqual(count(jobs.build, /npm publish/g), 2, 'the build job never publishes: its only npm publish calls are the dry run');
-  assert.ok(dryRun.block.includes("curl -s -o /dev/null -w '%{http_code}'") && dryRun.block.includes('if [ "$status" = "200" ]; then'), 'the dry run must skip a version already on npmjs.org: npm refuses to dry-run it');
+  assert.strictEqual(count(dryRun.block, /npm publish "\$tgz" --registry "\$REGISTRY_URL" "--@montionugera:registry=\$REGISTRY_URL" --dry-run$/gm), 1, 'the dry run runs npm publish --dry-run against GitHub Packages, scope pinned');
+  assert.strictEqual(count(jobs.build, /npm publish/g), 1, 'the build job never publishes: its only npm publish call is the dry run');
+  assert.ok(dryRun.block.includes('tgz="$packs/github/montionugera-joy-$dir-$version.tgz"') && dryRun.block.includes('[ ! -f "$tgz" ]'), 'the dry run checks the same fixed tarball path and version shape a real run publishes');
 
-  // Pack: both sets from pnpm pack, publishConfig rewritten for the npmjs.org set only, tree restored.
-  assert.ok(pack.block.includes('pnpm pack --pack-destination "$out/github"') && pack.block.includes('pnpm pack --pack-destination "$out/npmjs"'), 'both tarball sets must come from pnpm pack (it resolves workspace:*)');
-  assert.ok(pack.block.indexOf('"$out/github"') < pack.block.indexOf('p.publishConfig='), 'the GitHub Packages set must be packed before publishConfig is rewritten');
-  assert.ok(pack.block.includes(`NPMJS_URL=${NPMJS}`) && pack.block.includes("p.publishConfig={registry:'$NPMJS_URL'}"), 'the npmjs.org set must carry publishConfig.registry for npmjs.org');
-  assert.ok(/trap 'git checkout -- packages\/tokens\/package\.json packages\/icons\/package\.json packages\/brand\/package\.json packages\/react\/package\.json packages\/svelte\/package\.json packages\/mascots\/package\.json' EXIT/.test(pack.block), 'the trap must restore the six package.json files');
-  assert.ok(pack.block.indexOf('git status --porcelain') > pack.block.indexOf('trap '), 'packing must end by checking the tree is clean again');
-  assert.ok(pack.block.includes('manifest.json') && pack.block.includes('.publishConfig.registry'), 'the pack step writes the manifest and checks each tarball registry');
+  // Pack: one GitHub Packages set from pnpm pack, package.json untouched, each tarball's registry checked.
+  assert.strictEqual(count(pack.block, /pnpm pack --pack-destination "\$out\/github"/g), 1, 'the tarballs must come from pnpm pack (it resolves workspace:*)');
+  assert.ok(!pack.block.includes('publishConfig=') && !pack.block.includes('trap '), 'packing must not rewrite any package.json');
+  assert.ok(pack.block.indexOf('git status --porcelain') > pack.block.indexOf('pnpm pack'), 'packing must end by checking the tree is clean');
+  assert.ok(pack.block.includes('manifest.json') && pack.block.includes('.publishConfig.registry') && pack.block.includes('if [ "$got" != "$REGISTRY_URL" ]; then'), 'the pack step writes the manifest and checks each tarball names GitHub Packages');
   assert.ok(upload.block.includes('name: publish-tarballs') && upload.block.includes('if-no-files-found: error'), 'the tarballs and manifest are uploaded as the publish-tarballs artifact');
   assert.ok(!jobs.build.includes('packages/brand && node build.js') && !jobs.build.includes('joy-brand build'), 'the workflow must not run the brand build itself');
 
@@ -267,7 +257,7 @@ test('the build job checks out without credentials, gates, builds, tests and pac
 
 test('the publish job runs no repository code: it only downloads the tarballs and uploads them', () => {
   const uses = [...jobs.publish.matchAll(/uses:\s*(\S+)@/g)].map((m) => m[1]);
-  assert.deepStrictEqual(uses, ['actions/download-artifact', 'actions/setup-node', 'actions/setup-node'], 'the publish job may use only download-artifact and setup-node');
+  assert.deepStrictEqual(uses, ['actions/download-artifact', 'actions/setup-node'], 'the publish job may use only download-artifact and setup-node');
   for (const [needle, why] of [
     ['actions/checkout', 'no checkout of the repository'],
     ['pnpm', 'no pnpm: no install, no build, no pack'],
@@ -279,8 +269,7 @@ test('the publish job runs no repository code: it only downloads the tarballs an
   ]) {
     assert.ok(!jobs.publish.includes(needle), `publish job: ${why} (found "${needle}")`);
   }
-  assert.strictEqual(count(jobs.publish, /npm install/g), 1, 'the only install is npm itself');
-  assert.ok(jobs.publish.includes("npm install -g 'npm@^11.5.1'"), 'trusted publishing needs npm >= 11.5.1');
+  assert.strictEqual(count(jobs.publish, /npm install/g), 0, 'the publish job installs nothing');
   assert.strictEqual(publishSteps[0].block.includes('actions/download-artifact@'), true, 'the first step downloads the tarballs');
   assert.ok(publishSteps[0].block.includes('name: publish-tarballs'), 'publish must download the artifact that build uploaded');
   for (const s of publishSteps.filter((x) => x.block.includes('\n        run:'))) {
@@ -288,21 +277,17 @@ test('the publish job runs no repository code: it only downloads the tarballs an
   }
 });
 
-test('the publish job publishes to GitHub Packages, verifies, then npmjs.org, in dependency order', () => {
+test('the publish job publishes to GitHub Packages, then verifies, in dependency order', () => {
   const githubPublish = step(publishSteps, (s) => s.name.startsWith('Publish to GitHub Packages'), 'GitHub Packages publish');
   const verify = step(publishSteps, (s) => s.name.startsWith('Verify'), 'verify');
-  const npmjs = step(publishSteps, (s) => s.name.startsWith('Publish to npmjs.org'), 'npmjs.org publish');
   const setups = publishSteps.filter((s) => s.block.includes('actions/setup-node@'));
-  assert.strictEqual(setups.length, 2, 'one setup-node per registry');
-  assert.ok(setups[0].block.includes("registry-url: 'https://npm.pkg.github.com'") && setups[0].block.includes("scope: '@montionugera'"), 'the first setup-node must target GitHub Packages and the @montionugera scope');
-  assert.ok(setups[1].block.includes(`registry-url: '${NPMJS}'`), 'the second setup-node must target npmjs.org');
-  assert.ok(!setups[1].block.includes('scope:'), 'the npmjs.org setup-node sets no scope');
-  assert.strictEqual(count(code, /registry-url: 'https:\/\/registry\.npmjs\.org'/g), 1, 'the npmjs.org registry-url appears once, in the publish job');
+  assert.strictEqual(setups.length, 1, 'one setup-node, for GitHub Packages');
+  assert.ok(setups[0].block.includes("registry-url: 'https://npm.pkg.github.com'") && setups[0].block.includes("scope: '@montionugera'"), 'setup-node must target GitHub Packages and the @montionugera scope');
 
   assert.deepStrictEqual(
     publishSteps.map((s) => s.name),
-    [publishSteps[0].name, setups[0].name, githubPublish.name, verify.name, setups[1].name, npmjs.name, publishSteps.at(-1).name],
-    'publish steps must run in download, setup, GitHub Packages publish, verify, npmjs.org setup, npmjs.org publish, final-check order',
+    [publishSteps[0].name, setups[0].name, githubPublish.name, verify.name, publishSteps.at(-1).name],
+    'publish steps must run in download, setup, GitHub Packages publish, verify, final-check order',
   );
 
   // npm publish uploads only a tarball that pnpm pack made in the build job.
@@ -310,54 +295,37 @@ test('the publish job publishes to GitHub Packages, verifies, then npmjs.org, in
   assert.ok(!/\bnpm publish\b/.test(code.replace(/npm publish "\$tgz"/g, '')), 'npm publish may only upload a pnpm-packed tarball ("$tgz"), never a package directory');
   assert.ok(!jobs.publish.includes('--dry-run'), 'the publish job has no dry-run branch: it is skipped on a dry run');
 
-  // GitHub Packages
   assert.ok(githubPublish.block.includes('npm view "$name@$version" version --registry "$REGISTRY_URL"'), 'must ask GitHub Packages before publishing each package');
   assert.ok(githubPublish.block.includes("grep -q 'E404'"), 'only a 404 means "not published yet"; any other lookup failure stops the run');
   assert.ok(githubPublish.block.includes('SCOPE_PIN="--@montionugera:registry=$REGISTRY_URL"'), 'the scope must be pinned to GitHub Packages');
   assert.strictEqual(count(githubPublish.block, /npm publish "\$tgz" --ignore-scripts --registry "\$REGISTRY_URL" "\$SCOPE_PIN"$/gm), 1, 'GitHub Packages publish uploads the github-set tarball and runs no lifecycle script');
+  assert.strictEqual(count(jobs.publish, /npm publish/g), 1, 'one npm publish call in the publish job');
   // The privileged job builds each tarball path from fixed parts, never from a path in the artifact.
   assert.ok(githubPublish.block.includes('tgz="$packs/github/montionugera-joy-$dir-$version.tgz"'), 'the GitHub Packages tarball path is fixed');
-  assert.ok(npmjs.block.includes('tgz="$packs/npmjs/montionugera-joy-$dir-$version.tgz"'), 'the npmjs.org tarball path is fixed');
-  assert.ok(!/manifest\.json'\)\.\$dir\.(github|npmjs)/.test(jobs.publish), 'the publish job must not take a tarball path from the manifest');
-  assert.strictEqual(count(jobs.publish, /\[ ! -f "\$tgz" \]/g), 2, 'each publish refuses a tarball path that is not a regular file');
-  assert.ok(githubPublish.block.includes('"$packs/github/') && !githubPublish.block.includes('"$packs/npmjs/'), 'GitHub Packages gets the github set');
+  assert.ok(!/manifest\.json'\)\.\$dir\.github/.test(jobs.publish), 'the publish job must not take a tarball path from the manifest');
+  assert.strictEqual(count(jobs.publish, /\[ ! -f "\$tgz" \]/g), 1, 'the publish refuses a tarball path that is not a regular file');
   assert.ok(topLevel.includes('REGISTRY_URL: https://npm.pkg.github.com'), 'REGISTRY_URL is GitHub Packages');
   assert.ok(verify.block.includes('npm view "$name@$version" version --registry "$REGISTRY_URL"') && verify.block.includes('exit 1'), 'verify must fail when a version is not on GitHub Packages');
 
-  // npmjs.org
-  assert.ok(npmjs.block.includes('SCOPE_PIN="--@montionugera:registry=$NPMJS_URL"') && npmjs.block.includes(`NPMJS_URL=${NPMJS}`), 'the @montionugera scope must be pinned to npmjs.org');
-  assert.strictEqual(count(npmjs.block, /npm publish "\$tgz" --ignore-scripts --access public --registry "\$NPMJS_URL" "\$SCOPE_PIN"/g), 1, 'the npmjs.org publish must be public, carry the scope pin and run no lifecycle script');
-  assert.strictEqual(count(npmjs.block, /npm publish/g), 1, 'one npm publish call in the npmjs.org step');
-  assert.ok(npmjs.block.includes('"$packs/npmjs/') && !npmjs.block.includes('"$packs/github/'), 'npmjs.org gets the npmjs set');
-  assert.ok(npmjs.block.includes("curl -s -o /dev/null -w '%{http_code}'"), 'the already-published check must be an unauthenticated curl');
-  assert.strictEqual(count(npmjs.block, /rc=1\s+break/g), 2, 'the npmjs.org loop must stop at the first failure (lookup or publish)');
-  assert.ok(/exit "\$rc"$/.test(npmjs.block.trimEnd()), 'the npmjs.org step must exit with the failure code');
-  assert.ok(npmjs.block.includes('::error::') && !npmjs.block.includes('::warning::'), 'an npmjs.org failure is an error, not a warning');
-  assert.ok(npmjs.block.includes('22.14'), 'the npmjs.org step must check the Node version trusted publishing needs');
-
   // Dependency order, and the fixed names: nothing is taken from the artifact but versions and files.
   const loops = code.match(/for dir in ([a-z ]+); do/g) || [];
-  assert.ok(loops.length >= 7, 'pack (two sets and a check), dry run, publish, verify and npmjs.org each loop over the packages');
+  assert.strictEqual(loops.length, 5, 'pack, registry check, dry run, publish and verify each loop over the packages');
   for (const loop of loops) assert.strictEqual(loop, 'for dir in tokens icons brand react svelte mascots; do', 'packages must be handled in dependency order');
-  for (const s of [githubPublish, verify, npmjs]) {
+  for (const s of [githubPublish, verify]) {
     assert.ok(s.block.includes('name="@montionugera/joy-$dir"'), `${s.name}: the loop must use the fixed @montionugera/joy-* names`);
   }
 });
 
-test('a run fails as "nothing to publish" only when neither registry got a new version', () => {
+test('a run fails as "nothing to publish" only in the final step', () => {
   const githubPublish = step(publishSteps, (s) => s.name.startsWith('Publish to GitHub Packages'), 'GitHub Packages publish');
-  const npmjs = step(publishSteps, (s) => s.name.startsWith('Publish to npmjs.org'), 'npmjs.org publish');
   const last = publishSteps.at(-1);
-  assert.strictEqual(last.name, 'Fail when nothing was published to either registry');
+  assert.strictEqual(last.name, 'Fail when nothing was published');
   assert.strictEqual(count(code, /nothing to publish/g), 1, 'only the final step may fail the run for having nothing to publish');
   assert.ok(last.block.includes('nothing to publish') && last.block.includes('exit 1'), 'the final step fails the run');
-  assert.ok(!/published" -eq 0/.test(githubPublish.block) && !/published" -eq 0/.test(npmjs.block), 'a registry step must not fail for publishing nothing: the other registry may still need it');
+  assert.ok(!/published" -eq 0/.test(githubPublish.block), 'the publish step must not fail for publishing nothing');
   assert.match(githubPublish.block, /^        id: github$/m);
-  assert.match(npmjs.block, /^        id: npmjs$/m);
-  for (const s of [githubPublish, npmjs]) {
-    assert.ok(s.block.includes('echo "published=$published" >> "$GITHUB_OUTPUT"'), `${s.name}: must report how many versions it published`);
-  }
-  assert.ok(last.block.includes('GITHUB_PUBLISHED: ${{ steps.github.outputs.published }}') && last.block.includes('NPMJS_PUBLISHED: ${{ steps.npmjs.outputs.published }}'), 'the final step reads both counts');
-  assert.ok(last.block.includes('total=$(( ${GITHUB_PUBLISHED:-0} + ${NPMJS_PUBLISHED:-0} ))') && last.block.includes('if [ "$total" -eq 0 ]; then'), 'the final step fails only when the sum is zero');
+  assert.ok(githubPublish.block.includes('echo "published=$published" >> "$GITHUB_OUTPUT"'), 'the publish step must report how many versions it published');
+  assert.ok(last.block.includes('GITHUB_PUBLISHED: ${{ steps.github.outputs.published }}') && last.block.includes('if [ "${GITHUB_PUBLISHED:-0}" -eq 0 ]; then'), 'the final step fails only when nothing was published');
   assert.ok(last.block.includes("if: env.DRY_RUN == 'false'") && !last.block.includes('always()'), 'the final step is a real-run step and does not mask an earlier failure');
+  assert.ok(last.block.indexOf('if [ "$GITHUB_RUN_ATTEMPT" -gt 1 ]; then') < last.block.indexOf('nothing to publish'), 'only a re-run may accept that every version is already published');
 });

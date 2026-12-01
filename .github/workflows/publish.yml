@@ -1,6 +1,7 @@
-name: Publish packages to GitHub Packages and npmjs.org
+name: Publish packages to GitHub Packages
 
-# Publishes @montionugera/joy-tokens, icons, brand, react, svelte and mascots to GitHub Packages and to npmjs.org.
+# Publishes @montionugera/joy-tokens, icons, brand, react, svelte and mascots to GitHub Packages
+# (https://npm.pkg.github.com), the only registry they are published to.
 # Two jobs: `build` runs every piece of third-party code (install, gate, build, tests) with a
 # read-only token and packs the tarballs; `publish` holds the publish permissions and only uploads
 # those tarballs. It checks out nothing and installs nothing from this repository.
@@ -36,7 +37,7 @@ jobs:
     runs-on: ubuntu-latest
     # The GitHub environment `packages` limits this job to the main branch and packages-v* tags
     # (a repository setting, not part of this file). A manual dry run from another branch is rejected.
-    # This job has no id-token permission, so being in the environment does not let it publish.
+    # This job has no packages: write permission, so being in the environment does not let it publish.
     environment: packages
     permissions:
       contents: read
@@ -144,27 +145,15 @@ jobs:
           echo "Tag $tag matches at least one package version ($version)."
 
       # Pack once, here, so the publish job needs no checkout, no install and no build.
-      #   github/  what `pnpm publish` would upload: publishConfig.registry is GitHub Packages.
-      #   npmjs/   the same files, except that package.json has publishConfig.registry rewritten
-      #            to npmjs.org (npm reads publishConfig from the tarball it uploads).
       # pnpm packs because it turns workspace:* into real versions.
-      - name: Pack the GitHub Packages and npmjs.org tarball sets
+      - name: Pack the GitHub Packages tarballs
         run: |
           out="$RUNNER_TEMP/publish-tarballs"
-          NPMJS_URL=https://registry.npmjs.org
           rm -rf "$out"
-          mkdir -p "$out/github" "$out/npmjs"
+          mkdir -p "$out/github"
           for dir in tokens icons brand react svelte mascots; do
             (cd "packages/$dir" && pnpm pack --pack-destination "$out/github" > /dev/null)
           done
-          (
-            # The rewrite is for the npmjs.org set only. The files are restored when this subshell exits.
-            trap 'git checkout -- packages/tokens/package.json packages/icons/package.json packages/brand/package.json packages/react/package.json packages/svelte/package.json packages/mascots/package.json' EXIT
-            for dir in tokens icons brand react svelte mascots; do
-              node -e "const f='packages/$dir/package.json',p=require('./'+f);p.publishConfig={registry:'$NPMJS_URL'};require('fs').writeFileSync(f,JSON.stringify(p,null,2)+'\n')"
-              (cd "packages/$dir" && pnpm pack --pack-destination "$out/npmjs" > /dev/null)
-            done
-          )
           if ! test -z "$(git status --porcelain)"; then
             echo "::error::Packing left the working tree changed."
             git status --short
@@ -176,26 +165,20 @@ jobs:
             for (const dir of ['tokens', 'icons', 'brand', 'react', 'svelte', 'mascots']) {
               const pkg = require('./packages/' + dir + '/package.json');
               const file = pkg.name.replace('@', '').replace('/', '-') + '-' + pkg.version + '.tgz';
-              for (const set of ['github', 'npmjs']) {
-                if (!fs.existsSync(out + '/' + set + '/' + file)) throw new Error('missing tarball ' + set + '/' + file);
-              }
-              manifest[dir] = { name: pkg.name, version: pkg.version, github: 'github/' + file, npmjs: 'npmjs/' + file };
+              if (!fs.existsSync(out + '/github/' + file)) throw new Error('missing tarball github/' + file);
+              manifest[dir] = { name: pkg.name, version: pkg.version, github: 'github/' + file };
             }
             fs.writeFileSync(out + '/manifest.json', JSON.stringify(manifest, null, 2) + '\n');
           " "$out"
           cat "$out/manifest.json"
-          # Each tarball must name the registry of its own set.
+          # Each tarball must name GitHub Packages as its registry (npm reads publishConfig from the tarball).
           for dir in tokens icons brand react svelte mascots; do
-            for set in github npmjs; do
-              want="$REGISTRY_URL"
-              if [ "$set" = "npmjs" ]; then want="$NPMJS_URL"; fi
-              tgz="$out/$(node -p "require('$out/manifest.json').$dir.$set")"
-              got="$(tar -xzOf "$tgz" package/package.json | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).publishConfig.registry")"
-              if [ "$got" != "$want" ]; then
-                echo "::error::$tgz has publishConfig.registry $got, expected $want"
-                exit 1
-              fi
-            done
+            tgz="$out/$(node -p "require('$out/manifest.json').$dir.github")"
+            got="$(tar -xzOf "$tgz" package/package.json | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).publishConfig.registry")"
+            if [ "$got" != "$REGISTRY_URL" ]; then
+              echo "::error::$tgz has publishConfig.registry $got, expected $REGISTRY_URL"
+              exit 1
+            fi
           done
 
       # A dry run stops in this job, which has no publish permission and no real token.
@@ -205,25 +188,18 @@ jobs:
           NODE_AUTH_TOKEN: dry-run-no-auth
         run: |
           packs="$RUNNER_TEMP/publish-tarballs"
-          NPMJS_URL=https://registry.npmjs.org
           echo "## Dry run: nothing was published" >> "$GITHUB_STEP_SUMMARY"
           for dir in tokens icons brand react svelte mascots; do
             name="@montionugera/joy-$dir"
             version="$(node -p "require('$packs/manifest.json').$dir.version")"
             echo "::group::$name@$version"
-            # The publish job's two command lines with --dry-run added, on this job's bundled npm
-            # (the publish job upgrades npm for trusted publishing).
-            tgz="$packs/$(node -p "require('$packs/manifest.json').$dir.github")"
-            npm publish "$tgz" --registry "$REGISTRY_URL" "--@montionugera:registry=$REGISTRY_URL" --dry-run
-            tgz="$packs/$(node -p "require('$packs/manifest.json').$dir.npmjs")"
-            # npm refuses even a dry run of a version that is already on the registry, and a real
-            # run would skip it, so skip it here too. GitHub Packages cannot be asked without a token.
-            status="$(curl -s -o /dev/null -w '%{http_code}' "$NPMJS_URL/@montionugera%2fjoy-$dir/$version" || true)"
-            if [ "$status" = "200" ]; then
-              echo "$name@$version is already on npmjs.org: a real run would skip it."
-            else
-              npm publish "$tgz" --access public --registry "$NPMJS_URL" "--@montionugera:registry=$NPMJS_URL" --dry-run
+            # The publish job's tarball path and command line, with --dry-run added.
+            tgz="$packs/github/montionugera-joy-$dir-$version.tgz"
+            if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || [ ! -f "$tgz" ]; then
+              echo "::error::No tarball for $name@$version at the path a real run would publish."
+              exit 1
             fi
+            npm publish "$tgz" --registry "$REGISTRY_URL" "--@montionugera:registry=$REGISTRY_URL" --dry-run
             echo "Tarball file list for $name@$version:"
             tar -tzf "$tgz" | sort
             echo "::endgroup::"
@@ -243,14 +219,11 @@ jobs:
     # Real runs only: a tag push, or a manual run with the dry run switched off.
     if: github.event_name != 'workflow_dispatch' || !inputs.dry_run
     runs-on: ubuntu-latest
-    # npmjs.org trusts exactly this workflow file and this environment; do not rename either.
     environment: packages
     permissions:
       contents: read
       # The packages live under this repository's owner, so the built-in token publishes them.
       packages: write
-      # Lets the npmjs.org step exchange this run's OIDC identity for a short-lived publish token.
-      id-token: write
     # No checkout, no pnpm install, no build and no repository script in this job: it runs only
     # the Node and npm that setup-node provides, against the tarballs the build job packed.
     steps:
@@ -323,100 +296,35 @@ jobs:
             name="@montionugera/joy-$dir"
             version="$(node -p "require('$packs/manifest.json').$dir.version")"
             found=""
+            err="$RUNNER_TEMP/npm-verify-$dir.err"
             for attempt in 1 2 3 4 5; do
               echo "Asking the registry for $name@$version (attempt $attempt of 5)"
-              found="$(npm view "$name@$version" version --registry "$REGISTRY_URL" 2> /dev/null || true)"
+              found="$(npm view "$name@$version" version --registry "$REGISTRY_URL" 2> "$err" || true)"
               if [ "$found" = "$version" ]; then break; fi
               sleep 5
             done
             if [ "$found" != "$version" ]; then
+              cat "$err"
               echo "::error::$name@$version is not visible on the registry after publish."
               exit 1
             fi
             echo "$name@$version is on the registry."
           done
 
-      # Also publish the public copies to npmjs.org with trusted publishing (OIDC): npmjs trusts this
-      # workflow directly, so no token is stored. Each package has a trusted publisher on npmjs.com
-      # (repo montionugera/joy-design, workflow publish.yml, environment packages); see the README.
-      # Trusted publishing needs Node >= 22.14 and npm >= 11.5.1. node-version '22' means the newest
-      # 22.x, and the publish step checks the Node version and installs that npm before it uploads.
-      - name: Use Node 22 for npmjs.org trusted publishing
-        uses: actions/setup-node@v6
-        with:
-          node-version: '22'
-          registry-url: 'https://registry.npmjs.org'
-
-      # No NODE_AUTH_TOKEN and no stored secret here: npm gets its token from the OIDC exchange.
-      # A failure fails the job and is reported as an error. By this point GitHub Packages is
-      # published and verified, and a re-run skips what is already there and retries npmjs.org.
-      - name: Publish to npmjs.org (trusted publishing)
-        id: npmjs
-        if: env.DRY_RUN == 'false'
-        run: |
-          node -e "const [a, b] = process.versions.node.split('.').map(Number); if (a < 22 || (a === 22 && b < 14)) { console.error('::error::Trusted publishing needs Node >= 22.14, found ' + process.versions.node); process.exit(1); }"
-          npm install -g 'npm@^11.5.1'
-          NPMJS_URL=https://registry.npmjs.org
-          packs="$RUNNER_TEMP/publish-tarballs"
-          echo "## npmjs.org" >> "$GITHUB_STEP_SUMMARY"
-          # The first setup-node wrote @montionugera:registry=<GitHub Packages> into the user config,
-          # and npm reads a scope registry before --registry and publishConfig. Pin the scope on
-          # every npm call and print the result so the log shows where uploads go.
-          SCOPE_PIN="--@montionugera:registry=$NPMJS_URL"
-          echo "Scope registry used by this step: $(npm config get @montionugera:registry "$SCOPE_PIN")"
-          rc=0
-          published=0
-          # Same order as the GitHub Packages publish: brand, react and svelte depend on tokens and icons.
-          # Stop at the first package that fails, so a later package is never published pinned to a
-          # dependency version that is not on npmjs.org.
-          for dir in tokens icons brand react svelte mascots; do
-            name="@montionugera/joy-$dir"
-            version="$(node -p "require('$packs/manifest.json').$dir.version")"
-            # An unauthenticated read straight from npmjs.org: no npm config or placeholder token can
-            # redirect it or turn a missing package into a 401.
-            status="$(curl -s -o /dev/null -w '%{http_code}' "$NPMJS_URL/@montionugera%2fjoy-$dir/$version" || true)"
-            if [ "$status" = "200" ]; then
-              echo "$name@$version is already on npmjs.org: skipped."
-              echo "- \`$name@$version\`: already on npmjs.org, skipped" >> "$GITHUB_STEP_SUMMARY"
-              continue
-            fi
-            if [ "$status" != "404" ]; then
-              echo "::error::Could not ask npmjs.org about $name@$version (HTTP $status). Stopping."
-              echo "- \`$name@$version\`: npmjs.org lookup failed (HTTP $status), stopped" >> "$GITHUB_STEP_SUMMARY"
-              rc=1
-              break
-            fi
-            # The path is built from fixed parts and lifecycle scripts are refused, so nothing the
-            # build job put in the artifact can choose what this job runs.
-            tgz="$packs/npmjs/montionugera-joy-$dir-$version.tgz"
-            if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || [ ! -f "$tgz" ]; then
-              echo "::error::No tarball for $name@$version at the expected path."
-              exit 1
-            fi
-            if npm publish "$tgz" --ignore-scripts --access public --registry "$NPMJS_URL" "$SCOPE_PIN"; then
-              published=$((published + 1))
-              echo "- \`$name@$version\`: published to npmjs.org" >> "$GITHUB_STEP_SUMMARY"
-            else
-              echo "::error::$name@$version was not published to npmjs.org. Stopping. Re-run this job to retry: versions already published are skipped."
-              echo "- \`$name@$version\`: npmjs.org publish FAILED, stopped" >> "$GITHUB_STEP_SUMMARY"
-              rc=1
-              break
-            fi
-          done
-          echo "published=$published" >> "$GITHUB_OUTPUT"
-          exit "$rc"
-
-      # Runs only when both registries were handled without error. A run that found every version
-      # already on both registries fails on purpose: the tag asked for a release and nothing was new.
-      - name: Fail when nothing was published to either registry
+      # A first attempt that found every version already on GitHub Packages fails on purpose: the tag
+      # asked for a release and nothing was new. A re-run (for example after Verify timed out) may
+      # legitimately find everything already published.
+      - name: Fail when nothing was published
         if: env.DRY_RUN == 'false'
         env:
           GITHUB_PUBLISHED: ${{ steps.github.outputs.published }}
-          NPMJS_PUBLISHED: ${{ steps.npmjs.outputs.published }}
         run: |
-          total=$(( ${GITHUB_PUBLISHED:-0} + ${NPMJS_PUBLISHED:-0} ))
-          echo "Published in this run: GitHub Packages ${GITHUB_PUBLISHED:-0}, npmjs.org ${NPMJS_PUBLISHED:-0}."
-          if [ "$total" -eq 0 ]; then
-            echo "::error::nothing to publish: every version is already on GitHub Packages and on npmjs.org."
+          echo "Published to GitHub Packages in this run: ${GITHUB_PUBLISHED:-0}."
+          if [ "${GITHUB_PUBLISHED:-0}" -eq 0 ]; then
+            if [ "$GITHUB_RUN_ATTEMPT" -gt 1 ]; then
+              echo "::warning::Re-run $GITHUB_RUN_ATTEMPT: every version was already on GitHub Packages."
+              exit 0
+            fi
+            echo "::error::nothing to publish: every version is already on GitHub Packages."
             exit 1
           fi
