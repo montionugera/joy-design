@@ -553,6 +553,46 @@ Inputs to the semantic layer. Components never reference these directly.
 | 500 | `--joy-color-clay-500` | `#8A4526` |
 | 600 | `--joy-color-clay-600` | `#63311B` |
 
+**honey**
+
+| Step | Token | Value |
+| --- | --- | --- |
+| 300 | `--joy-color-honey-300` | `#ffdb75` |
+| 500 | `--joy-color-honey-500` | `#f5b82e` |
+| 700 | `--joy-color-honey-700` | `#bc8700` |
+
+**cobalt**
+
+| Step | Token | Value |
+| --- | --- | --- |
+| 300 | `--joy-color-cobalt-300` | `#4f88fc` |
+| 500 | `--joy-color-cobalt-500` | `#2563eb` |
+| 700 | `--joy-color-cobalt-700` | `#0032a9` |
+
+**violet**
+
+| Step | Token | Value |
+| --- | --- | --- |
+| 300 | `--joy-color-violet-300` | `#ac67fb` |
+| 500 | `--joy-color-violet-500` | `#9333ea` |
+| 700 | `--joy-color-violet-700` | `#6200a8` |
+
+**lime**
+
+| Step | Token | Value |
+| --- | --- | --- |
+| 300 | `--joy-color-lime-300` | `#abea68` |
+| 500 | `--joy-color-lime-500` | `#84cc16` |
+| 700 | `--joy-color-lime-700` | `#599700` |
+
+**coral**
+
+| Step | Token | Value |
+| --- | --- | --- |
+| 300 | `--joy-color-coral-300` | `#ff9c5e` |
+| 500 | `--joy-color-coral-500` | `#f97316` |
+| 700 | `--joy-color-coral-700` | `#ba4700` |
+
 ## Typography
 
 Sans: `'Plus Jakarta Sans', 'Inter', 'Anuphan', 'Noto Sans Thai', -apple-system, BlinkMacSystemFont, sans-serif`. Mono (code, tabular data): `JetBrains Mono, Menlo, monospace`. A 1.2 modular scale from a 16px body.
