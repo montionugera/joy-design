@@ -1384,8 +1384,9 @@
     "title": "Deterministic multi-viewport Playwright visual regression gate",
     "from_idea": "I-120",
     "created_at": "2026-12-02T02:54:00.341501+00:00",
-    "claimed_by": null,
-    "status": "open",
-    "release_version": null
+    "claimed_by": "claude-a6c35399",
+    "status": "claimed",
+    "release_version": null,
+    "claimed_at": "2026-12-02T02:54:09.422771+00:00"
   }
 ]
