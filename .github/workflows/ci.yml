@@ -199,6 +199,16 @@ jobs:
           SKIP_FLUTTER: ${{ github.event_name == 'pull_request' && needs.changes.outputs.flutter != 'true' && '1' || '' }}
         run: ./scripts/integration.sh
 
+      # Visual-regression diffs (actual/expected/diff PNGs) are the only way to judge a CI-only screenshot failure.
+      - name: Upload Playwright results on failure
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: playwright-test-results
+          path: apps/storybook-hub/test-results/
+          retention-days: 7
+          if-no-files-found: ignore
+
   # ── Job 2: Build & Push Image to GHCR ─────────────────────
   build-push-image:
     name: 🐳 Build & Push Image
