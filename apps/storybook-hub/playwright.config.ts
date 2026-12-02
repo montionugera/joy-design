@@ -19,6 +19,8 @@ const port = String(portNumber);
 
 export default defineConfig({
   testDir: "./tests",
+  snapshotPathTemplate:
+    "{testDir}/{testFilePath}-snapshots/{arg}-{projectName}{ext}",
   timeout: 60000,
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
