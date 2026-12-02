@@ -1378,5 +1378,17 @@
     "shipped_at": "2026-12-01T11:47:53.006333+00:00",
     "shipped_sha": "c393b461f7cc797d260bf61c561c11cae16e3927",
     "promoted_at": "2026-12-01T12:08:26.408404+00:00"
+  },
+  {
+    "id": "F-109",
+    "title": "Deterministic multi-viewport Playwright visual regression gate",
+    "from_idea": "I-120",
+    "created_at": "2026-12-02T02:54:00.341501+00:00",
+    "claimed_by": "claude-a6c35399",
+    "status": "shipped",
+    "release_version": "3.28",
+    "claimed_at": "2026-12-02T02:54:09.422771+00:00",
+    "shipped_at": "2026-12-02T03:18:55.720125+00:00",
+    "shipped_sha": "2724655a44f36c6ba627816df21389fabbcbccec"
   }
 ]

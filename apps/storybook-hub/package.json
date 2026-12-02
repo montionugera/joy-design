@@ -5,6 +5,8 @@
   "scripts": {
     "build": "node build.js",
     "test:a11y": "playwright test tests/a11y.spec.ts",
+    "test:e2e": "playwright test",
+    "test:visual": "playwright test tests/visual-regression.spec.ts",
     "dev": "echo 'Starting Storybook Hub on port 6008...'"
   },
   "devDependencies": {

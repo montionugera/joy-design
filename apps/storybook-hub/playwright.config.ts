@@ -19,6 +19,15 @@ const port = String(portNumber);
 
 export default defineConfig({
   testDir: "./tests",
+  snapshotPathTemplate:
+    "{testDir}/{testFilePath}-snapshots/{arg}-{projectName}{ext}",
+  // Font rasterisation differs per OS (CoreText vs FreeType), so screenshot baselines are kept per platform.
+  expect: {
+    toHaveScreenshot: {
+      pathTemplate:
+        "{testDir}/{testFilePath}-snapshots/{arg}-{projectName}-{platform}{ext}",
+    },
+  },
   timeout: 60000,
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
