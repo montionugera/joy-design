@@ -2,7 +2,7 @@
   import './mascot.css';
   import { rigModel, SPARKLES, ZZ, LUMA_MATRIX, plushFailed } from './yoji-rig.js';
   import { createYojiMotion, prefersReducedMotion } from './yoji-motion.js';
-  import { PLUSH_URLS } from './plush-urls.js';
+  import { PLUSH_ASSETS } from './plush-assets.js';
   import type { YojiRigProps } from './yoji-rig.js';
 
   let { shape, finish, set, palette, color, mood, eyes, size, interactive, showBubble, label, decorative }: YojiRigProps = $props();
@@ -79,7 +79,7 @@
           {@const key = m.plush.key}
           <image
             class="joy-yoji__plush"
-            href={PLUSH_URLS[key]}
+            href={PLUSH_ASSETS[key]}
             x="0"
             y="0"
             width="100"

@@ -41,7 +41,10 @@ function normalise(html) {
     return ids.get(raw);
   };
   const out = [];
-  const src = html.replace(/<!--[\s\S]*?-->/g, "");
+  // Svelte takes the bundler URL (static import), React and /rig take new URL(): compare the picture file only.
+  const src = html
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/href="[^"]*\/(yoji-[\w@-]+\.webp)"/g, 'href="$1"');
   for (const m of src.matchAll(/<(\/?)([\w-]+)([^>]*?)(\/?)>|([^<]+)/g)) {
     if (m[5] !== undefined) {
       const t = m[5].trim();
@@ -512,5 +515,31 @@ test("renderYojiRig rejects an id that is not a plain identifier (it lands unesc
     /plain identifier/,
   );
   assert.throws(() => yojiRigHtml({}, ""), /plain identifier/);
+  assert.throws(() => yojiRigHtml({}, undefined), /plain identifier/);
+  assert.throws(() => yojiRigHtml({}, null), /plain identifier/);
+  assert.throws(() => yojiRigHtml({}, 7), /plain identifier/);
   assert.match(yojiRigHtml({}, "hub-yoji-1"), /id="hub-yoji-1-body"/);
+});
+
+test("YojiRig.svelte takes plush URLs from static imports (PLUSH_ASSETS), so Vite SSR never emits file:///", async () => {
+  const { PLUSH_ASSETS } = await import("../src/plush-assets.js");
+  assert.deepStrictEqual(
+    Object.keys(PLUSH_ASSETS).sort(),
+    Object.keys(PLUSH_URLS).sort(),
+  );
+  for (const [key, url] of Object.entries(PLUSH_ASSETS))
+    assert.strictEqual(
+      url,
+      `/assets/${key}.webp`,
+      `${key} imports its own file`,
+    );
+  const svelteSrc = fs.readFileSync(
+    new URL("../src/YojiRig.svelte", import.meta.url),
+    "utf8",
+  );
+  assert.match(svelteSrc, /from '\.\/plush-assets\.js'/);
+  assert.doesNotMatch(svelteSrc, /plush-urls/);
+  const html = svelteHtml({ finish: "plush", shape: "octopus" });
+  assert.match(html, /href="\/assets\/yoji-fluffy-octopus\.webp"/);
+  assert.doesNotMatch(html, /file:/);
 });

@@ -23,7 +23,7 @@ const PUBLISHED = [
   { dir: 'brand', name: '@montionugera/joy-brand', version: '0.4.0', license: 'SEE LICENSE IN PROVENANCE.md', sideEffects: false, files: ['src', 'assets', 'PROVENANCE.md'] },
   { dir: 'react', name: '@montionugera/joy-react', version: '0.3.1', license: 'MIT', sideEffects: false, files: ['dist'] },
   { dir: 'svelte', name: '@montionugera/joy-svelte', version: '0.3.1', license: 'MIT', sideEffects: false, files: ['src/lib'] },
-  { dir: 'mascots', name: '@montionugera/joy-mascots', version: '0.3.0', license: 'SEE LICENSE IN PROVENANCE.md', sideEffects: ['*.css'], files: ['assets', 'dist', 'src/index.ts', 'src/index.d.ts', 'src/data.js', 'src/data.d.ts', 'src/urls.js', 'src/assets.js', 'src/assets.d.ts', 'src/yoji-rig.js', 'src/yoji-rig.d.ts', 'src/yoji-motion.js', 'src/yoji-motion.d.ts', 'src/plush-urls.js', 'src/plush-urls.d.ts', 'src/rig.js', 'src/rig.d.ts', 'src/mascot.css', 'src/*.svelte', 'PROVENANCE.md'] },
+  { dir: 'mascots', name: '@montionugera/joy-mascots', version: '0.3.0', license: 'SEE LICENSE IN PROVENANCE.md', sideEffects: ['*.css'], files: ['assets', 'dist', 'src/index.ts', 'src/index.d.ts', 'src/data.js', 'src/data.d.ts', 'src/urls.js', 'src/assets.js', 'src/assets.d.ts', 'src/yoji-rig.js', 'src/yoji-rig.d.ts', 'src/yoji-motion.js', 'src/yoji-motion.d.ts', 'src/plush-urls.js', 'src/plush-urls.d.ts', 'src/plush-assets.js', 'src/plush-assets.d.ts', 'src/rig.js', 'src/rig.d.ts', 'src/mascot.css', 'src/*.svelte', 'PROVENANCE.md'] },
 ];
 
 /** Every string leaf of an `exports` value. */
