@@ -92,6 +92,10 @@ function markup(m, id, urlOf) {
 
 /** Static YojiRig markup (SSR, static sites). `id` must be unique on the page; `urlOf` maps a plush key to its URL. */
 export function renderYojiRig(props, id, urlOf = plushUrl) {
+  if (!/^[A-Za-z][\w-]*$/.test(String(id)))
+    throw new TypeError(
+      `joy-mascots: renderYojiRig id must be a plain identifier, got ${JSON.stringify(id)}`,
+    );
   return markup(rigModel(props), id, urlOf);
 }
 

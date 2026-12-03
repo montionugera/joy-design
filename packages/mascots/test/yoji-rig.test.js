@@ -505,3 +505,12 @@ test("decorative: aria-hidden even with a label, and the thinking bubble is not 
     );
   }
 });
+
+test("renderYojiRig rejects an id that is not a plain identifier (it lands unescaped in id= and url(#...))", () => {
+  assert.throws(
+    () => yojiRigHtml({}, '"><img src=x onerror=alert(1)>'),
+    /plain identifier/,
+  );
+  assert.throws(() => yojiRigHtml({}, ""), /plain identifier/);
+  assert.match(yojiRigHtml({}, "hub-yoji-1"), /id="hub-yoji-1-body"/);
+});

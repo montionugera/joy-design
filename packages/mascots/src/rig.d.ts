@@ -17,7 +17,7 @@ export interface MountedYojiRig {
   destroy(): void;
 }
 
-/** Static YojiRig markup, identical to the Svelte and React components. `id` must be unique on the page. */
+/** Static YojiRig markup, identical to the Svelte and React components. `id` must be a unique plain identifier (letter, then letters, digits, _ or -); anything else throws. */
 export function renderYojiRig(
   props: YojiRigProps | undefined,
   id: string,
