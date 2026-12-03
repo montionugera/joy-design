@@ -28,6 +28,8 @@ function resolvePlayJoymifyDir() {
 const playJoymifyDir = resolvePlayJoymifyDir();
 const audioReadmePath = path.join(playJoymifyDir, 'web/art/audio/README.md');
 
+const ORIGINAL_LICENCE = 'Original (Joymify owner, all rights reserved)';
+
 // Static metadata fallback in case the external repo is absent
 const KNOWN_METADATA = {
   bombBlast: { source: 'Pixabay', licence: 'Pixabay Content License', title: 'Animated Cartoon Explosion Impact' },
@@ -54,6 +56,12 @@ const KNOWN_METADATA = {
   wwWolfHowl: { source: 'Mixkit', licence: 'Mixkit Sound Effects Free License', title: 'Lone wolf howling' },
   yieldAlert: { source: 'Mixkit', licence: 'Mixkit Sound Effects Free License', title: 'Digital quick tone' },
   yourTurn: { source: 'Pixabay', licence: 'Pixabay Content License', title: 'New Notification - 3' },
+  // F-110 warm acoustic UI cues: original deterministic synthesis, owner-approved 2026-12-03 (Gate B, Umi + Lucy).
+  tap: { source: 'Original', licence: ORIGINAL_LICENCE, title: 'Warm felt woodblock tap' },
+  card_select: { source: 'Original', licence: ORIGINAL_LICENCE, title: 'Muted marimba G4 select' },
+  card_flip: { source: 'Original', licence: ORIGINAL_LICENCE, title: 'Linen card flip with wooden settle' },
+  wrong: { source: 'Original', licence: ORIGINAL_LICENCE, title: 'Gentle descending wooden D4-A3' },
+  milestone: { source: 'Original', licence: ORIGINAL_LICENCE, title: 'Warm marimba and celesta major-9th arpeggio' },
 };
 
 const ELEVEN_LABS_GAME_CUES = new Set([
@@ -185,7 +193,7 @@ export interface SfxManifestEntry {
   name: string;
   file: string;
   durationMs: number;
-  source: 'Pixabay' | 'Mixkit' | 'ElevenLabs';
+  source: 'Pixabay' | 'Mixkit' | 'ElevenLabs' | 'Original';
   licence: string;
   title: string;
 }

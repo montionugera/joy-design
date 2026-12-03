@@ -4,8 +4,8 @@ import { fileURLToPath } from "node:url";
 import { SVG_ORNAMENTS } from "../../packages/tokens/scripts/genres.mjs";
 import { MARK, WORDMARK, heroLattice, wordmarkLayout, markScale } from "../../packages/brand/src/index.js";
 import { MASCOTS, POSES } from "../../packages/mascots/src/data.js";
-import { SHAPES as YOJI_SHAPES, COLORS as YOJI_COLORS, EYE_PRESETS as YOJI_EYES, MOODS as YOJI_MOODS } from "../../packages/mascots/src/yoji-rig.js";
-import { yojiRigHtml } from "../../packages/mascots/scripts/yoji-rig-html.mjs";
+import { SHAPES as YOJI_SHAPES, COLORS as YOJI_COLORS, EYE_PRESETS as YOJI_EYES, MOODS as YOJI_MOODS, PALETTES as YOJI_PALETTES, VELVET_SHAPES as YOJI_VELVET } from "../../packages/mascots/src/yoji-rig.js";
+import { renderYojiRig } from "../../packages/mascots/src/rig.js";
 import { highlightCodeToHtml } from "../../packages/react/src/syntax-highlighter.ts";
 import { renderMermaidToSvg } from "../../packages/react/src/mermaid-renderer.ts";
 
@@ -14,7 +14,9 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // F-108: YojiRig cells. The rig CSS ships in joy-mascots' mascot.css, inlined once into the Mascots view.
 const yojiCss = fs.readFileSync(path.join(__dirname, "../../packages/mascots/src/mascot.css"), "utf8");
 let yojiSeq = 0;
-const yoji = (props) => yojiRigHtml(props, `hub-yoji-${++yojiSeq}`);
+// Plush pictures are copied next to the mascot pictures below. Absolute, because the portal root (/) renders this
+// page too before it redirects to /design/, and SVG <image> loads eagerly (the <img> mascots are loading="lazy").
+const yoji = (props) => renderYojiRig(props, `hub-yoji-${++yojiSeq}`, (key) => `/design/mascots/${key}.webp`);
 const outDir = path.join(__dirname, "dist");
 // The hub badges show the last promoted release (.release.json, kept by psrw); fail loudly if absent.
 const releaseVersion = JSON.parse(fs.readFileSync(path.join(__dirname, "../../.release.json"), "utf8")).last_promoted_version;
@@ -5570,9 +5572,9 @@ ${navigationHtml}
         ).join("")}
         <style>${yojiCss}</style>
         <div class="playground-box" id="hub-yoji-rig">
-          <div class="playground-header"><h3 style="margin: 0; font-size: var(--joy-font-size-lg);">Modular vector rig</h3><span>&lt;YojiRig /&gt;: 5 shapes, 5 colors, 12 eyes, 6 moods</span></div>
+          <div class="playground-header"><h3 style="margin: 0; font-size: var(--joy-font-size-lg);">Modular vector rig</h3><span>&lt;YojiRig /&gt;: 16 shapes, 5 colors, 12 eyes, 6 moods</span></div>
           <div class="canvas" style="display: flex; flex-wrap: wrap; gap: var(--joy-space-4); justify-content: center;">
-            ${YOJI_SHAPES.map((shape, i) => `<figure style="margin: 0; text-align: center;">${yoji({ shape, color: YOJI_COLORS[i], size: 64 })}<figcaption style="font-size: var(--joy-font-size-sm); color: var(--joy-text-secondary);">${shape} / ${YOJI_COLORS[i]}</figcaption></figure>`).join("")}
+            ${YOJI_SHAPES.map((shape, i) => `<figure style="margin: 0; text-align: center;">${yoji({ shape, color: YOJI_COLORS[i % YOJI_COLORS.length], size: 64 })}<figcaption style="font-size: var(--joy-font-size-sm); color: var(--joy-text-secondary);">${shape} / ${YOJI_COLORS[i % YOJI_COLORS.length]}</figcaption></figure>`).join("")}
           </div>
           <div class="canvas" style="display: flex; flex-wrap: wrap; gap: var(--joy-space-6); justify-content: center; padding-top: var(--joy-space-5);">
             ${[["thinking", "Yoji is thinking"], ["sleepy", "Yoji is sleepy"], ["cheer", "Yoji cheers"]].map(([mood, label]) => `<figure style="margin: 0; text-align: center;">${yoji({ mood, label, showBubble: true, size: 72, interactive: true })}<figcaption style="font-size: var(--joy-font-size-sm); color: var(--joy-text-secondary);">${mood} + bubble</figcaption></figure>`).join("")}
@@ -5585,6 +5587,34 @@ ${navigationHtml}
                 ${YOJI_MOODS.map((mood) => `<tr><th scope="row">${mood}</th>${YOJI_EYES.map((eyes) => `<td style="text-align: center;">${yoji({ mood, eyes, size: 40 })}</td>`).join("")}</tr>`).join("")}
               </tbody>
             </table>
+          </div>
+        </div>
+        <div class="playground-box" id="hub-yoji-plush">
+          <div class="playground-header"><h3 style="margin: 0; font-size: var(--joy-font-size-lg);">Plush finish</h3><span>finish="plush": one golden picture per shape, tinted at runtime by set, palette and color</span></div>
+          <div class="hub-scroll-x" tabindex="0" role="region" aria-label="YojiRig 16 shapes, flat and plush">
+            <table class="tokens-table">
+              <caption style="text-align: start; font-size: var(--joy-font-size-sm); color: var(--joy-text-secondary); padding: var(--joy-space-2) var(--joy-space-3);">16 shapes (rows): flat vector, plush fluffy, plush velvet (5 shapes)</caption>
+              <thead><tr><th scope="col">shape</th><th scope="col">flat</th><th scope="col">fluffy</th><th scope="col">velvet</th></tr></thead>
+              <tbody>
+                ${YOJI_SHAPES.map((shape, i) => {
+                  const look = { shape, color: YOJI_COLORS[i % YOJI_COLORS.length], eyes: YOJI_EYES[i % YOJI_EYES.length], size: 56 };
+                  const velvet = YOJI_VELVET.includes(shape) ? yoji({ ...look, finish: "plush", set: "velvet" }) : "";
+                  return `<tr><th scope="row">${shape}</th><td style="text-align: center;">${yoji(look)}</td><td style="text-align: center;">${yoji({ ...look, finish: "plush" })}</td><td style="text-align: center;">${velvet}</td></tr>`;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+          <div class="hub-scroll-x" tabindex="0" role="region" aria-label="YojiRig plush palettes by color (grid, scrolls sideways)">
+            <table class="tokens-table" style="min-width: 520px;">
+              <caption style="text-align: start; font-size: var(--joy-font-size-sm); color: var(--joy-text-secondary); padding: var(--joy-space-2) var(--joy-space-3);">3 palettes (rows) x 5 colors (columns), fluffy octopus</caption>
+              <thead><tr><th scope="col">palette</th>${YOJI_COLORS.map((c) => `<th scope="col">${c}</th>`).join("")}</tr></thead>
+              <tbody>
+                ${YOJI_PALETTES.map((palette) => `<tr><th scope="row">${palette}</th>${YOJI_COLORS.map((color) => `<td style="text-align: center;">${yoji({ finish: "plush", shape: "octopus", palette, color, mood: "cheer", size: 64 })}</td>`).join("")}</tr>`).join("")}
+              </tbody>
+            </table>
+          </div>
+          <div class="canvas" style="display: flex; flex-wrap: wrap; gap: var(--joy-space-5); align-items: flex-end; justify-content: center; padding-top: var(--joy-space-5);">
+            ${[24, 64, 128].flatMap((size) => [["flat", {}], ["plush", { finish: "plush" }]].map(([finish, extra]) => `<figure style="margin: 0; text-align: center;">${yoji({ shape: "ghost", color: "cobalt", eyes: "sparkle", size, ...extra })}<figcaption style="font-size: var(--joy-font-size-sm); color: var(--joy-text-secondary);">${finish} ${size}px</figcaption></figure>`)).join("")}
           </div>
         </div>
       </section>

@@ -100,6 +100,9 @@
 .joy-yoji__eye-shadow { opacity: 0.22; }
 .joy-yoji__eye-shadow--fill { fill: var(--joy-color-ink-500); }
 .joy-yoji__eye-shadow--line { stroke: var(--joy-color-ink-500); }
+/* F-110 plush: the tinted picture replaces body, rim and shine; a stronger ink shadow keeps cream eyes legible on fur. */
+.joy-yoji__plush { pointer-events: none; }
+.joy-yoji--finish-plush .joy-yoji__eye-shadow { opacity: 0.3; }
 
 .joy-yoji__rig,
 .joy-yoji__motion,

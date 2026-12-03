@@ -1,6 +1,27 @@
-export type YojiShape = "honey" | "capsule" | "cloud" | "drop" | "squircle";
+export type YojiShape =
+  | "honey"
+  | "capsule"
+  | "cloud"
+  | "drop"
+  | "squircle"
+  | "circle"
+  | "pebble"
+  | "triangle"
+  | "hexagon"
+  | "square"
+  | "diamond"
+  | "pentagon"
+  | "ghost"
+  | "jelly"
+  | "octopus"
+  | "star";
 export type YojiFinish = "flat" | "plush";
 export type YojiColor = "honey" | "cobalt" | "violet" | "lime" | "coral";
+/** Plush picture set. Velvet covers honey, capsule, cloud, drop, squircle; other shapes use fluffy. */
+export type YojiSet = "fluffy" | "velvet";
+export type YojiPalette = "soft" | "vivid" | "cozy";
+/** A named ramp or any 3- or 6-digit hex color string. */
+export type YojiColorInput = YojiColor | `#${string}`;
 export type YojiMood =
   "idle" | "thinking" | "cheer" | "try-again" | "sleepy" | "focused";
 export type EyePreset =
@@ -21,10 +42,14 @@ export type YojiAccessory = "dots" | "zz" | "sparkles";
 export interface YojiRigProps {
   /** Body silhouette. Default 'honey'. */
   shape?: YojiShape;
-  /** 'plush' is accepted but renders 'flat' until the @3x plush bases ship. Default 'flat'. */
+  /** 'flat' (vector, no download) or 'plush' (tinted picture; falls back to flat if it fails to load). Default 'flat'. */
   finish?: YojiFinish;
-  /** Body color, from the joy-tokens mascot ramps. Default 'honey'. */
-  color?: YojiColor;
+  /** Plush picture set. Default from setYojiDefaults(), initially 'fluffy'. */
+  set?: YojiSet;
+  /** Plush tint palette for named colors. Default from setYojiDefaults(), initially 'soft'. */
+  palette?: YojiPalette;
+  /** Body color: a joy-tokens mascot ramp name or a hex color. Default 'honey'. */
+  color?: YojiColorInput;
   /** Default 'idle'. Each mood picks default eyes, body pose and accessory. */
   mood?: YojiMood;
   /** Overrides the mood's eyes. */
@@ -37,6 +62,15 @@ export interface YojiRigProps {
   showBubble?: boolean;
   /** Accessible name. Empty or missing = decorative (aria-hidden). */
   label?: string;
+  /** Forces decorative: aria-hidden, label ignored, and the thinking bubble is not a live region. */
+  decorative?: boolean;
+}
+
+export interface YojiPlush {
+  /** Key into PLUSH_URLS (plush-urls.js). */
+  key: string;
+  /** feFuncR/G/B tableValues, 33 entries each. */
+  table: { r: string; g: string; b: string };
 }
 
 export interface YojiEye {
@@ -46,25 +80,55 @@ export interface YojiEye {
 
 export interface YojiRigModel {
   shape: YojiShape;
-  color: YojiColor;
+  /** A named color, or the normalised lowercase "#rrggbb". */
+  color: YojiColor | `#${string}`;
   mood: YojiMood;
   eyes: EyePreset;
-  finish: "flat";
+  finish: YojiFinish;
+  set: YojiSet;
+  palette: YojiPalette;
   size: number;
   label: string;
+  decorative: boolean;
   interactive: boolean;
   accessory: YojiAccessory | null;
   className: string;
+  style: string;
+  plush: YojiPlush | null;
   bodyPath: string;
   shinePath: string;
   faceTransform: string;
   gazeTransform: (gx: number, gy: number) => string;
   eyePaths: readonly YojiEye[];
   svgA11y: { role: "img"; "aria-label": string } | { "aria-hidden": "true" };
+  bubbleA11y:
+    { role: "status"; "aria-live": "polite" } | { "aria-hidden": "true" };
 }
 
 export const SHAPES: readonly YojiShape[];
 export const FINISHES: readonly YojiFinish[];
+export const SETS: readonly YojiSet[];
+export const VELVET_SHAPES: readonly YojiShape[];
+export const PALETTES: readonly YojiPalette[];
+export const LUMA_MATRIX: string;
+export const TINT_STOPS: Readonly<
+  Record<
+    YojiPalette,
+    Record<YojiColor, readonly (readonly [number, number, number])[]>
+  >
+>;
+export function hexColor(value: unknown): `#${string}` | null;
+export function stopsFromHex(hex: string): [number, number, number][];
+export function tintTable(stops: readonly (readonly number[])[]): {
+  r: string;
+  g: string;
+  b: string;
+};
+export function setYojiDefaults(next?: {
+  set?: YojiSet;
+  palette?: YojiPalette;
+}): { set: YojiSet; palette: YojiPalette };
+export function getYojiDefaults(): { set: YojiSet; palette: YojiPalette };
 export const COLORS: readonly YojiColor[];
 export const MOODS: readonly YojiMood[];
 export const EYE_PRESETS: readonly EyePreset[];
@@ -84,3 +148,6 @@ export const SIZE_MAX: 256;
 export const SIZE_DEFAULT: 64;
 export function clampRigSize(size: unknown): number;
 export function rigModel(props?: YojiRigProps): YojiRigModel;
+
+/** Records a plush picture that failed to load (warns once per key in dev) and returns the key to render flat. */
+export function plushFailed(key: string): string;

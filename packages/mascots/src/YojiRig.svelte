@@ -1,13 +1,18 @@
 <script lang="ts">
   import './mascot.css';
-  import { rigModel, SPARKLES, ZZ } from './yoji-rig.js';
+  import { rigModel, SPARKLES, ZZ, LUMA_MATRIX, plushFailed } from './yoji-rig.js';
   import { createYojiMotion, prefersReducedMotion } from './yoji-motion.js';
+  import { PLUSH_URLS } from './plush-urls.js';
   import type { YojiRigProps } from './yoji-rig.js';
 
-  let { shape, finish, color, mood, eyes, size, interactive, showBubble, label }: YojiRigProps = $props();
+  let { shape, finish, set, palette, color, mood, eyes, size, interactive, showBubble, label, decorative }: YojiRigProps = $props();
 
   const uid = $props.id();
-  const m = $derived(rigModel({ shape, finish, color, mood, eyes, size, interactive, showBubble, label }));
+  let failedKey: string | null = $state(null);
+  const rigProps = $derived({ shape, finish, set, palette, color, mood, eyes, size, interactive, showBubble, label, decorative });
+  const asked = $derived(rigModel(rigProps));
+  // A plush picture that failed to load renders flat; a different picture gets a fresh try.
+  const m = $derived(asked.plush && asked.plush.key === failedKey ? rigModel({ ...rigProps, finish: 'flat' }) : asked);
   const moodKey = $derived(m.mood);
   const isInteractive = $derived(m.interactive);
   const REST = { blink: false, x: 0, y: 0, hop: false };
@@ -45,21 +50,48 @@
   data-mood={m.mood}
   data-eyes={m.eyes}
   data-finish={m.finish}
-  style="width:{m.size}px;height:{m.size}px"
+  data-set={m.plush ? m.set : undefined}
+  data-palette={m.plush ? m.palette : undefined}
+  style={m.style}
 >
   <svg class="joy-yoji__svg" viewBox="0 0 100 100" width={m.size} height={m.size} focusable="false" {...m.svgA11y}>
     <defs>
-      <radialGradient id="{uid}-body" cx="0.38" cy="0.3" r="0.78">
-        <stop class="joy-yoji__stop joy-yoji__stop--hi" offset="0" />
-        <stop class="joy-yoji__stop joy-yoji__stop--mid" offset="0.55" />
-        <stop class="joy-yoji__stop joy-yoji__stop--lo" offset="1" />
-      </radialGradient>
+      {#if m.plush}
+        <filter id="{uid}-tint" color-interpolation-filters="sRGB">
+          <feColorMatrix type="matrix" values={LUMA_MATRIX} />
+          <feComponentTransfer>
+            <feFuncR type="table" tableValues={m.plush.table.r} />
+            <feFuncG type="table" tableValues={m.plush.table.g} />
+            <feFuncB type="table" tableValues={m.plush.table.b} />
+          </feComponentTransfer>
+        </filter>
+      {:else}
+        <radialGradient id="{uid}-body" cx="0.38" cy="0.3" r="0.78">
+          <stop class="joy-yoji__stop joy-yoji__stop--hi" offset="0" />
+          <stop class="joy-yoji__stop joy-yoji__stop--mid" offset="0.55" />
+          <stop class="joy-yoji__stop joy-yoji__stop--lo" offset="1" />
+        </radialGradient>
+      {/if}
     </defs>
     <g class="joy-yoji__rig">
       <g class="joy-yoji__motion">
-        <path class="joy-yoji__body" d={m.bodyPath} fill="url(#{uid}-body)" />
-        <path class="joy-yoji__rim" d={m.bodyPath} />
-        <path class="joy-yoji__shine" d={m.shinePath} />
+        {#if m.plush}
+          {@const key = m.plush.key}
+          <image
+            class="joy-yoji__plush"
+            href={PLUSH_URLS[key]}
+            x="0"
+            y="0"
+            width="100"
+            height="100"
+            filter="url(#{uid}-tint)"
+            onerror={() => (failedKey = plushFailed(key))}
+          />
+        {:else}
+          <path class="joy-yoji__body" d={m.bodyPath} fill="url(#{uid}-body)" />
+          <path class="joy-yoji__rim" d={m.bodyPath} />
+          <path class="joy-yoji__shine" d={m.shinePath} />
+        {/if}
         <g class="joy-yoji__gaze" style="transform:{m.gazeTransform(motion.x, motion.y)}">
           <g class="joy-yoji__face" transform={m.faceTransform}>
             {#key m.eyes}
@@ -87,7 +119,7 @@
     {/if}
   </svg>
   {#if m.accessory === 'dots'}
-    <span class="joy-yoji__bubble joy-thinking-dots joy-thinking-dots--sm" role="status" aria-live="polite">
+    <span class="joy-yoji__bubble joy-thinking-dots joy-thinking-dots--sm" {...m.bubbleA11y}>
       <span class="joy-thinking-dots__dot" aria-hidden="true"></span>
       <span class="joy-thinking-dots__dot" aria-hidden="true"></span>
       <span class="joy-thinking-dots__dot" aria-hidden="true"></span>

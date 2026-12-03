@@ -35,4 +35,21 @@ const reactBadPose: ReactProps = { pose: 'cheerr' };
 const poses: readonly MascotPose[] = POSES;
 const ids: readonly MascotId[] = MASCOTS.map((m) => m.id);
 
-export { ok, badName, badPose, reactOk, reactBadName, reactBadPose, poses, ids };
+import { mountYojiRig, renderYojiRig, rigModel, createYojiMotion, setYojiDefaults, SHAPES } from '../../src/rig.js';
+import type { MountedYojiRig, YojiRigProps } from '../../src/rig.js';
+
+const plushProps: YojiRigProps = { finish: 'plush', set: 'velvet', palette: 'cozy', shape: 'octopus', color: '#e879a8', decorative: true };
+// @ts-expect-error unknown shape
+const badShape: YojiRigProps = { shape: 'blob' };
+// @ts-expect-error unknown palette
+const badPalette: YojiRigProps = { palette: 'neon' };
+// @ts-expect-error a color is a ramp name or a #hex string
+const badColor: YojiRigProps = { color: 'pink' };
+const mounted: MountedYojiRig = mountYojiRig(document.body, plushProps);
+mounted.update({ mood: 'cheer' });
+const html: string = renderYojiRig(plushProps, 'id');
+const shapeCount: number = SHAPES.length + rigModel(plushProps).size;
+setYojiDefaults({ set: 'fluffy' });
+createYojiMotion({ mood: 'idle' }).stop();
+
+export { ok, badName, badPose, reactOk, reactBadName, reactBadPose, poses, ids, badShape, badPalette, badColor, html, shapeCount };

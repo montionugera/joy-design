@@ -137,20 +137,23 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ## Sound effects
 
-Shared sound effects library containing 51 short game audio clips as mono 96 kbps MP3 files (peak normalized to -12 dBFS) powering the Joymify ecosystem, with TypeScript manifest and Web Audio player (`createSfxPlayer`) exported via `@montionugera/joy-brand/sfx`.
+Shared sound effects library containing 56 short audio clips (51 game cues as mono 96 kbps MP3 files peak normalized to -12 dBFS, plus 5 warm acoustic UI cues at 128 kbps) powering the Joymify ecosystem, with TypeScript manifest and Web Audio player (`createSfxPlayer`) exported via `@montionugera/joy-brand/sfx`.
 
 ### Source of the audio clips
-The clips originate from three sources:
+The clips originate from four sources:
 1. **Pixabay** (13 clips): Free library sound effects under the Pixabay Content License, trimmed to the first pulse (≤2 s; `wwDawnChime` keeps bell tail), mono 96 kbps.
 2. **Mixkit** (11 clips): Free library sound effects under the Mixkit Sound Effects Free License, trimmed and normalized.
 3. **ElevenLabs** (27 clips: 7 game cues + 20 reaction emote cues): Generated with ElevenLabs Sound Effects (model v3, mono 96 kbps via `lame -m m -b 96`).
+4. **Original** (5 clips, F-110): `tap`, `card_select`, `card_flip`, `wrong`, `milestone`, warm acoustic UI cues made by original deterministic synthesis at $0 for the Yoji plush track (TASK-DESIGN-YOJI-PLUSH), owner-approved on 2026-12-03 after the Gate B ear check (Umi and Lucy). 44.1 kHz, 128 kbps MP3, mono except `milestone` (subtle stereo); 26.5 KB together. No third-party audio is used.
 
-### Full Inventory (51 Clips)
+### Full Inventory (56 Clips)
 
 | Cue | Source | Title / Prompt | Licence |
 |---|---|---|---|
 | `bombBlast` | Pixabay | Animated Cartoon Explosion Impact | Pixabay Content License |
 | `buyPower` | ElevenLabs | ElevenLabs Sound Effects take #1 | ElevenLabs (commercial terms follow-up) |
+| `card_flip` | Original | Linen card flip with wooden settle | Original (Joymify owner, all rights reserved) |
+| `card_select` | Original | Muted marimba G4 select | Original (Joymify owner, all rights reserved) |
 | `damageHit` | ElevenLabs | ElevenLabs Sound Effects take #1 | ElevenLabs (commercial terms follow-up) |
 | `dawnBreak` | Pixabay | Chime sound | Pixabay Content License |
 | `diceRoll` | Pixabay | rolling dice 2 | Pixabay Content License |
@@ -184,16 +187,19 @@ The clips originate from three sources:
 | `kaijuShopBuy` | Pixabay | Power Up 01A | Pixabay Content License |
 | `laserHit` | Mixkit | Laser weapon shot | Mixkit Sound Effects Free License |
 | `loss` | Mixkit | Losing drums | Mixkit Sound Effects Free License |
+| `milestone` | Original | Warm marimba and celesta major-9th arpeggio | Original (Joymify owner, all rights reserved) |
 | `nightFall` | ElevenLabs | ElevenLabs Sound Effects take #1 | ElevenLabs (commercial terms follow-up) |
 | `powerBurst` | Mixkit | Sci fi plasma gun power up | Mixkit Sound Effects Free License |
 | `reveal` | ElevenLabs | ElevenLabs Sound Effects take #1 | ElevenLabs (commercial terms follow-up) |
 | `roar` | ElevenLabs | ElevenLabs Sound Effects take #1 | ElevenLabs (commercial terms follow-up) |
 | `shieldBlock` | Pixabay | Shield Block Shortsword | Pixabay Content License |
+| `tap` | Original | Warm felt woodblock tap | Original (Joymify owner, all rights reserved) |
 | `unlockChime` | Pixabay | Achievement Unlocked | Pixabay Content License |
 | `voteLock` | Mixkit | Gaming lock | Mixkit Sound Effects Free License |
 | `warn` | Pixabay | Warning Notification | Pixabay Content License |
 | `win` | Mixkit | Video game win | Mixkit Sound Effects Free License |
 | `wireCut` | Pixabay | Scissors Snip 1 | Pixabay Content License |
+| `wrong` | Original | Gentle descending wooden D4-A3 | Original (Joymify owner, all rights reserved) |
 | `wwDawnChime` | Pixabay | Single Church Bell 2 | Pixabay Content License |
 | `wwExecutionDrum` | Mixkit | Cinematic mystery trailer drum hit | Mixkit Sound Effects Free License |
 | `wwNightWind` | ElevenLabs | ElevenLabs Sound Effects take #1 | ElevenLabs (commercial terms follow-up) |
@@ -205,4 +211,5 @@ The clips originate from three sources:
 - **Pixabay Content License**: Permitted for commercial and non-commercial use with no attribution required. See https://pixabay.com/service/license-summary/
 - **Mixkit Sound Effects Free License**: Permitted for commercial and non-commercial projects with no attribution required. See https://mixkit.co/license/#sfxFree
 - **ElevenLabs**: Generated with the owner's ElevenLabs account. Owner follow-up: confirmed owner decision (2026-11-09) to include these 27 clips with an open action to review plan commercial terms before external distribution.
+- **Original**: The 5 F-110 UI cues belong to the owner of Joymify. All rights reserved, under the same terms as the rest of this package.
 - **Code & Metadata**: The manifest, TypeScript definitions, and player code are owned by Joymify. All rights reserved.

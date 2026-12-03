@@ -5,19 +5,20 @@ import fs from 'node:fs';
 const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 const provenance = fs.readFileSync(new URL('../PROVENANCE.md', import.meta.url), 'utf8');
 
-test('GitHub Packages registry like the other packages, owner licence, version 0.2.0', () => {
+test('GitHub Packages registry like the other packages, owner licence, version 0.3.0', () => {
   assert.strictEqual(pkg.name, '@montionugera/joy-mascots');
-  // F-108: 0.2.0 adds YojiRig.
-  assert.strictEqual(pkg.version, '0.2.0');
+  // F-108: 0.2.0 adds YojiRig. F-110: 0.3.0 adds plush, 16 shapes and the framework-free ./rig entry.
+  assert.strictEqual(pkg.version, '0.3.0');
   assert.strictEqual(pkg.license, 'SEE LICENSE IN PROVENANCE.md');
   assert.strictEqual(pkg.publishConfig.registry, 'https://npm.pkg.github.com');
 });
 
-test('files ship the pictures, shared data and stylesheet; exports expose root, react, data, css', () => {
-  for (const f of ['assets', 'dist', 'src/data.js', 'src/data.d.ts', 'src/yoji-rig.js', 'src/yoji-rig.d.ts', 'src/yoji-motion.js', 'src/yoji-motion.d.ts', 'src/urls.js', 'src/assets.js', 'src/assets.d.ts', 'src/mascot.css', 'src/*.svelte', 'PROVENANCE.md']) {
+test('files ship the pictures, shared data and stylesheet; exports expose root, react, data, rig, css', () => {
+  for (const f of ['assets', 'dist', 'src/data.js', 'src/data.d.ts', 'src/yoji-rig.js', 'src/yoji-rig.d.ts', 'src/yoji-motion.js', 'src/yoji-motion.d.ts', 'src/plush-urls.js', 'src/plush-urls.d.ts', 'src/rig.js', 'src/rig.d.ts', 'src/urls.js', 'src/assets.js', 'src/assets.d.ts', 'src/mascot.css', 'src/*.svelte', 'PROVENANCE.md']) {
     assert.ok(pkg.files.includes(f), `files includes ${f}`);
   }
-  assert.deepStrictEqual(Object.keys(pkg.exports).sort(), ['.', './data', './mascot.css', './react']);
+  assert.deepStrictEqual(Object.keys(pkg.exports).sort(), ['.', './data', './mascot.css', './react', './rig']);
+  assert.deepStrictEqual(pkg.exports['./rig'], { types: './src/rig.d.ts', default: './src/rig.js' });
 });
 
 test('PROVENANCE says the art is the owner\'s, all rights reserved, published publicly', () => {
