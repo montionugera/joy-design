@@ -1,6 +1,6 @@
 {
   "name": "@montionugera/joy-mascots",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "license": "SEE LICENSE IN PROVENANCE.md",
   "repository": {
@@ -25,6 +25,10 @@
     "src/yoji-rig.d.ts",
     "src/yoji-motion.js",
     "src/yoji-motion.d.ts",
+    "src/plush-urls.js",
+    "src/plush-urls.d.ts",
+    "src/rig.js",
+    "src/rig.d.ts",
     "src/mascot.css",
     "src/*.svelte",
     "PROVENANCE.md"
@@ -47,13 +51,18 @@
       "types": "./src/data.d.ts",
       "default": "./src/data.js"
     },
+    "./rig": {
+      "types": "./src/rig.d.ts",
+      "default": "./src/rig.js"
+    },
     "./mascot.css": "./src/mascot.css"
   },
   "scripts": {
     "assets": "node scripts/build-assets.mjs",
     "build": "tsc -p tsconfig.build.json",
     "test": "node --test test/*.test.js && node --conditions=browser --test test/dom/*.test.js",
-    "check": "svelte-check --tsconfig ./tsconfig.json --threshold error"
+    "check": "svelte-check --tsconfig ./tsconfig.json --threshold error",
+    "plush": "node scripts/build-plush-assets.mjs"
   },
   "peerDependencies": {
     "react": "^19.0.0",

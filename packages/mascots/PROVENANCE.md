@@ -8,3 +8,10 @@ The characters were designed by the owner of Joymify. The pictures were redrawn 
 
 ## 3. Licence
 The art belongs to the owner of Joymify. All rights reserved. The pictures are published publicly in this package (GitHub Packages; earlier versions also on npmjs.org) so Joymify apps can install them; publishing does not grant any licence to copy, resell or reuse them elsewhere. The package code (components, data, scripts) is under the same terms. No third-party code or art is bundled.
+
+## 4. Yoji plush pictures (0.3.0)
+The plush YojiRig pictures are original art owned by the owner of Joymify (all rights reserved, same terms as section 3). They were generated at no cost in ChatGPT (`gpt-image`, ChatGPT Web) on 2026-12-03 from Umi's eyeless briefs (TASK-DESIGN-YOJI-PLUSH) and approved by the owner at Gate B the same day:
+- **fluffy** (16 shapes: honey, capsule, cloud, drop, squircle, circle, pebble, triangle, hexagon, square, diamond, pentagon, ghost, jelly, octopus, star): golden pom-pom plush masters, 512px, from the owner's reference.
+- **velvet** (5 shapes: honey, capsule, cloud, drop, squircle): micro-velvet plush masters, 1024px.
+
+Each picture is one golden master with no eyes, mouth or accessories; the vector eyes and the color are added at runtime. `scripts/build-plush-assets.mjs` converts the masters with sharp into `assets/yoji-<set>-<shape>.webp` (256px, WebP Q90) and `@2x.webp` (512px, Q86), and into 384px 8-bit PNGs for the Swift package (`packages/swift/Sources/JoyDesign/Resources/Plush`). The vector bodies of the 11 new shapes were traced from the fluffy masters by `scripts/trace-bodies.mjs`, so flat and plush share a silhouette.

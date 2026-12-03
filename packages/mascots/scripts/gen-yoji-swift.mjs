@@ -14,6 +14,11 @@ import {
   EYES,
   ZZ,
   SPARKLES,
+  COLORS,
+  PALETTES,
+  VELVET_SHAPES,
+  TINT_STOPS,
+  tintTable,
 } from "../src/yoji-rig.js";
 import * as motion from "../src/yoji-motion.js";
 
@@ -34,6 +39,17 @@ export function generate() {
   const eyes = EYE_PRESETS.map(
     (e) =>
       `        ${q(e)}: [${EYES[e].map((eye) => `Eye(isLine: ${eye.kind === "line"}, path: ${q(eye.d)})`).join(", ")}],`,
+  );
+  const tints = PALETTES.flatMap((p) =>
+    COLORS.map((c) => {
+      const t = tintTable(TINT_STOPS[p][c]);
+      const row = (v) =>
+        `[${v
+          .split(" ")
+          .map((x) => num(Number(x)))
+          .join(", ")}]`;
+      return `        ${q(`${p}/${c}`)}: [${row(t.r)}, ${row(t.g)}, ${row(t.b)}],`;
+    }),
   );
   const moodEyes = MOODS.map((m) => `        ${q(m)}: ${q(MOOD_EYES[m])},`);
   const moodAccessory = Object.entries(MOOD_ACCESSORY).map(
@@ -94,6 +110,15 @@ ${moodAccessory.join("\n")}
 
     static let zz: [String] = [${ZZ.map(q).join(", ")}]
     static let sparkles: [String] = [${SPARKLES.map(q).join(", ")}]
+
+    /// Plush shapes that have a velvet picture; the rest use fluffy.
+    static let velvetShapes: Set<String> = [${VELVET_SHAPES.map(q).join(", ")}]
+
+    /// Plush tint, keyed "palette/color": R, G and B tables of 33 entries mapping luminance 0...1
+    /// (0.36 R + 0.54 G + 0.10 B of the golden master) to the color ramp, like the web feComponentTransfer.
+    static let tintTables: [String: [[Double]]] = [
+${tints.join("\n")}
+    ]
 }
 
 enum YojiTiming {

@@ -44,8 +44,8 @@ test('the built dist/react.js loads in plain Node and renders the same image as 
   // The .js extensions in the sources are what make this work; build the shipped artefact and import it.
   execFileSync(path.resolve('node_modules/.bin/tsc'), ['-p', 'tsconfig.build.json'], { stdio: 'pipe' });
   const built = await import('../dist/react.js');
-  // F-108: joy-mascots 0.2.0 adds YojiRig and its option lists to the React entry.
-  assert.deepStrictEqual(Object.keys(built).sort(), ['COLORS', 'EYE_PRESETS', 'MASCOTS', 'MOODS', 'MOOD_EYES', 'Mascot', 'POSES', 'SHAPES', 'YojiRig', 'assetUrl']);
+  // F-108: joy-mascots 0.2.0 adds YojiRig and its option lists; F-110 (0.3.0) adds finish/set/palette lists and the defaults helper.
+  assert.deepStrictEqual(Object.keys(built).sort(), ['COLORS', 'EYE_PRESETS', 'FINISHES', 'MASCOTS', 'MOODS', 'MOOD_EYES', 'Mascot', 'PALETTES', 'POSES', 'SETS', 'SHAPES', 'YojiRig', 'assetUrl', 'getYojiDefaults', 'setYojiDefaults']);
   assert.strictEqual(built.MASCOTS.length, 7);
   const props = { name: 'rex', pose: 'cheer', label: 'Rex' };
   assert.deepStrictEqual(
@@ -55,4 +55,6 @@ test('the built dist/react.js loads in plain Node and renders the same image as 
   const { YojiRig } = await import('../src/react/YojiRig.tsx');
   const rig = { shape: 'cloud', color: 'violet', mood: 'thinking', showBubble: true, label: 'Yoji' };
   assert.strictEqual(renderToStaticMarkup(h(built.YojiRig, rig)), renderToStaticMarkup(h(YojiRig, rig)), 'built YojiRig matches src');
+  const plush = { shape: 'octopus', finish: 'plush', palette: 'cozy', color: 'coral', size: 200 };
+  assert.strictEqual(renderToStaticMarkup(h(built.YojiRig, plush)), renderToStaticMarkup(h(YojiRig, plush)), 'built plush YojiRig matches src');
 });

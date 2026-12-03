@@ -1,10 +1,17 @@
+import ImageIO
 import SwiftUI
 
 /// F-108: SwiftUI mirror of the web `<YojiRig />`. Geometry and timing come from YojiRigGeometry.g.swift,
 /// which is generated from the same JS the Svelte and React rigs render. Colors come from JoyColorRamps.
 public struct YojiRigView: View {
-    public enum BodyShape: String, CaseIterable, Sendable { case honey, capsule, cloud, drop, squircle }
+    public enum BodyShape: String, CaseIterable, Sendable {
+        case honey, capsule, cloud, drop, squircle, circle, pebble, triangle, hexagon, square, diamond, pentagon, ghost, jelly, octopus, star
+    }
     public enum Finish: String, CaseIterable, Sendable { case flat, plush }
+    /// F-110 plush picture set. Velvet covers the 5 canonical shapes; the others use fluffy.
+    public enum PlushSet: String, CaseIterable, Sendable { case fluffy, velvet }
+    /// F-110 plush tint palette for the named colors.
+    public enum PlushPalette: String, CaseIterable, Sendable { case soft, vivid, cozy }
     public enum Palette: String, CaseIterable, Sendable { case honey, cobalt, violet, lime, coral }
     public enum Mood: String, CaseIterable, Sendable { case idle, thinking, cheer, tryAgain = "try-again", sleepy, focused }
     public enum Eyes: String, CaseIterable, Sendable {
@@ -14,6 +21,8 @@ public struct YojiRigView: View {
 
     public let shape: BodyShape
     public let finish: Finish
+    public let plushSet: PlushSet
+    public let plushPalette: PlushPalette
     public let color: Palette
     public let mood: Mood
     public let eyes: Eyes?
@@ -33,6 +42,8 @@ public struct YojiRigView: View {
     public init(
         shape: BodyShape = .honey,
         finish: Finish = .flat,
+        set: PlushSet = .fluffy,
+        palette: PlushPalette = .soft,
         color: Palette = .honey,
         mood: Mood = .idle,
         eyes: Eyes? = nil,
@@ -43,6 +54,8 @@ public struct YojiRigView: View {
     ) {
         self.shape = shape
         self.finish = finish
+        self.plushSet = set
+        self.plushPalette = palette
         self.color = color
         self.mood = mood
         self.eyes = eyes
@@ -53,8 +66,16 @@ public struct YojiRigView: View {
     }
 
     public var resolvedEyes: Eyes { eyes ?? Eyes(rawValue: YojiRigGeometry.moodEyes[mood.rawValue] ?? "") ?? .neutral }
-    /// shortcut: plush renders flat until the @3x plush bases ship (Track 2); switch here when they land.
-    public var resolvedFinish: Finish { .flat }
+    /// Plush when asked for and its picture loads from Bundle.module; otherwise flat.
+    public var resolvedFinish: Finish { plushImage == nil ? .flat : .plush }
+    /// Bundle resource name of the plush picture: velvet only for the shapes it covers.
+    public var plushResourceName: String {
+        let set: PlushSet = plushSet == .velvet && YojiRigGeometry.velvetShapes.contains(shape.rawValue) ? .velvet : .fluffy
+        return "yoji-\(set.rawValue)-\(shape.rawValue)"
+    }
+    var plushImage: CGImage? {
+        finish == .plush ? YojiPlush.tinted(plushResourceName, tint: "\(plushPalette.rawValue)/\(color.rawValue)") : nil
+    }
     public var resolvedSize: CGFloat { size.isFinite ? min(256, max(24, size.rounded())) : 64 }
     public var accessibilityText: String { label.trimmingCharacters(in: .whitespacesAndNewlines) }
     public var isDecorative: Bool { accessibilityText.isEmpty }
@@ -69,9 +90,14 @@ public struct YojiRigView: View {
         let theme = colorScheme == .dark ? JoyThemeTokens.dark : JoyThemeTokens.light
         let plan = YojiMotion.plan(mood: mood, reduceMotion: reduceMotion)
         let face = YojiRigGeometry.bodies[shape.rawValue].map { UnitPoint(x: ($0.faceX + $0.faceSize / 2) / 100, y: ($0.faceY + $0.faceSize / 2) / 100) } ?? .center
+        let plush = plushImage
         ZStack {
-            Canvas { ctx, canvas in drawBody(in: &ctx, side: canvas.width) }
-            Canvas { ctx, canvas in drawEyes(in: &ctx, side: canvas.width) }
+            if let plush {
+                Image(decorative: plush, scale: 1).resizable().interpolation(.high)
+            } else {
+                Canvas { ctx, canvas in drawBody(in: &ctx, side: canvas.width) }
+            }
+            Canvas { ctx, canvas in drawEyes(in: &ctx, side: canvas.width, plush: plush != nil) }
                 .scaleEffect(x: 1, y: (blink ? 0.08 : 1) * morph, anchor: face)
                 .opacity(Double(0.4 + 0.6 * (morph - 0.6) / 0.4))
                 .offset(gaze)
@@ -133,14 +159,15 @@ public struct YojiRigView: View {
         ctx.fill(YojiPath.parse(body.shine), with: .color(JoyColorRamps.cream50.opacity(0.45)))
     }
 
-    private func drawEyes(in ctx: inout GraphicsContext, side: CGFloat) {
+    private func drawEyes(in ctx: inout GraphicsContext, side: CGFloat, plush: Bool) {
         guard let body = YojiRigGeometry.bodies[shape.rawValue] else { return }
         ctx.scaleBy(x: side / 100, y: side / 100)
         ctx.translateBy(x: body.faceX, y: body.faceY)
         ctx.scaleBy(x: body.faceSize / 100, y: body.faceSize / 100)
         let line = StrokeStyle(lineWidth: 7, lineCap: .round, lineJoin: .round)
         let eyes = YojiRigGeometry.eyes[resolvedEyes.rawValue] ?? []
-        for (offset, tint) in [(3.0, JoyColorRamps.ink500.opacity(0.22)), (0.0, JoyColorRamps.cream50)] {
+        // A stronger ink shadow on plush keeps the cream eyes legible on fur (web: .joy-yoji--finish-plush).
+        for (offset, tint) in [(3.0, JoyColorRamps.ink500.opacity(plush ? 0.3 : 0.22)), (0.0, JoyColorRamps.cream50)] {
             for eye in eyes {
                 let p = YojiPath.parse(eye.path).offsetBy(dx: 0, dy: offset)
                 if eye.isLine { ctx.stroke(p, with: .color(tint), style: line) } else { ctx.fill(p, with: .color(tint)) }
@@ -272,6 +299,48 @@ public enum YojiMotion {
         let a = deg * .pi / 180
         let dir: Double = side == .upLeft ? -1 : 1
         return clampGaze(CGSize(width: dir * YojiTiming.gazeMax * cos(a), height: -YojiTiming.gazeMax * sin(a)))
+    }
+}
+
+/// F-110 plush pictures: one golden 384px master per shape in Bundle.module, tinted on the CPU with the same luminance
+/// (0.36 R + 0.54 G + 0.10 B, on unpremultiplied sRGB) and 33-entry tables as the web SVG filter. Results are cached.
+enum YojiPlush {
+    private static let cache = NSCache<NSString, CGImage>()
+
+    static func master(_ name: String) -> CGImage? {
+        guard let url = Bundle.module.url(forResource: name, withExtension: "png"),
+              let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+        return CGImageSourceCreateImageAtIndex(source, 0, nil)
+    }
+
+    /// feComponentTransfer type="table": linear interpolation between the n entries.
+    static func lookup(_ table: [Double], _ x: Double) -> Double {
+        let p = min(1, max(0, x)) * Double(table.count - 1)
+        let k = min(Int(p), table.count - 2)
+        return table[k] + (p - Double(k)) * (table[k + 1] - table[k])
+    }
+
+    /// `tint` is a YojiRigGeometry.tintTables key such as "soft/honey". Nil when the picture or table is missing.
+    static func tinted(_ name: String, tint: String) -> CGImage? {
+        let key = "\(name)|\(tint)" as NSString
+        if let hit = cache.object(forKey: key) { return hit }
+        guard let table = YojiRigGeometry.tintTables[tint], let image = master(name),
+              let srgb = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+        let w = image.width, h = image.height
+        guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: srgb,
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue),
+              let data = ctx.data else { return nil }
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+        let px = data.bindMemory(to: UInt8.self, capacity: w * h * 4)
+        for i in stride(from: 0, to: w * h * 4, by: 4) {
+            let a = Double(px[i + 3])
+            guard a > 0 else { continue }
+            let l = (0.36 * Double(px[i]) + 0.54 * Double(px[i + 1]) + 0.10 * Double(px[i + 2])) / a
+            for c in 0..<3 { px[i + c] = UInt8(min(a, (lookup(table[c], l) * a).rounded())) }
+        }
+        guard let out = ctx.makeImage() else { return nil }
+        cache.setObject(out, forKey: key)
+        return out
     }
 }
 
