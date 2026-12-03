@@ -864,9 +864,9 @@ import '@montionugera/joy-mascots/mascot.css';
 - `glow` is 0 to 5; at 0 no drop-shadow is applied at all (the `joy-mascot--glow` class is added only above 0).
 - If a picture fails to load, both components show a soft circle with the character's initial at the same size.
 
-### YojiRig (joy-mascots 0.2.0)
+### YojiRig (joy-mascots 0.3.0)
 
-`<YojiRig />` is Yoji as a pure-vector rig: 5 shapes (`honey`, `capsule`, `cloud`, `drop`, `squircle`), 5 colors (`honey`, `cobalt`, `violet`, `lime`, `coral`), 12 eye presets and 6 moods (`idle`, `thinking`, `cheer`, `try-again`, `sleepy`, `focused`). It needs no pictures, stays sharp from 24 to 256px, blinks every 3.2 to 5.8s, and moves its eyes. `<Mascot />` is unchanged.
+`<YojiRig />` is Yoji as a pure-vector rig: 16 shapes (`honey`, `capsule`, `cloud`, `drop`, `squircle`, `circle`, `pebble`, `triangle`, `hexagon`, `square`, `diamond`, `pentagon`, `ghost`, `jelly`, `octopus`, `star`), 5 colors (`honey`, `cobalt`, `violet`, `lime`, `coral`), 12 eye presets and 6 moods (`idle`, `thinking`, `cheer`, `try-again`, `sleepy`, `focused`). It needs no pictures, stays sharp from 24 to 256px, blinks every 3.2 to 5.8s, and moves its eyes. `<Mascot />` is unchanged.
 
 ```svelte
 <script>
@@ -887,12 +887,42 @@ import '@montionugera/joy-mascots/mascot.css';
 - `interactive` makes the eyes follow the pointer (they move at most 3.5px in each direction) and makes Yoji hop when tapped. Without it, the eyes glance around every 4 to 6s.
 - `label` gives the rig `role="img"` and an `aria-label`. Without a label it is decorative (`aria-hidden="true"`).
 - `prefers-reduced-motion` turns off blinking, eye movement, hops, breathing and sparkles. A thinking Yoji keeps a still glance up and to the right.
-- `finish="plush"` is accepted but renders `flat` until the plush art ships.
-- **SwiftUI:** `YojiRigView(shape:finish:color:mood:eyes:size:interactive:showBubble:label:)` in the JoyDesign Swift package draws the same paths, which are generated from the web rig by `packages/mascots/scripts/gen-yoji-swift.mjs`. It follows `accessibilityReduceMotion`.
+- `color` also takes any hex color (`color="#e879a8"`).
+- `decorative` forces `aria-hidden` even with a label, and the thinking bubble is then not a live region.
+
+#### Plush finish (0.3.0)
+
+`finish="flat"` stays the default and downloads no picture. `finish="plush"` draws the owner-approved plush picture of the shape instead of the vector body, with the same vector eyes on top:
+
+```svelte
+<YojiRig finish="plush" shape="octopus" palette="cozy" color="lime" mood="cheer" size={128} />
+```
+
+- `set="fluffy"` (default, all 16 shapes) or `set="velvet"` (honey, capsule, cloud, drop, squircle; other shapes use fluffy).
+- `palette="soft"` (default), `"vivid"` (the joy-tokens ramps) or `"cozy"`, combined with `color`. A hex `color` ignores the palette.
+- There is one golden picture per shape (256px, plus @2x 512px above 128px); the color comes from an inline SVG filter (luminance, then a 5-stop color table), so no per-color files ship. A picture that fails to load falls back to `flat`.
+- `setYojiDefaults({ set, palette })` sets the set and palette for every rig that does not pass them. Call it once before rendering.
+- Plush picture URLs come from `new URL(..., import.meta.url)` (`src/plush-urls.js`), which a bundler such as Vite rewrites for the browser build only. In a server-rendered page, switch a rig to `finish="plush"` after it mounts (or use `/rig` on the client).
+
+#### Without Svelte or React (`@montionugera/joy-mascots/rig`)
+
+```ts
+import { mountYojiRig } from '@montionugera/joy-mascots/rig';
+import '@montionugera/joy-mascots/mascot.css';
+
+const yoji = mountYojiRig(document.querySelector('#yoji')!, { finish: 'plush', mood: 'thinking', showBubble: true });
+yoji.update({ mood: 'cheer', label: 'Yoji cheers' });
+yoji.destroy(); // stops the timers, removes the listeners and the element
+```
+
+- Without a `label` (or with `decorative: true`) the mounted rig is decorative: `aria-hidden="true"` and no live region.
+- `renderYojiRig(props, id)` returns the same markup as a string, and the entry re-exports `rigModel`, `createYojiMotion` and the option lists.
+
+- **SwiftUI:** `YojiRigView(shape:finish:set:palette:color:mood:eyes:size:interactive:showBubble:label:)` in the JoyDesign Swift package draws the same paths, which are generated from the web rig by `packages/mascots/scripts/gen-yoji-swift.mjs`. `.plush` loads a 384px 8-bit PNG from `Bundle.module` and tints it with the same color tables (falls back to `.flat` if the picture is missing). It follows `accessibilityReduceMotion`.
 
 ## Sound effects
 
-`@montionugera/joy-brand/sfx` provides the shared sound effects library for Joymify web and mobile apps, containing 51 short clips (mono 96 kbps MP3 files peak-normalized to -12 dBFS) sourced from Pixabay, Mixkit, and ElevenLabs. It exports `SFX_NAMES`, `SfxName`, `sfxUrl`, and `createSfxPlayer`:
+`@montionugera/joy-brand/sfx` provides the shared sound effects library for Joymify web and mobile apps, containing 56 short clips: 51 game cues (mono 96 kbps MP3 files peak-normalized to -12 dBFS) sourced from Pixabay, Mixkit, and ElevenLabs, and 5 warm acoustic UI cues made for Joymify (`tap`, `card_select`, `card_flip`, `wrong`, `milestone`; play `milestone` only for real completions). It exports `SFX_NAMES`, `SfxName`, `sfxUrl`, and `createSfxPlayer`:
 
 ```ts
 import { sfxUrl, SFX_NAMES, createSfxPlayer } from '@montionugera/joy-brand/sfx';
