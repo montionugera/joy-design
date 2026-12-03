@@ -33,7 +33,7 @@ allowed_pattern() {
     icons) echo '^package/(package\.json|PROVENANCE\.md|dist/.+|src/index\.ts|src/index\.d\.ts|src/[^/]+\.svelte)$' ;;
     brand) echo '^package/(package\.json|PROVENANCE\.md|src/.+|assets/.+)$' ;;
     svelte) echo '^package/(package\.json|LICENSE|README\.md|src/lib/.+)$' ;;
-    mascots) echo '^package/(package\.json|PROVENANCE\.md|assets/[^/]+\.webp|dist/.+|src/(index\.ts|index\.d\.ts|data\.js|data\.d\.ts|urls\.js|assets\.js|assets\.d\.ts|mascot\.css|yoji-rig\.js|yoji-rig\.d\.ts|yoji-motion\.js|yoji-motion\.d\.ts|plush-urls\.js|plush-urls\.d\.ts|rig\.js|rig\.d\.ts)|src/[^/]+\.svelte)$' ;;
+    mascots) echo '^package/(package\.json|PROVENANCE\.md|assets/[^/]+\.webp|dist/.+|src/(index\.ts|index\.d\.ts|data\.js|data\.d\.ts|urls\.js|assets\.js|assets\.d\.ts|mascot\.css|yoji-rig\.js|yoji-rig\.d\.ts|yoji-motion\.js|yoji-motion\.d\.ts|plush-urls\.js|plush-urls\.d\.ts|plush-assets\.js|plush-assets\.d\.ts|rig\.js|rig\.d\.ts)|src/[^/]+\.svelte)$' ;;
   esac
 }
 
@@ -45,7 +45,7 @@ required_files() {
     brand) echo "src/index.js src/index.d.ts src/sfx/index.js src/geometry.js src/render.js src/layout.js src/outlines.generated.js assets/mark.svg assets/favicon.svg assets/sfx/win.mp3 assets/sfx/milestone.mp3 PROVENANCE.md" ;;
     react) echo "dist/index.js dist/index.d.ts dist/Button.js dist/Button.d.ts dist/Tabs.js dist/BrandMark.js" ;;
     svelte) echo "LICENSE src/lib/index.ts src/lib/Badge.svelte src/lib/Button.svelte src/lib/Modal.svelte" ;;
-    mascots) echo "assets/yoji-idle.webp assets/yoji-idle@2x.webp assets/yoji-fluffy-honey.webp assets/yoji-fluffy-star@2x.webp assets/yoji-velvet-cloud@2x.webp src/rig.js src/rig.d.ts src/plush-urls.js src/plush-urls.d.ts dist/react.js dist/react.d.ts dist/react/Mascot.js src/index.ts src/data.js src/urls.js src/assets.js src/Mascot.svelte src/mascot.css PROVENANCE.md" ;;
+    mascots) echo "assets/yoji-idle.webp assets/yoji-idle@2x.webp assets/yoji-fluffy-honey.webp assets/yoji-fluffy-star@2x.webp assets/yoji-velvet-cloud@2x.webp src/rig.js src/rig.d.ts src/plush-urls.js src/plush-urls.d.ts src/plush-assets.js src/plush-assets.d.ts dist/react.js dist/react.d.ts dist/react/Mascot.js src/index.ts src/data.js src/urls.js src/assets.js src/Mascot.svelte src/mascot.css PROVENANCE.md" ;;
   esac
 }
 
@@ -298,8 +298,26 @@ EOF
 cat > "$app/ssr-svelte-check.mjs" << 'EOF'
 // joy-svelte ships .svelte/.ts source, so a consumer compiles it. Load the packed tarball through
 // Vite SSR with the Svelte plugin and render a component, as an app such as play-joymify would.
-import { createServer } from 'vite';
+import { build, createServer } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
+
+// A plush YojiRig must point at a URL the browser can fetch, never at a server file:/// path.
+const checkPlushHtml = (where, html, urlPattern) => {
+  const href = html.match(/<image class="joy-yoji__plush" href="([^"]*)"/)?.[1];
+  if (!href || html.includes('file:') || !urlPattern.test(href)) {
+    console.error(`ssr-svelte-check: ${where} plush YojiRig href is`, href, 'in', html);
+    process.exit(1);
+  }
+  console.log(`ssr-svelte-check: ${where} plush YojiRig href:`, href);
+};
+const ssrConfig = {
+  root: process.cwd(),
+  configFile: false,
+  logLevel: 'error',
+  plugins: [svelte()],
+  resolve: { dedupe: ['svelte', '@montionugera/joy-icons', '@montionugera/joy-brand'] },
+  ssr: { noExternal: ['svelte', '@montionugera/joy-svelte', '@montionugera/joy-icons', '@montionugera/joy-mascots', '@montionugera/joy-brand'] },
+};
 
 const server = await createServer({
   root: process.cwd(),
@@ -335,6 +353,11 @@ try {
     process.exit(1);
   }
   console.log('ssr-svelte-check: rendered Mascot:', mascotHtml);
+  checkPlushHtml(
+    'Vite dev SSR',
+    render(mascots.YojiRig, { props: { finish: 'plush', shape: 'octopus', label: 'Yoji' } }).body,
+    /^\/[^:]*yoji-fluffy-octopus\.webp$/,
+  );
 
   // Joy-brand/sfx smoke check: import SFX_NAMES and resolve sfxUrl('win')
   const sfx = await server.ssrLoadModule('@montionugera/joy-brand/sfx');
@@ -351,6 +374,18 @@ try {
 } finally {
   await server.close();
 }
+
+// Production SSR: vite build --ssr, then run the built server bundle.
+await build({ ...ssrConfig, build: { ssr: 'yoji-ssr-entry.js', outDir: 'dist-ssr', emptyOutDir: true } });
+const { html: builtHtml } = await import(new URL('./dist-ssr/yoji-ssr-entry.js', import.meta.url).href);
+checkPlushHtml('vite build --ssr', builtHtml, /^\/assets\/yoji-fluffy-octopus-[\w-]+\.webp$/);
+EOF
+
+cat > "$app/yoji-ssr-entry.js" << 'EOF'
+import { render } from 'svelte/server';
+import { YojiRig } from '@montionugera/joy-mascots';
+
+export const html = render(YojiRig, { props: { finish: 'plush', shape: 'octopus', label: 'Yoji' } }).body;
 EOF
 
 echo "==> 5/7 Installing the tarballs"

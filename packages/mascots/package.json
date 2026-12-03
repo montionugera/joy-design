@@ -27,6 +27,8 @@
     "src/yoji-motion.d.ts",
     "src/plush-urls.js",
     "src/plush-urls.d.ts",
+    "src/plush-assets.js",
+    "src/plush-assets.d.ts",
     "src/rig.js",
     "src/rig.d.ts",
     "src/mascot.css",
