@@ -63,7 +63,7 @@ test("Mascots view: the plush YojiRig section shows 16 shapes and every plush pi
   await expect(
     box.getByRole("heading", { name: "Plush finish", level: 3 }),
   ).toBeVisible();
-  await expect(box.locator("thead").first().locator("th")).toHaveCount(17);
+  await expect(box.locator("tbody").first().locator("tr")).toHaveCount(16);
   const hrefs = await box
     .locator("image.joy-yoji__plush")
     .evaluateAll((els) => els.map((el) => el.getAttribute("href") ?? ""));

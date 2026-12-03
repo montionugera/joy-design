@@ -6,7 +6,23 @@ import path from "node:path";
 import sharp from "sharp";
 
 const GRID = 400;
-const POINTS = 40;
+// [points, smoothing half-window]: legs and arms need more points. Convex shapes are traced from the convex hull of
+// the outline, so fur bumps along straight edges cannot make the flat body wobble.
+const DEFAULT_TUNING = [40, 6];
+const CONVEX = new Set([
+  "circle",
+  "pebble",
+  "triangle",
+  "hexagon",
+  "square",
+  "diamond",
+  "pentagon",
+]);
+const TUNING = {
+  octopus: [64, 8],
+  star: [64, 8],
+  ...JSON.parse(process.env.TRACE_TUNING ?? "{}"),
+};
 const r2 = (n) => Math.round(n * 100) / 100;
 
 async function maskOf(file) {
@@ -60,6 +76,23 @@ function traceOutline(inside) {
     out.push([cx, cy]);
   }
   return out;
+}
+
+/** Convex hull (monotone chain), counter-clockwise in screen space like the traced outline. */
+function hull(pts) {
+  const p = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o, a, b) =>
+    (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const half = (list) => {
+    const out = [];
+    for (const q of list) {
+      while (out.length >= 2 && cross(out.at(-2), out.at(-1), q) <= 0)
+        out.pop();
+      out.push(q);
+    }
+    return out.slice(0, -1);
+  };
+  return [...half(p), ...half([...p].reverse())];
 }
 
 function smooth(pts, k) {
@@ -170,7 +203,11 @@ const shapes = process.argv.slice(3);
 const out = {};
 for (const shape of shapes) {
   const inside = await maskOf(path.join(dir, `yoji-fluffy-${shape}.png`));
-  const outline = resample(smooth(traceOutline(inside), 6), POINTS);
+  const [points, k] = TUNING[shape] ?? DEFAULT_TUNING;
+  const traced = traceOutline(inside);
+  const outline = CONVEX.has(shape)
+    ? resample(smooth(resample(hull(traced), 400), k), points)
+    : resample(smooth(traced, k), points);
   out[shape] = { d: toPath(outline), shine: shine(inside, outline) };
 }
 console.log(JSON.stringify(out, null, 2));

@@ -14,3 +14,5 @@
 - F-104 follow-up: gen-swift-tokens.mjs treats unknown flags (e.g. --CHECK) as write mode; reject unknown args.
 - [2026-12-01] F-108 review deferral: YojiRig/ThinkingDots status region mounts with its text, so some AT pairs may skip the announcement; keep an empty role=status mounted and fill it (change ThinkingDots + YojiRig bubble together).
 - [2026-12-01] F-108 review deferral: joy-mascots does not declare joy-tokens >=0.3.1 (YojiRig colors) as a peer; README documents it. Also no Swift test drives YojiRigView .task wiring (only the pure YojiMotion.plan).
+- [2026-12-03] F-110 visual-check deferral (LOW): cozy honey / cozy coral plush bodies are pale, so the thin cream "happy" eyes read only just; consider the 0.32 ink shadow or a darker cozy face-zone stop (Umi call).
+- [2026-12-03] F-110 visual-check deferral (LOW): flat honey/drop vector bodies (F-108) differ from their plush outlines (gumdrop / leaning drop); flat triangle eyes sit a little low vs the reference face box.

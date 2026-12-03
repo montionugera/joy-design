@@ -5574,7 +5574,7 @@ ${navigationHtml}
         <div class="playground-box" id="hub-yoji-rig">
           <div class="playground-header"><h3 style="margin: 0; font-size: var(--joy-font-size-lg);">Modular vector rig</h3><span>&lt;YojiRig /&gt;: 16 shapes, 5 colors, 12 eyes, 6 moods</span></div>
           <div class="canvas" style="display: flex; flex-wrap: wrap; gap: var(--joy-space-4); justify-content: center;">
-            ${YOJI_SHAPES.map((shape, i) => `<figure style="margin: 0; text-align: center;">${yoji({ shape, color: YOJI_COLORS[i], size: 64 })}<figcaption style="font-size: var(--joy-font-size-sm); color: var(--joy-text-secondary);">${shape} / ${YOJI_COLORS[i]}</figcaption></figure>`).join("")}
+            ${YOJI_SHAPES.map((shape, i) => `<figure style="margin: 0; text-align: center;">${yoji({ shape, color: YOJI_COLORS[i % YOJI_COLORS.length], size: 64 })}<figcaption style="font-size: var(--joy-font-size-sm); color: var(--joy-text-secondary);">${shape} / ${YOJI_COLORS[i % YOJI_COLORS.length]}</figcaption></figure>`).join("")}
           </div>
           <div class="canvas" style="display: flex; flex-wrap: wrap; gap: var(--joy-space-6); justify-content: center; padding-top: var(--joy-space-5);">
             ${[["thinking", "Yoji is thinking"], ["sleepy", "Yoji is sleepy"], ["cheer", "Yoji cheers"]].map(([mood, label]) => `<figure style="margin: 0; text-align: center;">${yoji({ mood, label, showBubble: true, size: 72, interactive: true })}<figcaption style="font-size: var(--joy-font-size-sm); color: var(--joy-text-secondary);">${mood} + bubble</figcaption></figure>`).join("")}
@@ -5591,12 +5591,16 @@ ${navigationHtml}
         </div>
         <div class="playground-box" id="hub-yoji-plush">
           <div class="playground-header"><h3 style="margin: 0; font-size: var(--joy-font-size-lg);">Plush finish</h3><span>finish="plush": one golden picture per shape, tinted at runtime by set, palette and color</span></div>
-          <div class="hub-scroll-x" tabindex="0" role="region" aria-label="YojiRig 16 shapes, flat and plush (grid, scrolls sideways)">
-            <table class="tokens-table" style="min-width: 1080px;">
-              <caption style="text-align: start; font-size: var(--joy-font-size-sm); color: var(--joy-text-secondary); padding: var(--joy-space-2) var(--joy-space-3);">16 shapes (columns): flat vector, plush fluffy, plush velvet (5 shapes)</caption>
-              <thead><tr><th scope="col">finish</th>${YOJI_SHAPES.map((shape) => `<th scope="col">${shape}</th>`).join("")}</tr></thead>
+          <div class="hub-scroll-x" tabindex="0" role="region" aria-label="YojiRig 16 shapes, flat and plush">
+            <table class="tokens-table">
+              <caption style="text-align: start; font-size: var(--joy-font-size-sm); color: var(--joy-text-secondary); padding: var(--joy-space-2) var(--joy-space-3);">16 shapes (rows): flat vector, plush fluffy, plush velvet (5 shapes)</caption>
+              <thead><tr><th scope="col">shape</th><th scope="col">flat</th><th scope="col">fluffy</th><th scope="col">velvet</th></tr></thead>
               <tbody>
-                ${[["flat", {}], ["fluffy", { finish: "plush" }], ["velvet", { finish: "plush", set: "velvet" }]].map(([row, extra]) => `<tr><th scope="row">${row}</th>${YOJI_SHAPES.map((shape, i) => `<td style="text-align: center;">${row === "velvet" && !YOJI_VELVET.includes(shape) ? "" : yoji({ shape, color: YOJI_COLORS[i % 5], eyes: YOJI_EYES[i % 12], size: 56, ...extra })}</td>`).join("")}</tr>`).join("")}
+                ${YOJI_SHAPES.map((shape, i) => {
+                  const look = { shape, color: YOJI_COLORS[i % YOJI_COLORS.length], eyes: YOJI_EYES[i % YOJI_EYES.length], size: 56 };
+                  const velvet = YOJI_VELVET.includes(shape) ? yoji({ ...look, finish: "plush", set: "velvet" }) : "";
+                  return `<tr><th scope="row">${shape}</th><td style="text-align: center;">${yoji(look)}</td><td style="text-align: center;">${yoji({ ...look, finish: "plush" })}</td><td style="text-align: center;">${velvet}</td></tr>`;
+                }).join("")}
               </tbody>
             </table>
           </div>
