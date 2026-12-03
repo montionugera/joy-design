@@ -527,6 +527,12 @@ test("YojiRig.svelte takes plush URLs from static imports (PLUSH_ASSETS), so Vit
     Object.keys(PLUSH_ASSETS).sort(),
     Object.keys(PLUSH_URLS).sort(),
   );
+  for (const [key, url] of Object.entries(PLUSH_ASSETS))
+    assert.strictEqual(
+      url,
+      `/assets/${key}.webp`,
+      `${key} imports its own file`,
+    );
   const svelteSrc = fs.readFileSync(
     new URL("../src/YojiRig.svelte", import.meta.url),
     "utf8",

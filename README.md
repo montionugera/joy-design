@@ -902,7 +902,7 @@ import '@montionugera/joy-mascots/mascot.css';
 - `palette="soft"` (default), `"vivid"` (the joy-tokens ramps) or `"cozy"`, combined with `color`. A hex `color` ignores the palette.
 - There is one golden picture per shape (256px, plus @2x 512px above 128px); the color comes from an inline SVG filter (luminance, then a 5-stop color table), so no per-color files ship. A picture that fails to load falls back to `flat`.
 - `setYojiDefaults({ set, palette })` sets the set and palette for every rig that does not pass them. Call it once before rendering.
-- The Svelte `YojiRig` takes plush pictures from static imports (`src/plush-assets.js`), so its URLs are real in SSR (Vite dev and `vite build --ssr`), client and dev. React and `/rig` use `new URL(..., import.meta.url)` (`src/plush-urls.js`), which a bundler rewrites for the browser build only: in a React server render, switch a rig to `finish="plush"` after it mounts, and use `/rig` on the client.
+- The Svelte `YojiRig` takes plush pictures from static imports (`src/plush-assets.js`), so its URLs are real in SSR (Vite dev and `vite build --ssr`), client and dev. React and `/rig` use `new URL(..., import.meta.url)` (`src/plush-urls.js`), which a bundler rewrites for the browser build only: in a React server render, switch a rig to `finish="plush"` after it mounts; when you call `renderYojiRig` on the server, pass `urlOf` (for example your own static import map) so the HTML does not carry `file:` URLs.
 
 #### Without Svelte or React (`@montionugera/joy-mascots/rig`)
 

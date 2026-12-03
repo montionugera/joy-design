@@ -298,6 +298,7 @@ EOF
 cat > "$app/ssr-svelte-check.mjs" << 'EOF'
 // joy-svelte ships .svelte/.ts source, so a consumer compiles it. Load the packed tarball through
 // Vite SSR with the Svelte plugin and render a component, as an app such as play-joymify would.
+import fs from 'node:fs';
 import { build, createServer } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 
@@ -353,11 +354,15 @@ try {
     process.exit(1);
   }
   console.log('ssr-svelte-check: rendered Mascot:', mascotHtml);
-  checkPlushHtml(
-    'Vite dev SSR',
-    render(mascots.YojiRig, { props: { finish: 'plush', shape: 'octopus', label: 'Yoji' } }).body,
-    /^\/[^:]*yoji-fluffy-octopus\.webp$/,
-  );
+  const devHtml = render(mascots.YojiRig, { props: { finish: 'plush', shape: 'octopus', label: 'Yoji' } }).body;
+  checkPlushHtml('Vite dev SSR', devHtml, /^\/[^:]*yoji-fluffy-octopus\.webp$/);
+  // The dev server serves root-relative paths from the app root and /@fs/ paths from disk: the file must be there.
+  const devHref = devHtml.match(/<image class="joy-yoji__plush" href="([^"]*)"/)[1];
+  const devFile = devHref.startsWith('/@fs/') ? devHref.slice(4) : process.cwd() + devHref;
+  if (!fs.existsSync(devFile)) {
+    console.error('ssr-svelte-check: Vite dev SSR plush href does not point at a file:', devFile);
+    process.exit(1);
+  }
 
   // Joy-brand/sfx smoke check: import SFX_NAMES and resolve sfxUrl('win')
   const sfx = await server.ssrLoadModule('@montionugera/joy-brand/sfx');
