@@ -4,7 +4,7 @@ export interface SfxManifestEntry {
   name: string;
   file: string;
   durationMs: number;
-  source: 'Pixabay' | 'Mixkit' | 'ElevenLabs';
+  source: 'Pixabay' | 'Mixkit' | 'ElevenLabs' | 'Original';
   licence: string;
   title: string;
 }
