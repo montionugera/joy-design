@@ -15,9 +15,17 @@ import {
   BODIES,
   rigModel,
   clampRigSize,
+  SETS,
+  PALETTES,
+  VELVET_SHAPES,
+  TINT_STOPS,
+  tintTable,
+  hexColor,
+  stopsFromHex,
+  setYojiDefaults,
+  getYojiDefaults,
 } from "../src/yoji-rig.js";
-
-import { yojiRigHtml } from "../scripts/yoji-rig-html.mjs";
+import { renderYojiRig as yojiRigHtml, PLUSH_URLS } from "../src/rig.js";
 
 const { default: SvelteRig } = await import("../src/YojiRig.svelte");
 const { YojiRig: ReactRig } = await import("../src/react/YojiRig.tsx");
@@ -33,7 +41,10 @@ function normalise(html) {
     return ids.get(raw);
   };
   const out = [];
-  const src = html.replace(/<!--[\s\S]*?-->/g, "");
+  // Svelte takes the bundler URL (static import), React and /rig take new URL(): compare the picture file only.
+  const src = html
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/href="[^"]*\/(yoji-[\w@-]+\.webp)"/g, 'href="$1"');
   for (const m of src.matchAll(/<(\/?)([\w-]+)([^>]*?)(\/?)>|([^<]+)/g)) {
     if (m[5] !== undefined) {
       const t = m[5].trim();
@@ -47,8 +58,15 @@ function normalise(html) {
     const attrs = [];
     for (const a of m[3].matchAll(/([\w:-]+)="([^"]*)"/g)) {
       let [, k, v] = a;
-      if (k === "id") v = idOf(v.replace(/-body$/, "")) + "-body";
-      v = v.replace(/url\(#(.+)-body\)/, (_, raw) => `url(#${idOf(raw)}-body)`);
+      if (k === "id")
+        v = v.replace(
+          /^(.+)-(body|tint)$/,
+          (_, raw, kind) => `${idOf(raw)}-${kind}`,
+        );
+      v = v.replace(
+        /url\(#(.+)-(body|tint)\)/,
+        (_, raw, kind) => `url(#${idOf(raw)}-${kind})`,
+      );
       if (k === "style")
         v = v.replace(/\s+/g, "").split(";").filter(Boolean).sort().join(";");
       attrs.push(`${k}=${v}`);
@@ -97,7 +115,7 @@ test("every shape x color x eye preset x mood renders in Svelte and React, with 
           }
           count++;
         }
-  assert.strictEqual(count, 5 * 5 * 12 * 6);
+  assert.strictEqual(count, 16 * 5 * 12 * 6);
 });
 
 test("Svelte and React YojiRig (and the hub's static renderer) produce identical markup, classes and aria for the same props", () => {
@@ -112,6 +130,26 @@ test("Svelte and React YojiRig (and the hub's static renderer) produce identical
     { interactive: true, size: 999 },
     { finish: "plush", size: 3 },
     { shape: "nope", color: "pink", mood: "angry", eyes: "x" },
+    { finish: "plush", shape: "octopus", mood: "cheer", label: "Yoji" },
+    {
+      finish: "plush",
+      set: "velvet",
+      shape: "cloud",
+      palette: "vivid",
+      color: "lime",
+      size: 200,
+    },
+    {
+      finish: "plush",
+      set: "velvet",
+      shape: "star",
+      palette: "cozy",
+      color: "violet",
+    },
+    { finish: "plush", color: "#E879A8", mood: "thinking", showBubble: true },
+    { color: "#abc", shape: "ghost" },
+    { mood: "thinking", showBubble: true, label: "Yoji", decorative: true },
+    { finish: "matte", set: "wool", palette: "neon", color: "#12" },
   ];
   for (const shape of SHAPES)
     for (const eyes of EYE_PRESETS)
@@ -203,11 +241,13 @@ test("defaults: honey shape, honey color, idle mood with neutral eyes, flat, 64p
   assert.match(svg(html), /width="64" height="64"/);
 });
 
-test("mood picks default eyes; eyes overrides; plush falls back to flat; size clamps to 24-256", () => {
+test("mood picks default eyes; eyes overrides; finish is honored with flat default; size clamps to 24-256", () => {
   for (const mood of MOODS)
     assert.strictEqual(rigModel({ mood }).eyes, MOOD_EYES[mood]);
   assert.strictEqual(rigModel({ mood: "cheer", eyes: "wink" }).eyes, "wink");
-  assert.strictEqual(rigModel({ finish: "plush" }).finish, "flat");
+  assert.strictEqual(rigModel({ finish: "plush" }).finish, "plush");
+  assert.strictEqual(rigModel({ finish: "matte" }).finish, "flat");
+  assert.strictEqual(rigModel().plush, null, "flat has no plush picture");
   assert.strictEqual(clampRigSize(3), 24);
   assert.strictEqual(clampRigSize(999), 256);
   assert.strictEqual(clampRigSize("abc"), 64);
@@ -236,6 +276,7 @@ test("the YojiRig components and their CSS carry no color literal (lint-colors r
   for (const f of [
     "../src/YojiRig.svelte",
     "../src/react/YojiRig.tsx",
+    "../src/rig.js",
     "../src/yoji-rig.js",
     "../src/yoji-motion.js",
     "../src/mascot.css",
@@ -268,4 +309,237 @@ test("review fixes: cheer sparkles need no showBubble; gaze px converts to view-
     rigModel({ size: 100 }).gazeTransform(0, 0),
     "translate(0px,0px)",
   );
+});
+
+test("16 shapes: every body is inside the view box and holds every eye preset's extent", () => {
+  assert.strictEqual(SHAPES.length, 16);
+  for (const shape of SHAPES) {
+    const nums = BODIES[shape].d.match(/-?[\d.]+/g).map(Number);
+    const xs = nums.filter((_, i) => i % 2 === 0);
+    const ys = nums.filter((_, i) => i % 2 === 1);
+    const [x0, x1, y0, y1] = [
+      Math.min(...xs),
+      Math.max(...xs),
+      Math.min(...ys),
+      Math.max(...ys),
+    ];
+    assert.ok(x0 >= 0 && y0 >= 0 && x1 <= 100 && y1 <= 100, shape);
+    // Eyes span 15..85 x 29..72 of the face box across all 12 presets (shadow included).
+    const { x, y, s } = BODIES[shape].face;
+    const eyes = [x + 0.15 * s, x + 0.85 * s, y + 0.29 * s, y + 0.72 * s];
+    assert.ok(
+      eyes[0] >= x0 && eyes[1] <= x1 && eyes[2] >= y0 && eyes[3] <= y1,
+      `${shape} eyes inside the body`,
+    );
+  }
+});
+
+test("plush: picture key follows set, shape and size; velvet covers its 5 shapes and borrows fluffy for the rest", () => {
+  assert.deepStrictEqual(VELVET_SHAPES, [
+    "honey",
+    "capsule",
+    "cloud",
+    "drop",
+    "squircle",
+  ]);
+  assert.strictEqual(
+    rigModel({ finish: "plush" }).plush.key,
+    "yoji-fluffy-honey",
+  );
+  assert.strictEqual(
+    rigModel({ finish: "plush", set: "velvet", shape: "cloud" }).plush.key,
+    "yoji-velvet-cloud",
+  );
+  assert.strictEqual(
+    rigModel({ finish: "plush", set: "velvet", shape: "star" }).plush.key,
+    "yoji-fluffy-star",
+  );
+  assert.strictEqual(
+    rigModel({ finish: "plush", size: 128 }).plush.key,
+    "yoji-fluffy-honey",
+  );
+  assert.strictEqual(
+    rigModel({ finish: "plush", size: 129 }).plush.key,
+    "yoji-fluffy-honey@2x",
+  );
+  for (const shape of SHAPES)
+    for (const set of SETS)
+      for (const size of [64, 256]) {
+        const { key } = rigModel({ finish: "plush", set, shape, size }).plush;
+        assert.ok(PLUSH_URLS[key], `${key} has a URL`);
+        assert.ok(
+          fs.existsSync(new URL(PLUSH_URLS[key])),
+          `${key} file exists`,
+        );
+      }
+  assert.strictEqual(Object.keys(PLUSH_URLS).length, 42);
+});
+
+test("plush markup: one tinted picture through a per-instance sRGB filter; flat markup references no picture", () => {
+  for (const html of [
+    svelteHtml({ finish: "plush", shape: "jelly" }),
+    reactHtml({ finish: "plush", shape: "jelly" }),
+  ]) {
+    assert.strictEqual((html.match(/<image /g) ?? []).length, 1);
+    assert.match(html, /color-interpolation-filters="sRGB"/);
+    assert.match(
+      html,
+      /<feColorMatrix [^>]*values="0\.36 0\.54 0\.10 0 0 0\.36 0\.54 0\.10 0 0 0\.36 0\.54 0\.10 0 0 0 0 0 1 0"/,
+    );
+    assert.strictEqual(
+      (html.match(/type="table" tableValues="(?:[\d.]+ ){32}[\d.]+"/g) ?? [])
+        .length,
+      3,
+    );
+    assert.match(html, /yoji-fluffy-jelly\.webp/);
+    assert.doesNotMatch(html, /joy-yoji__body|joy-yoji__rim|joy-yoji__shine/);
+    assert.match(
+      html,
+      /joy-yoji--finish-plush joy-yoji--set-fluffy joy-yoji--palette-soft/,
+    );
+  }
+  for (const shape of SHAPES) {
+    const html = svelteHtml({ shape });
+    assert.doesNotMatch(
+      html,
+      /<image|\.webp|data-set|data-palette/,
+      `${shape} flat`,
+    );
+  }
+});
+
+test("tint table: 33 entries per channel, pinned to the playground formula at luminance 0, 0.5 and 1", () => {
+  const t = tintTable(TINT_STOPS.soft.honey);
+  const r = t.r.split(" "),
+    g = t.g.split(" "),
+    b = t.b.split(" ");
+  assert.strictEqual(r.length, 33);
+  assert.deepStrictEqual([r[0], g[0], b[0]], ["0.250", "0.155", "0.009"]);
+  assert.deepStrictEqual([r[16], g[16], b[16]], ["0.806", "0.563", "0.080"]);
+  assert.deepStrictEqual([r[32], g[32], b[32]], ["1.000", "0.968", "0.849"]);
+  for (const palette of PALETTES)
+    for (const color of COLORS) {
+      const tt = rigModel({ finish: "plush", palette, color }).plush.table;
+      assert.deepStrictEqual(
+        tt,
+        tintTable(TINT_STOPS[palette][color]),
+        `${palette}/${color}`,
+      );
+    }
+});
+
+test("hex colors: normalised, ramp of tints and shades, custom class; flat gets the three gradient variables", () => {
+  assert.strictEqual(hexColor("#ABC"), "#aabbcc");
+  assert.strictEqual(hexColor("e879a8"), "#e879a8");
+  for (const bad of ["#12", "pink", "#ggg000", 42, null])
+    assert.strictEqual(hexColor(bad), null);
+  assert.deepStrictEqual(stopsFromHex("#808080"), [
+    [214, 214, 214],
+    [166, 166, 166],
+    [128, 128, 128],
+    [92, 92, 92],
+    [56, 56, 56],
+  ]);
+  const flat = rigModel({ color: "#808080" });
+  assert.strictEqual(flat.color, "#808080");
+  assert.match(flat.className, /joy-yoji--color-custom/);
+  assert.strictEqual(
+    flat.style,
+    "width:64px;height:64px;--joy-yoji-hi:#a6a6a6;--joy-yoji-mid:#808080;--joy-yoji-lo:#5c5c5c",
+  );
+  const plush = rigModel({
+    finish: "plush",
+    color: "#808080",
+    palette: "vivid",
+  });
+  assert.deepStrictEqual(
+    plush.plush.table,
+    tintTable(stopsFromHex("#808080")),
+    "hex ignores the palette",
+  );
+  assert.strictEqual(plush.style, "width:64px;height:64px");
+});
+
+test("setYojiDefaults switches set and palette app-wide for rigs that omit them; props still win", () => {
+  try {
+    assert.deepStrictEqual(
+      setYojiDefaults({ set: "velvet", palette: "cozy" }),
+      { set: "velvet", palette: "cozy" },
+    );
+    const m = rigModel({ finish: "plush", shape: "drop" });
+    assert.strictEqual(m.plush.key, "yoji-velvet-drop");
+    assert.strictEqual(m.palette, "cozy");
+    assert.deepStrictEqual(m.plush.table, tintTable(TINT_STOPS.cozy.honey));
+    assert.strictEqual(
+      rigModel({ finish: "plush", palette: "vivid" }).palette,
+      "vivid",
+    );
+    setYojiDefaults({ set: "nope", palette: "neon" });
+    assert.deepStrictEqual(
+      getYojiDefaults(),
+      { set: "velvet", palette: "cozy" },
+      "unknown values are ignored",
+    );
+  } finally {
+    setYojiDefaults({ set: "fluffy", palette: "soft" });
+  }
+});
+
+test("decorative: aria-hidden even with a label, and the thinking bubble is not a live region", () => {
+  for (const html of [
+    svelteHtml({
+      label: "Yoji",
+      decorative: true,
+      mood: "thinking",
+      showBubble: true,
+    }),
+    reactHtml({
+      label: "Yoji",
+      decorative: true,
+      mood: "thinking",
+      showBubble: true,
+    }),
+  ]) {
+    assert.strictEqual(attr(svg(html), "aria-hidden"), "true");
+    assert.doesNotMatch(html, /aria-label|role="status"|aria-live/);
+    assert.match(
+      html,
+      /<span class="joy-yoji__bubble[^"]*" aria-hidden="true"/,
+    );
+  }
+});
+
+test("renderYojiRig rejects an id that is not a plain identifier (it lands unescaped in id= and url(#...))", () => {
+  assert.throws(
+    () => yojiRigHtml({}, '"><img src=x onerror=alert(1)>'),
+    /plain identifier/,
+  );
+  assert.throws(() => yojiRigHtml({}, ""), /plain identifier/);
+  assert.throws(() => yojiRigHtml({}, undefined), /plain identifier/);
+  assert.throws(() => yojiRigHtml({}, null), /plain identifier/);
+  assert.throws(() => yojiRigHtml({}, 7), /plain identifier/);
+  assert.match(yojiRigHtml({}, "hub-yoji-1"), /id="hub-yoji-1-body"/);
+});
+
+test("YojiRig.svelte takes plush URLs from static imports (PLUSH_ASSETS), so Vite SSR never emits file:///", async () => {
+  const { PLUSH_ASSETS } = await import("../src/plush-assets.js");
+  assert.deepStrictEqual(
+    Object.keys(PLUSH_ASSETS).sort(),
+    Object.keys(PLUSH_URLS).sort(),
+  );
+  for (const [key, url] of Object.entries(PLUSH_ASSETS))
+    assert.strictEqual(
+      url,
+      `/assets/${key}.webp`,
+      `${key} imports its own file`,
+    );
+  const svelteSrc = fs.readFileSync(
+    new URL("../src/YojiRig.svelte", import.meta.url),
+    "utf8",
+  );
+  assert.match(svelteSrc, /from '\.\/plush-assets\.js'/);
+  assert.doesNotMatch(svelteSrc, /plush-urls/);
+  const html = svelteHtml({ finish: "plush", shape: "octopus" });
+  assert.match(html, /href="\/assets\/yoji-fluffy-octopus\.webp"/);
+  assert.doesNotMatch(html, /file:/);
 });

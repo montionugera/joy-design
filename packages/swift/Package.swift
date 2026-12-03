@@ -16,7 +16,8 @@ let package = Package(
     targets: [
         .target(
             name: "JoyDesign",
-            path: "Sources/JoyDesign"
+            path: "Sources/JoyDesign",
+            resources: [.process("Resources/Plush")]
         ),
         .testTarget(
             name: "JoyDesignTests",

@@ -2,7 +2,7 @@ export interface SfxManifestEntry {
   name: string;
   file: string;
   durationMs: number;
-  source: 'Pixabay' | 'Mixkit' | 'ElevenLabs';
+  source: 'Pixabay' | 'Mixkit' | 'ElevenLabs' | 'Original';
   licence: string;
   title: string;
 }
@@ -12,6 +12,8 @@ export declare const MANIFEST: readonly SfxManifestEntry[];
 export declare const SFX_NAMES: readonly [
   'bombBlast',
   'buyPower',
+  'card_flip',
+  'card_select',
   'damageHit',
   'dawnBreak',
   'diceRoll',
@@ -45,16 +47,19 @@ export declare const SFX_NAMES: readonly [
   'kaijuShopBuy',
   'laserHit',
   'loss',
+  'milestone',
   'nightFall',
   'powerBurst',
   'reveal',
   'roar',
   'shieldBlock',
+  'tap',
   'unlockChime',
   'voteLock',
   'warn',
   'win',
   'wireCut',
+  'wrong',
   'wwDawnChime',
   'wwExecutionDrum',
   'wwNightWind',

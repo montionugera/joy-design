@@ -54,3 +54,37 @@ for (const theme of ["light", "dark"] as const) {
     });
   }
 }
+
+test("Mascots view: the plush YojiRig section shows 16 shapes and every plush picture loads", async ({
+  page,
+}) => {
+  await page.goto("/#mascots");
+  const box = page.locator("#hub-yoji-plush");
+  await expect(
+    box.getByRole("heading", { name: "Plush finish", level: 3 }),
+  ).toBeVisible();
+  await expect(box.locator("tbody").first().locator("tr")).toHaveCount(16);
+  const hrefs = await box
+    .locator("image.joy-yoji__plush")
+    .evaluateAll((els) => els.map((el) => el.getAttribute("href") ?? ""));
+  expect(hrefs.length).toBe(39);
+  const widths = await page.evaluate(
+    (list) =>
+      Promise.all(
+        list.map(
+          (src) =>
+            new Promise<number>((done) => {
+              const img = new Image();
+              img.onload = () => done(img.naturalWidth);
+              img.onerror = () => done(0);
+              img.src = src;
+            }),
+        ),
+      ),
+    [...new Set(hrefs)],
+  );
+  expect(widths.filter((w) => w === 0)).toEqual([]);
+  await expect(
+    box.locator("filter[color-interpolation-filters='sRGB']"),
+  ).toHaveCount(39);
+});

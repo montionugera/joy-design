@@ -16,6 +16,22 @@
     "title": "ElevenLabs Sound Effects take #1"
   },
   {
+    "name": "card_flip",
+    "file": "card_flip.mp3",
+    "durationMs": 175,
+    "source": "Original",
+    "licence": "Original (Joymify owner, all rights reserved)",
+    "title": "Linen card flip with wooden settle"
+  },
+  {
+    "name": "card_select",
+    "file": "card_select.mp3",
+    "durationMs": 110,
+    "source": "Original",
+    "licence": "Original (Joymify owner, all rights reserved)",
+    "title": "Muted marimba G4 select"
+  },
+  {
     "name": "damageHit",
     "file": "damageHit.mp3",
     "durationMs": 546,
@@ -280,6 +296,14 @@
     "title": "Losing drums"
   },
   {
+    "name": "milestone",
+    "file": "milestone.mp3",
+    "durationMs": 740,
+    "source": "Original",
+    "licence": "Original (Joymify owner, all rights reserved)",
+    "title": "Warm marimba and celesta major-9th arpeggio"
+  },
+  {
     "name": "nightFall",
     "file": "nightFall.mp3",
     "durationMs": 1922,
@@ -320,6 +344,14 @@
     "title": "Shield Block Shortsword"
   },
   {
+    "name": "tap",
+    "file": "tap.mp3",
+    "durationMs": 60,
+    "source": "Original",
+    "licence": "Original (Joymify owner, all rights reserved)",
+    "title": "Warm felt woodblock tap"
+  },
+  {
     "name": "unlockChime",
     "file": "unlockChime.mp3",
     "durationMs": 430,
@@ -358,6 +390,14 @@
     "source": "Pixabay",
     "licence": "Pixabay Content License",
     "title": "Scissors Snip 1"
+  },
+  {
+    "name": "wrong",
+    "file": "wrong.mp3",
+    "durationMs": 220,
+    "source": "Original",
+    "licence": "Original (Joymify owner, all rights reserved)",
+    "title": "Gentle descending wooden D4-A3"
   },
   {
     "name": "wwDawnChime",

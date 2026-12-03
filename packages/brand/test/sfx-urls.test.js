@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import { SFX_NAMES, sfxUrl } from '../src/sfx/index.js';
 
 test('sfxUrl and SFX_NAMES helper tests', async (t) => {
-  await t.test('SFX_NAMES has exactly 51 unique names', () => {
-    assert.equal(SFX_NAMES.length, 51);
+  await t.test('SFX_NAMES has exactly 56 unique names', () => {
+    assert.equal(SFX_NAMES.length, 56);
     const unique = new Set(SFX_NAMES);
-    assert.equal(unique.size, 51);
+    assert.equal(unique.size, 56);
+    for (const name of ['tap', 'card_select', 'card_flip', 'wrong', 'milestone']) assert.ok(unique.has(name), name);
     assert.ok(unique.has('win'));
     assert.ok(unique.has('draw'));
     assert.ok(unique.has('loss'));

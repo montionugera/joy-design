@@ -28,19 +28,19 @@ const playJoymifyDir = resolvePlayJoymifyDir();
 const sourceDir = path.join(playJoymifyDir, 'web/public/audio/sfx');
 
 test('SFX assets and manifest parity', async (t) => {
-  await t.test('assets directory contains exactly 51 mp3 files', () => {
+  await t.test('assets directory contains exactly 56 mp3 files', () => {
     const files = fs.readdirSync(assetsDir).filter((f) => f.endsWith('.mp3'));
-    assert.equal(files.length, 51, `Expected 51 mp3 files, found ${files.length}`);
+    assert.equal(files.length, 56, `Expected 56 mp3 files, found ${files.length}`);
   });
 
-  await t.test('manifest.json exists and has 51 valid entries', () => {
+  await t.test('manifest.json exists and has 56 valid entries', () => {
     assert.ok(fs.existsSync(manifestPath), 'manifest.json must exist');
     const raw = fs.readFileSync(manifestPath, 'utf8');
     const manifest = JSON.parse(raw);
     assert.ok(Array.isArray(manifest), 'manifest.json must be an array');
-    assert.equal(manifest.length, 51, `Expected 51 entries in manifest, found ${manifest.length}`);
+    assert.equal(manifest.length, 56, `Expected 56 entries in manifest, found ${manifest.length}`);
 
-    const allowedSources = new Set(['Pixabay', 'Mixkit', 'ElevenLabs']);
+    const allowedSources = new Set(['Pixabay', 'Mixkit', 'ElevenLabs', 'Original']);
     const names = new Set();
     const files = new Set();
 
@@ -62,12 +62,27 @@ test('SFX assets and manifest parity', async (t) => {
     }
   });
 
-  await t.test('all 51 files match play-joymify source sha256 checksums', (sub) => {
+  await t.test('F-110: the 5 warm acoustic UI cues are Original, short and small', () => {
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    const limits = { tap: [45, 75, 8], card_select: [85, 130, 12], card_flip: [140, 210, 15], wrong: [180, 260, 18], milestone: [550, 850, 35] };
+    for (const [name, [min, max, kb]] of Object.entries(limits)) {
+      const entry = manifest.find((e) => e.name === name);
+      assert.ok(entry, `${name} is in the manifest`);
+      assert.equal(entry.source, 'Original', name);
+      assert.ok(entry.durationMs >= min && entry.durationMs <= max, `${name}: ${entry.durationMs} ms outside ${min}-${max}`);
+      assert.ok(fs.statSync(path.join(assetsDir, entry.file)).size <= kb * 1024, `${name} over ${kb} KB`);
+    }
+  });
+
+  await t.test('the 51 game cues match play-joymify source sha256 checksums', (sub) => {
     if (!fs.existsSync(sourceDir)) {
       sub.skip(`Source dir ${sourceDir} not found`);
       return;
     }
-    const files = fs.readdirSync(assetsDir).filter((f) => f.endsWith('.mp3'));
+    // Brand-native Original UI cues (F-110) are not game cues and have no play-joymify copy.
+    const original = new Set(JSON.parse(fs.readFileSync(manifestPath, 'utf8')).filter((e) => e.source === 'Original').map((e) => e.file));
+    const files = fs.readdirSync(assetsDir).filter((f) => f.endsWith('.mp3') && !original.has(f));
+    assert.equal(files.length, 51);
     for (const file of files) {
       const srcFile = path.join(sourceDir, file);
       assert.ok(fs.existsSync(srcFile), `play-joymify source missing ${file}`);

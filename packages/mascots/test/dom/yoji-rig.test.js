@@ -15,6 +15,7 @@ const { createElement: h, act } = await import("react");
 const { createRoot } = await import("react-dom/client");
 const { default: RigHost } = await import("./fixtures/RigHost.svelte");
 const { YojiRig: ReactRig } = await import("../../src/react/YojiRig.tsx");
+const { mountYojiRig } = await import("../../src/rig.js");
 
 const realMatchMedia = window.matchMedia;
 const setReducedMotion = (reduce) => {
@@ -56,6 +57,19 @@ const twins = {
             root.render(h(ReactRig, (current = { ...current, ...next }))),
           ),
         done: () => act(async () => root.unmount()),
+      };
+    },
+  },
+  rig: {
+    async render(props) {
+      const target = document.createElement("div");
+      document.body.append(target);
+      const rig = mountYojiRig(target, props);
+      return {
+        target,
+        tick: (ms) => mock.timers.tick(ms),
+        update: (next) => rig.update(next),
+        done: () => rig.destroy(),
       };
     },
   },
@@ -150,9 +164,10 @@ for (const [twin, { render }] of Object.entries(twins)) {
         x,
         "does not alternate",
       );
+      // The components keep the bubble a live region; /rig without a label is decorative, so it is not one.
       assert.strictEqual(
         m.target.querySelector(".joy-yoji__bubble").getAttribute("role"),
-        "status",
+        twin === "rig" ? null : "status",
       );
     } finally {
       await m.done();
@@ -266,3 +281,122 @@ for (const [twin, { render }] of Object.entries(twins)) {
     }
   });
 }
+
+for (const [twin, { render }] of Object.entries(twins)) {
+  test(`${twin}: a plush picture that fails to load falls back to the flat body`, async () => {
+    setReducedMotion(true);
+    const m = await render({ finish: "plush", shape: "star", color: "coral" });
+    try {
+      const picture = m.target.querySelector("image.joy-yoji__plush");
+      assert.ok(picture, "plush renders a picture");
+      assert.match(picture.getAttribute("href"), /yoji-fluffy-star\.webp$/);
+      assert.ok(!m.target.querySelector(".joy-yoji__body"));
+      const fire = () => picture.dispatchEvent(new window.Event("error"));
+      await (twin === "react"
+        ? act(async () => fire())
+        : (fire(), twin === "svelte" && flushSync()));
+      assert.ok(!m.target.querySelector("image"), "picture gone");
+      assert.ok(m.target.querySelector(".joy-yoji__body"), "flat body drawn");
+      assert.strictEqual(rig(m.target).dataset.finish, "flat");
+      assert.match(rig(m.target).className, /joy-yoji--color-coral/);
+      await m.update({ shape: "ghost" });
+      assert.ok(
+        m.target.querySelector("image.joy-yoji__plush"),
+        "another picture gets a fresh try",
+      );
+    } finally {
+      await m.done();
+      window.matchMedia = realMatchMedia;
+    }
+  });
+}
+
+test("rig: mountYojiRig is decorative without a label, labelled with one, and destroy() removes DOM, listeners and timers", async (t) => {
+  setReducedMotion(false);
+  mock.timers.enable({ apis: ["setTimeout"] });
+  t.mock.method(Math, "random", () => 0.75);
+  const target = document.createElement("div");
+  document.body.append(target);
+  const added = new Set();
+  const realAdd = window.addEventListener;
+  const realRemove = window.removeEventListener;
+  window.addEventListener = function (type, fn, o) {
+    added.add(fn);
+    return realAdd.call(this, type, fn, o);
+  };
+  window.removeEventListener = function (type, fn, o) {
+    added.delete(fn);
+    return realRemove.call(this, type, fn, o);
+  };
+  try {
+    const r = mountYojiRig(target, {
+      mood: "thinking",
+      showBubble: true,
+      interactive: true,
+    });
+    const svgEl = () => target.querySelector("svg");
+    assert.strictEqual(svgEl().getAttribute("aria-hidden"), "true");
+    assert.ok(
+      !target.querySelector("[role=status], [aria-live]"),
+      "no live region when decorative",
+    );
+    r.update({ label: "Yoji is thinking", mood: "idle" });
+    assert.strictEqual(svgEl().getAttribute("role"), "img");
+    assert.strictEqual(svgEl().getAttribute("aria-label"), "Yoji is thinking");
+    assert.strictEqual(
+      target.querySelectorAll(".joy-yoji").length,
+      1,
+      "update re-renders in place",
+    );
+    r.update({ mood: "thinking", decorative: true });
+    assert.strictEqual(
+      svgEl().getAttribute("aria-hidden"),
+      "true",
+      "decorative wins over the label",
+    );
+    assert.ok(!target.querySelector("[role=status]"));
+    r.update({ mood: "idle", decorative: false });
+    assert.ok(added.size > 0, "interactive adds a window pointer listener");
+    await mock.timers.tick(5150);
+    assert.ok(
+      r.element.classList.contains("joy-yoji--blink"),
+      "the motion engine drives the DOM",
+    );
+    r.destroy();
+    r.destroy();
+    assert.strictEqual(target.children.length, 0, "rig removed");
+    assert.strictEqual(r.element, null);
+    assert.strictEqual(added.size, 0, "window listeners removed");
+  } finally {
+    window.addEventListener = realAdd;
+    window.removeEventListener = realRemove;
+    mock.timers.reset();
+    window.matchMedia = realMatchMedia;
+  }
+});
+
+test("rig: update() keeps the rig's place among siblings, update() after destroy() does nothing, a missing plush URL throws", () => {
+  const target = document.createElement("div");
+  const before = document.createElement("i");
+  const after = document.createElement("b");
+  target.append(before);
+  const r = mountYojiRig(target, { label: "Yoji" });
+  target.append(after);
+  r.update({ color: "cobalt" });
+  assert.deepStrictEqual(
+    [...target.children].map((el) => el.tagName),
+    ["I", "SPAN", "B"],
+  );
+  assert.strictEqual(r.element.dataset.color, "cobalt");
+  r.destroy();
+  r.update({ color: "lime" });
+  assert.strictEqual(r.element, null);
+  assert.deepStrictEqual(
+    [...target.children].map((el) => el.tagName),
+    ["I", "B"],
+  );
+  assert.throws(
+    () => mountYojiRig(target, { finish: "plush" }, () => undefined),
+    /no picture URL for yoji-fluffy-honey/,
+  );
+});

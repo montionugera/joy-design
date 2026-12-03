@@ -17,7 +17,9 @@ final class YojiRigViewTests: XCTestCase {
     }
 
     func testLaunchSetCounts() {
-        XCTAssertEqual(YojiRigView.BodyShape.allCases.count, 5)
+        XCTAssertEqual(YojiRigView.BodyShape.allCases.count, 16)
+        XCTAssertEqual(YojiRigView.PlushSet.allCases.count, 2)
+        XCTAssertEqual(YojiRigView.PlushPalette.allCases.count, 3)
         XCTAssertEqual(YojiRigView.Palette.allCases.count, 5)
         XCTAssertEqual(YojiRigView.Eyes.allCases.count, 12)
         XCTAssertEqual(YojiRigView.Mood.allCases.count, 6)
@@ -32,8 +34,9 @@ final class YojiRigViewTests: XCTestCase {
         XCTAssertEqual(YojiRigView(mood: .cheer, eyes: .wink).resolvedEyes, .wink)
     }
 
-    func testPlushFallsBackToFlatAndSizeClamps() {
-        XCTAssertEqual(YojiRigView(finish: .plush).resolvedFinish, .flat)
+    func testPlushLoadsFromTheBundleAndSizeClamps() {
+        XCTAssertEqual(YojiRigView(finish: .plush).resolvedFinish, .plush)
+        XCTAssertEqual(YojiRigView(finish: .flat).resolvedFinish, .flat)
         XCTAssertEqual(YojiRigView(size: 3).resolvedSize, 24)
         XCTAssertEqual(YojiRigView(size: 999).resolvedSize, 256)
         XCTAssertEqual(YojiRigView(size: .nan).resolvedSize, 64)
@@ -170,6 +173,64 @@ final class YojiRigViewTests: XCTestCase {
                 XCTAssertNotNil(image, "\(shape.rawValue)/\(eyes.rawValue)")
                 XCTAssertEqual(image?.width, Int(48 * renderer.scale))
             }
+        }
+    }
+
+    func testPlushPictureNamesAndFlatFallback() {
+        XCTAssertEqual(YojiRigView(finish: .plush).plushResourceName, "yoji-fluffy-honey")
+        XCTAssertEqual(YojiRigView(shape: .cloud, finish: .plush, set: .velvet).plushResourceName, "yoji-velvet-cloud")
+        XCTAssertEqual(YojiRigView(shape: .star, finish: .plush, set: .velvet).plushResourceName, "yoji-fluffy-star", "velvet borrows fluffy")
+        for shape in YojiRigView.BodyShape.allCases {
+            for set in YojiRigView.PlushSet.allCases {
+                let rig = YojiRigView(shape: shape, finish: .plush, set: set, palette: .cozy, color: .violet)
+                XCTAssertEqual(rig.resolvedFinish, .plush, rig.plushResourceName)
+                XCTAssertEqual(YojiPlush.master(rig.plushResourceName)?.width, 384, rig.plushResourceName)
+            }
+        }
+        XCTAssertNil(YojiPlush.tinted("yoji-fluffy-missing", tint: "soft/honey"), "a missing picture means flat")
+        XCTAssertNil(YojiPlush.tinted("yoji-fluffy-honey", tint: "neon/honey"))
+    }
+
+    func testTintTablesMatchTheWebFilter() {
+        XCTAssertEqual(YojiRigGeometry.tintTables.count, 15)
+        let t = try! XCTUnwrap(YojiRigGeometry.tintTables["soft/honey"])
+        XCTAssertEqual(t.map(\.count), [33, 33, 33])
+        XCTAssertEqual([t[0][0], t[1][0], t[2][0]], [0.25, 0.155, 0.009])
+        XCTAssertEqual([t[0][16], t[1][16], t[2][16]], [0.806, 0.563, 0.08])
+        XCTAssertEqual([t[0][32], t[1][32], t[2][32]], [1.0, 0.968, 0.849])
+        XCTAssertEqual(YojiPlush.lookup([0, 1], 0.25), 0.25, accuracy: 1e-12)
+        XCTAssertEqual(YojiPlush.lookup(t[0], 0.5), 0.806, accuracy: 1e-12)
+        XCTAssertEqual(YojiPlush.lookup(t[0], 2), 1.0, accuracy: 1e-12)
+    }
+
+    func testTintedPixelsFollowTheLuminanceRamp() throws {
+        let master = try XCTUnwrap(YojiPlush.master("yoji-fluffy-square"))
+        let tinted = try XCTUnwrap(YojiPlush.tinted("yoji-fluffy-square", tint: "vivid/cobalt"))
+        XCTAssertEqual([tinted.width, tinted.height], [master.width, master.height])
+        let srgb = try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB))
+        func pixel(_ image: CGImage) -> [Double] {
+            var px = [UInt8](repeating: 0, count: 4)
+            let ctx = CGContext(data: &px, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: srgb,
+                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+            ctx.draw(image, in: CGRect(x: -192, y: -192, width: image.width, height: image.height))
+            return px.map(Double.init)
+        }
+        let src = pixel(master)
+        let out = pixel(tinted)
+        let a = src[3]
+        XCTAssertGreaterThan(a, 200, "the centre of the square is (nearly) opaque fur")
+        XCTAssertEqual(out[3], a, "alpha is kept")
+        let l = (0.36 * src[0] + 0.54 * src[1] + 0.10 * src[2]) / a
+        let table = YojiRigGeometry.tintTables["vivid/cobalt"]!
+        for c in 0..<3 { XCTAssertEqual(out[c], (YojiPlush.lookup(table[c], l) * a).rounded(), accuracy: 1.5) }
+        XCTAssertGreaterThan(out[2], out[0], "cobalt is blue")
+    }
+
+    @MainActor
+    func testEveryShapeRendersPlush() {
+        for shape in YojiRigView.BodyShape.allCases {
+            let renderer = ImageRenderer(content: YojiRigView(shape: shape, finish: .plush, palette: .vivid, color: .coral, eyes: .happy, size: 64))
+            XCTAssertEqual(renderer.cgImage?.width, Int(64 * renderer.scale), shape.rawValue)
         }
     }
 }

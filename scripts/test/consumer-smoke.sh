@@ -33,7 +33,7 @@ allowed_pattern() {
     icons) echo '^package/(package\.json|PROVENANCE\.md|dist/.+|src/index\.ts|src/index\.d\.ts|src/[^/]+\.svelte)$' ;;
     brand) echo '^package/(package\.json|PROVENANCE\.md|src/.+|assets/.+)$' ;;
     svelte) echo '^package/(package\.json|LICENSE|README\.md|src/lib/.+)$' ;;
-    mascots) echo '^package/(package\.json|PROVENANCE\.md|assets/[^/]+\.webp|dist/.+|src/(index\.ts|index\.d\.ts|data\.js|data\.d\.ts|urls\.js|assets\.js|assets\.d\.ts|mascot\.css|yoji-rig\.js|yoji-rig\.d\.ts|yoji-motion\.js|yoji-motion\.d\.ts)|src/[^/]+\.svelte)$' ;;
+    mascots) echo '^package/(package\.json|PROVENANCE\.md|assets/[^/]+\.webp|dist/.+|src/(index\.ts|index\.d\.ts|data\.js|data\.d\.ts|urls\.js|assets\.js|assets\.d\.ts|mascot\.css|yoji-rig\.js|yoji-rig\.d\.ts|yoji-motion\.js|yoji-motion\.d\.ts|plush-urls\.js|plush-urls\.d\.ts|plush-assets\.js|plush-assets\.d\.ts|rig\.js|rig\.d\.ts)|src/[^/]+\.svelte)$' ;;
   esac
 }
 
@@ -42,10 +42,10 @@ required_files() {
   case "$1" in
     tokens) echo "dist/theme.css dist/tailwind-theme.css dist/index.js dist/index.cjs dist/index.d.ts" ;;
     icons) echo "dist/react.js dist/react.d.ts dist/react/Check.js dist/react/Check.d.ts src/index.ts src/index.d.ts src/Check.svelte PROVENANCE.md" ;;
-    brand) echo "src/index.js src/index.d.ts src/sfx/index.js src/geometry.js src/render.js src/layout.js src/outlines.generated.js assets/mark.svg assets/favicon.svg assets/sfx/win.mp3 PROVENANCE.md" ;;
+    brand) echo "src/index.js src/index.d.ts src/sfx/index.js src/geometry.js src/render.js src/layout.js src/outlines.generated.js assets/mark.svg assets/favicon.svg assets/sfx/win.mp3 assets/sfx/milestone.mp3 PROVENANCE.md" ;;
     react) echo "dist/index.js dist/index.d.ts dist/Button.js dist/Button.d.ts dist/Tabs.js dist/BrandMark.js" ;;
     svelte) echo "LICENSE src/lib/index.ts src/lib/Badge.svelte src/lib/Button.svelte src/lib/Modal.svelte" ;;
-    mascots) echo "assets/yoji-idle.webp assets/yoji-idle@2x.webp dist/react.js dist/react.d.ts dist/react/Mascot.js src/index.ts src/data.js src/urls.js src/assets.js src/Mascot.svelte src/mascot.css PROVENANCE.md" ;;
+    mascots) echo "assets/yoji-idle.webp assets/yoji-idle@2x.webp assets/yoji-fluffy-honey.webp assets/yoji-fluffy-star@2x.webp assets/yoji-velvet-cloud@2x.webp src/rig.js src/rig.d.ts src/plush-urls.js src/plush-urls.d.ts src/plush-assets.js src/plush-assets.d.ts dist/react.js dist/react.d.ts dist/react/Mascot.js src/index.ts src/data.js src/urls.js src/assets.js src/Mascot.svelte src/mascot.css PROVENANCE.md" ;;
   esac
 }
 
@@ -204,7 +204,7 @@ export const badToken: typeof tokens['surface-canvas'] = 123;
 export const badTabKey: TabItem['key'] = 123;
 // @ts-expect-error BrandMark variant is 'tile' | 'bare'
 export const badBrandMarkVariant: BrandMarkProps['variant'] = 'not-a-variant';
-// @ts-expect-error SfxName is a closed union of 51 strings
+// @ts-expect-error SfxName is a closed union of 56 strings
 export const badSfx: SfxName = 'not-a-sfx';
 
 export function App() {
@@ -298,8 +298,27 @@ EOF
 cat > "$app/ssr-svelte-check.mjs" << 'EOF'
 // joy-svelte ships .svelte/.ts source, so a consumer compiles it. Load the packed tarball through
 // Vite SSR with the Svelte plugin and render a component, as an app such as play-joymify would.
-import { createServer } from 'vite';
+import fs from 'node:fs';
+import { build, createServer } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
+
+// A plush YojiRig must point at a URL the browser can fetch, never at a server file:/// path.
+const checkPlushHtml = (where, html, urlPattern) => {
+  const href = html.match(/<image class="joy-yoji__plush" href="([^"]*)"/)?.[1];
+  if (!href || html.includes('file:') || !urlPattern.test(href)) {
+    console.error(`ssr-svelte-check: ${where} plush YojiRig href is`, href, 'in', html);
+    process.exit(1);
+  }
+  console.log(`ssr-svelte-check: ${where} plush YojiRig href:`, href);
+};
+const ssrConfig = {
+  root: process.cwd(),
+  configFile: false,
+  logLevel: 'error',
+  plugins: [svelte()],
+  resolve: { dedupe: ['svelte', '@montionugera/joy-icons', '@montionugera/joy-brand'] },
+  ssr: { noExternal: ['svelte', '@montionugera/joy-svelte', '@montionugera/joy-icons', '@montionugera/joy-mascots', '@montionugera/joy-brand'] },
+};
 
 const server = await createServer({
   root: process.cwd(),
@@ -335,6 +354,15 @@ try {
     process.exit(1);
   }
   console.log('ssr-svelte-check: rendered Mascot:', mascotHtml);
+  const devHtml = render(mascots.YojiRig, { props: { finish: 'plush', shape: 'octopus', label: 'Yoji' } }).body;
+  checkPlushHtml('Vite dev SSR', devHtml, /^\/[^:]*yoji-fluffy-octopus\.webp$/);
+  // The dev server serves root-relative paths from the app root and /@fs/ paths from disk: the file must be there.
+  const devHref = devHtml.match(/<image class="joy-yoji__plush" href="([^"]*)"/)[1];
+  const devFile = devHref.startsWith('/@fs/') ? devHref.slice(4) : process.cwd() + devHref;
+  if (!fs.existsSync(devFile)) {
+    console.error('ssr-svelte-check: Vite dev SSR plush href does not point at a file:', devFile);
+    process.exit(1);
+  }
 
   // Joy-brand/sfx smoke check: import SFX_NAMES and resolve sfxUrl('win')
   const sfx = await server.ssrLoadModule('@montionugera/joy-brand/sfx');
@@ -343,14 +371,26 @@ try {
     console.error('ssr-svelte-check: sfxUrl("win") unexpected result:', winUrl);
     process.exit(1);
   }
-  if (!Array.isArray(sfx.SFX_NAMES) || sfx.SFX_NAMES.length !== 51) {
-    console.error('ssr-svelte-check: sfx.SFX_NAMES does not contain 51 sounds:', sfx.SFX_NAMES?.length);
+  if (!Array.isArray(sfx.SFX_NAMES) || sfx.SFX_NAMES.length !== 56 || !sfx.SFX_NAMES.includes('milestone')) {
+    console.error('ssr-svelte-check: sfx.SFX_NAMES does not contain 56 sounds:', sfx.SFX_NAMES?.length);
     process.exit(1);
   }
   console.log('ssr-svelte-check: sfxUrl("win") resolved to:', winUrl, 'with', sfx.SFX_NAMES.length, 'cues');
 } finally {
   await server.close();
 }
+
+// Production SSR: vite build --ssr, then run the built server bundle.
+await build({ ...ssrConfig, build: { ssr: 'yoji-ssr-entry.js', outDir: 'dist-ssr', emptyOutDir: true } });
+const { html: builtHtml } = await import(new URL('./dist-ssr/yoji-ssr-entry.js', import.meta.url).href);
+checkPlushHtml('vite build --ssr', builtHtml, /^\/assets\/yoji-fluffy-octopus-[\w-]+\.webp$/);
+EOF
+
+cat > "$app/yoji-ssr-entry.js" << 'EOF'
+import { render } from 'svelte/server';
+import { YojiRig } from '@montionugera/joy-mascots';
+
+export const html = render(YojiRig, { props: { finish: 'plush', shape: 'octopus', label: 'Yoji' } }).body;
 EOF
 
 echo "==> 5/7 Installing the tarballs"
@@ -386,5 +426,72 @@ echo "==> 7/7 Rendering Button, Tabs, the Check icon and BrandMark"
 
 echo "==> 7b/7 Server-rendering joy-svelte through Vite"
 (cd "$app" && node ssr-svelte-check.mjs)
+
+echo "==> 7c/7 Plain Vite + TypeScript consumer of @montionugera/joy-mascots/rig (no Svelte, no React)"
+rig_app="$work/rig-app"
+mkdir -p "$rig_app/src"
+MASCOTS_TGZ="$(tarball_of mascots)" node -e '
+const fs = require("node:fs");
+const pkg = {
+  name: "joy-rig-consumer-smoke",
+  private: true,
+  version: "0.0.0",
+  type: "module",
+  dependencies: { "@montionugera/joy-mascots": "file:" + process.env.MASCOTS_TGZ },
+  devDependencies: { typescript: "^5.9.3", vite: "^7.0.0" },
+  pnpm: { onlyBuiltDependencies: ["esbuild"] },
+};
+fs.writeFileSync(process.argv[1], JSON.stringify(pkg, null, 2) + "\n");
+' "$rig_app/package.json"
+cat > "$rig_app/index.html" << 'EOF'
+<!doctype html>
+<html lang="en">
+  <head><meta charset="UTF-8" /><title>joy rig consumer smoke</title></head>
+  <body><div id="yoji"></div><script type="module" src="/src/main.ts"></script></body>
+</html>
+EOF
+cp "$app/tsconfig.json" "$rig_app/tsconfig.json"
+cat > "$rig_app/src/main.ts" << 'EOF'
+import { mountYojiRig, renderYojiRig, rigModel, createYojiMotion, setYojiDefaults, SHAPES, type MountedYojiRig, type YojiRigProps } from '@montionugera/joy-mascots/rig';
+import '@montionugera/joy-mascots/mascot.css';
+
+setYojiDefaults({ palette: 'cozy' });
+const props: YojiRigProps = { finish: 'plush', shape: 'octopus', color: 'lime', mood: 'cheer', decorative: true };
+const rig: MountedYojiRig = mountYojiRig(document.getElementById('yoji')!, props);
+rig.update({ label: 'Yoji cheers', decorative: false });
+// @ts-expect-error YojiShape is a closed union of 16 shapes
+export const badShape: YojiRigProps['shape'] = 'blob';
+// @ts-expect-error a color is a ramp name or a #hex string
+export const badColor: YojiRigProps['color'] = 'pink';
+export const summary = `${SHAPES.length} ${rigModel(props).finish} ${renderYojiRig(props, 'smoke').length}`;
+export const motion = createYojiMotion({ mood: 'idle' });
+window.addEventListener('pagehide', () => rig.destroy());
+EOF
+cat > "$rig_app/node-check.mjs" << 'EOF'
+// The /rig entry must load in plain Node (no DOM, no Svelte, no React) and render the same markup model.
+import { renderYojiRig, rigModel, SHAPES } from '@montionugera/joy-mascots/rig';
+
+const html = renderYojiRig({ finish: 'plush', shape: 'star', color: '#e879a8', mood: 'thinking', showBubble: true }, 'n');
+const needles = ['joy-yoji--finish-plush', 'yoji-fluffy-star.webp', 'feComponentTransfer', 'aria-hidden="true"', 'joy-yoji__bubble'];
+const missing = needles.filter((n) => !html.includes(n));
+if (SHAPES.length !== 16 || missing.length > 0 || rigModel().finish !== 'flat') {
+  console.error('rig node-check: unexpected output', SHAPES.length, missing);
+  process.exit(1);
+}
+console.log('rig node-check: rendered', html.length, 'characters,', SHAPES.length, 'shapes');
+EOF
+(cd "$rig_app" && pnpm install --no-frozen-lockfile --ignore-workspace)
+installed="$(cd "$rig_app/node_modules/@montionugera/joy-mascots" && pwd -P)"
+case "$installed/" in
+  "$work"/*) ;;
+  *) fail "rig-app: @montionugera/joy-mascots resolves to $installed, outside the temporary folder" ;;
+esac
+for runtime in svelte react; do
+  [ ! -e "$rig_app/node_modules/$runtime" ] || fail "rig-app installed $runtime: /rig must need no framework runtime"
+done
+(cd "$rig_app" && pnpm exec tsc --noEmit -p tsconfig.json)
+(cd "$rig_app" && pnpm exec vite build)
+ls "$rig_app"/dist/assets/yoji-fluffy-octopus-*.webp >/dev/null || fail "the /rig app build did not emit the plush picture"
+(cd "$rig_app" && node node-check.mjs)
 
 echo "consumer-smoke: PASS"
