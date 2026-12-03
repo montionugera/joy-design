@@ -374,3 +374,29 @@ test("rig: mountYojiRig is decorative without a label, labelled with one, and de
     window.matchMedia = realMatchMedia;
   }
 });
+
+test("rig: update() keeps the rig's place among siblings, update() after destroy() does nothing, a missing plush URL throws", () => {
+  const target = document.createElement("div");
+  const before = document.createElement("i");
+  const after = document.createElement("b");
+  target.append(before);
+  const r = mountYojiRig(target, { label: "Yoji" });
+  target.append(after);
+  r.update({ color: "cobalt" });
+  assert.deepStrictEqual(
+    [...target.children].map((el) => el.tagName),
+    ["I", "SPAN", "B"],
+  );
+  assert.strictEqual(r.element.dataset.color, "cobalt");
+  r.destroy();
+  r.update({ color: "lime" });
+  assert.strictEqual(r.element, null);
+  assert.deepStrictEqual(
+    [...target.children].map((el) => el.tagName),
+    ["I", "B"],
+  );
+  assert.throws(
+    () => mountYojiRig(target, { finish: "plush" }, () => undefined),
+    /no picture URL for yoji-fluffy-honey/,
+  );
+});

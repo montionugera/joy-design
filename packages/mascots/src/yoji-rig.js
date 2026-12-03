@@ -519,3 +519,15 @@ export function rigModel(props = {}) {
       : { role: "status", "aria-live": "polite" },
   };
 }
+
+const plushWarned = new Set();
+/** Records a plush picture that failed to load (warns once per key in dev) and returns the key to render flat. */
+export function plushFailed(key) {
+  if (import.meta.env?.DEV && !plushWarned.has(key)) {
+    plushWarned.add(key);
+    console.warn(
+      `joy-mascots: plush picture ${key} failed to load, showing the flat finish`,
+    );
+  }
+  return key;
+}

@@ -1,7 +1,13 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import type { YojiRigProps } from "../../src/yoji-rig.js";
-import { rigModel, SPARKLES, ZZ, LUMA_MATRIX } from "../../src/yoji-rig.js";
+import {
+  rigModel,
+  SPARKLES,
+  ZZ,
+  LUMA_MATRIX,
+  plushFailed,
+} from "../../src/yoji-rig.js";
 import { PLUSH_URLS } from "../../src/plush-urls.js";
 import {
   createYojiMotion,
@@ -117,7 +123,7 @@ export function YojiRig(props: YojiRigProps) {
                 width="100"
                 height="100"
                 filter={`url(#${uid}-tint)`}
-                onError={() => setFailedKey(plushKey)}
+                onError={() => setFailedKey(plushFailed(plushKey))}
               />
             ) : (
               <>

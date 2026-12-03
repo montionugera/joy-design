@@ -1,6 +1,6 @@
 <script lang="ts">
   import './mascot.css';
-  import { rigModel, SPARKLES, ZZ, LUMA_MATRIX } from './yoji-rig.js';
+  import { rigModel, SPARKLES, ZZ, LUMA_MATRIX, plushFailed } from './yoji-rig.js';
   import { createYojiMotion, prefersReducedMotion } from './yoji-motion.js';
   import { PLUSH_URLS } from './plush-urls.js';
   import type { YojiRigProps } from './yoji-rig.js';
@@ -85,7 +85,7 @@
             width="100"
             height="100"
             filter="url(#{uid}-tint)"
-            onerror={() => (failedKey = key)}
+            onerror={() => (failedKey = plushFailed(key))}
           />
         {:else}
           <path class="joy-yoji__body" d={m.bodyPath} fill="url(#{uid}-body)" />

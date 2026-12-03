@@ -11,7 +11,7 @@ export type YojiPlushUrl = (key: string) => string;
 export interface MountedYojiRig {
   /** The rig's root span, or null after destroy(). */
   readonly element: HTMLSpanElement | null;
-  /** Merges the props into the current ones and re-renders. */
+  /** Merges the props into the current ones and re-renders in place. Does nothing after destroy(). */
   update(next?: YojiRigProps): void;
   /** Stops the motion timers, removes the listeners and removes the rig from the DOM. Safe to call twice. */
   destroy(): void;

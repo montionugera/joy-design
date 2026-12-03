@@ -1,7 +1,13 @@
 // F-110 @montionugera/joy-mascots/rig: YojiRig without Svelte or React, for plain Vite/TS apps.
 // renderYojiRig() is the markup YojiRig.svelte and react/YojiRig.tsx produce (test/yoji-rig.test.js pins all three);
 // mountYojiRig() puts it in the DOM and drives the same motion engine. Style it with mascot.css.
-import { rigModel, SPARKLES, ZZ, LUMA_MATRIX } from "./yoji-rig.js";
+import {
+  rigModel,
+  SPARKLES,
+  ZZ,
+  LUMA_MATRIX,
+  plushFailed,
+} from "./yoji-rig.js";
 import { createYojiMotion, prefersReducedMotion } from "./yoji-motion.js";
 import { PLUSH_URLS } from "./plush-urls.js";
 
@@ -52,8 +58,11 @@ function markup(m, id, urlOf) {
       '<stop class="joy-yoji__stop joy-yoji__stop--mid" offset="0.55"></stop>' +
       '<stop class="joy-yoji__stop joy-yoji__stop--lo" offset="1"></stop>' +
       "</radialGradient>";
+  const href = m.plush && urlOf(m.plush.key);
+  if (m.plush && !href)
+    throw new RangeError(`joy-mascots: no picture URL for ${m.plush.key}`);
   const body = m.plush
-    ? `<image class="joy-yoji__plush" href="${esc(urlOf(m.plush.key))}" x="0" y="0" width="100" height="100" filter="url(#${id}-tint)"></image>`
+    ? `<image class="joy-yoji__plush" href="${esc(href)}" x="0" y="0" width="100" height="100" filter="url(#${id}-tint)"></image>`
     : `<path class="joy-yoji__body" d="${m.bodyPath}" fill="url(#${id}-body)"></path>` +
       `<path class="joy-yoji__rim" d="${m.bodyPath}"></path>` +
       `<path class="joy-yoji__shine" d="${m.shinePath}"></path>`;
@@ -105,17 +114,16 @@ export function mountYojiRig(container, props = {}, urlOf = plushUrl) {
     off.push(() => target.removeEventListener(type, fn));
   };
 
-  function teardown() {
+  let destroyed = false;
+  function stop() {
     engine?.stop();
     off.forEach((fn) => fn());
     off = [];
-    root?.remove();
-    root = null;
     engine = null;
   }
 
   function render() {
-    teardown();
+    stop();
     const label = typeof current.label === "string" ? current.label.trim() : "";
     const decorative = current.decorative ?? !label;
     let m = rigModel({ ...current, decorative });
@@ -124,13 +132,14 @@ export function mountYojiRig(container, props = {}, urlOf = plushUrl) {
     const tpl = container.ownerDocument.createElement("template");
     tpl.innerHTML = markup(m, id, urlOf);
     const el = tpl.content.firstElementChild;
-    container.append(el);
+    if (root) root.replaceWith(el);
+    else container.append(el);
     root = el;
     const gaze = el.querySelector(".joy-yoji__gaze");
     const picture = el.querySelector(".joy-yoji__plush");
     if (picture)
       on(picture, "error", () => {
-        failedKey = m.plush.key;
+        failedKey = plushFailed(m.plush.key);
         render();
       });
     engine = createYojiMotion({
@@ -161,9 +170,15 @@ export function mountYojiRig(container, props = {}, urlOf = plushUrl) {
       return root;
     },
     update(next = {}) {
+      if (destroyed) return;
       current = { ...current, ...next };
       render();
     },
-    destroy: teardown,
+    destroy() {
+      destroyed = true;
+      stop();
+      root?.remove();
+      root = null;
+    },
   };
 }

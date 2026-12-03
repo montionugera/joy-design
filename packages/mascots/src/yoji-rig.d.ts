@@ -148,3 +148,6 @@ export const SIZE_MAX: 256;
 export const SIZE_DEFAULT: 64;
 export function clampRigSize(size: unknown): number;
 export function rigModel(props?: YojiRigProps): YojiRigModel;
+
+/** Records a plush picture that failed to load (warns once per key in dev) and returns the key to render flat. */
+export function plushFailed(key: string): string;
