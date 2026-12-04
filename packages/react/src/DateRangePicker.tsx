@@ -78,6 +78,7 @@ export const DateRangePicker = React.forwardRef<HTMLDivElement, DateRangePickerP
     const isControlled = value !== undefined;
     const [internalValue, setInternalValue] = React.useState<DateRangeValue>(defaultValue);
     const [isOpen, setIsOpen] = React.useState(false);
+    const dialogId = `${React.useId()}-dialog`;
     const [activeInput, setActiveInput] = React.useState<'start' | 'end'>('start');
     const [hoverDate, setHoverDate] = React.useState<Date | null>(null);
 
@@ -303,6 +304,10 @@ export const DateRangePicker = React.forwardRef<HTMLDivElement, DateRangePickerP
           type="text"
           readOnly
           id={startId}
+          role="combobox"
+          aria-haspopup="dialog"
+          aria-expanded={isOpen}
+          aria-controls={isOpen ? dialogId : undefined}
           placeholder={startPlaceholder}
           value={currentValue.start}
           disabled={disabled}
@@ -327,6 +332,10 @@ export const DateRangePicker = React.forwardRef<HTMLDivElement, DateRangePickerP
           type="text"
           readOnly
           id={endId}
+          role="combobox"
+          aria-haspopup="dialog"
+          aria-expanded={isOpen}
+          aria-controls={isOpen ? dialogId : undefined}
           placeholder={endPlaceholder}
           value={currentValue.end}
           disabled={disabled}
@@ -363,6 +372,7 @@ export const DateRangePicker = React.forwardRef<HTMLDivElement, DateRangePickerP
           <div
             ref={panelRef}
             className="joy-calendar-overlay joy-calendar-overlay--dual"
+            id={dialogId}
             role="dialog"
             aria-modal="true"
             aria-label="Choose date range"

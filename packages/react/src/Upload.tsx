@@ -122,9 +122,12 @@ export const Upload = React.forwardRef<HTMLDivElement, UploadProps>(
             onDragLeave={() => setIsDragOver(false)}
             role="button"
             tabIndex={disabled ? -1 : 0}
-            onKeyDown={(e) =>
-              !disabled && (e.key === 'Enter' || e.key === ' ') && fileInputRef.current?.click()
-            }
+            onKeyDown={(e) => {
+              if (!disabled && (e.key === 'Enter' || e.key === ' ')) {
+                e.preventDefault();
+                fileInputRef.current?.click();
+              }
+            }}
           >
             <span className="joy-upload-dragger__icon">
               <UploadIcon width={32} height={32} />

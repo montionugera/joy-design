@@ -114,7 +114,12 @@
 			ondragleave={handleDragLeave}
 			role="button"
 			tabindex={disabled ? -1 : 0}
-			onkeydown={(e) => !disabled && (e.key === 'Enter' || e.key === ' ') && fileInputRef?.click()}
+			onkeydown={(e) => {
+				if (!disabled && (e.key === 'Enter' || e.key === ' ')) {
+					e.preventDefault();
+					fileInputRef?.click();
+				}
+			}}
 		>
 			<span class="joy-upload-dragger__icon">
 				<Upload />

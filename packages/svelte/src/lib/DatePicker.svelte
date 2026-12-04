@@ -59,6 +59,8 @@
   }: Props = $props();
 
   let isOpen = $state(false);
+  const uid = $props.id();
+  const dialogId = `${uid}-dialog`;
 
   let activeDate = $derived(parseDate(value));
   let viewDate = $state<Date>(new Date());
@@ -165,6 +167,9 @@
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       isOpen = !isOpen;
+    } else if (e.key === 'ArrowDown' && !isOpen) {
+      e.preventDefault();
+      isOpen = true;
     } else if (e.key === 'Escape' && isOpen) {
       e.preventDefault();
       isOpen = false;
@@ -192,8 +197,10 @@
     {placeholder}
     {disabled}
     tabindex={disabled ? -1 : 0}
+    role="combobox"
     aria-haspopup="dialog"
     aria-expanded={isOpen}
+    aria-controls={isOpen ? dialogId : undefined}
     aria-invalid={error || undefined}
     {...rest}
   />
@@ -218,6 +225,7 @@
     <div
       bind:this={panelEl}
       class="joy-calendar-overlay"
+      id={dialogId}
       role="dialog"
       aria-modal="true"
       aria-label="Choose date"
