@@ -864,7 +864,7 @@ import '@montionugera/joy-mascots/mascot.css';
 - `glow` is 0 to 5; at 0 no drop-shadow is applied at all (the `joy-mascot--glow` class is added only above 0).
 - If a picture fails to load, both components show a soft circle with the character's initial at the same size.
 
-### YojiRig (joy-mascots 0.3.0)
+### YojiRig (joy-mascots 0.3.1)
 
 `<YojiRig />` is Yoji as a pure-vector rig: 16 shapes (`honey`, `capsule`, `cloud`, `drop`, `squircle`, `circle`, `pebble`, `triangle`, `hexagon`, `square`, `diamond`, `pentagon`, `ghost`, `jelly`, `octopus`, `star`), 5 colors (`honey`, `cobalt`, `violet`, `lime`, `coral`), 12 eye presets and 6 moods (`idle`, `thinking`, `cheer`, `try-again`, `sleepy`, `focused`). It needs no pictures, stays sharp from 24 to 256px, blinks every 3.2 to 5.8s, and moves its eyes. `<Mascot />` is unchanged.
 
@@ -889,6 +889,7 @@ import '@montionugera/joy-mascots/mascot.css';
 - `prefers-reduced-motion` turns off blinking, eye movement, hops, breathing and sparkles. A thinking Yoji keeps a still glance up and to the right.
 - `color` also takes any hex color (`color="#e879a8"`).
 - `decorative` forces `aria-hidden` even with a label, and the thinking bubble is then not a live region.
+- Eye polarity adapts to the face (0.3.1): ink eyes on light faces, cream eyes on dark ones, chosen from the WCAG luminance of the face mid tone (threshold `0.1993`, at least 4:1 either way). The root carries `data-eye-tone` and `joy-yoji--eyes-ink|cream`; a plush picture that fails to load recomputes it for the flat body.
 
 #### Plush finish (0.3.0)
 

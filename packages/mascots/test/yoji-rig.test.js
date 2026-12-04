@@ -24,6 +24,8 @@ import {
   stopsFromHex,
   setYojiDefaults,
   getYojiDefaults,
+  relativeLuminance,
+  EYE_CONTRAST_LUMINANCE_THRESHOLD,
 } from "../src/yoji-rig.js";
 import { renderYojiRig as yojiRigHtml, PLUSH_URLS } from "../src/rig.js";
 
@@ -91,7 +93,7 @@ test("every shape x color x eye preset x mood renders in Svelte and React, with 
             assert.match(
               html,
               new RegExp(
-                `class="joy-yoji joy-yoji--${shape} joy-yoji--color-${color} joy-yoji--mood-${mood} joy-yoji--finish-flat"`,
+                `class="joy-yoji joy-yoji--${shape} joy-yoji--color-${color} joy-yoji--mood-${mood} joy-yoji--finish-flat joy-yoji--eyes-${rigModel({ color }).eyeTone}"`,
               ),
             );
             assert.match(html, new RegExp(`data-eyes="${eyes}"`));
@@ -395,7 +397,7 @@ test("plush markup: one tinted picture through a per-instance sRGB filter; flat 
     assert.doesNotMatch(html, /joy-yoji__body|joy-yoji__rim|joy-yoji__shine/);
     assert.match(
       html,
-      /joy-yoji--finish-plush joy-yoji--set-fluffy joy-yoji--palette-soft/,
+      /joy-yoji--finish-plush joy-yoji--eyes-ink joy-yoji--set-fluffy joy-yoji--palette-soft/,
     );
   }
   for (const shape of SHAPES) {
@@ -542,4 +544,107 @@ test("YojiRig.svelte takes plush URLs from static imports (PLUSH_ASSETS), so Vit
   const html = svelteHtml({ finish: "plush", shape: "octopus" });
   assert.match(html, /href="\/assets\/yoji-fluffy-octopus\.webp"/);
   assert.doesNotMatch(html, /file:/);
+});
+
+const tokenColors = JSON.parse(
+  fs.readFileSync(
+    new URL("../../tokens/src/tokens.json", import.meta.url),
+    "utf8",
+  ),
+).color;
+const tokenRgb = (hex) => {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+};
+const EYE_RGB = {
+  ink: tokenRgb(tokenColors.ink["500"].value),
+  cream: tokenRgb(tokenColors.cream["50"].value),
+};
+const contrast = (a, b) => {
+  const [hi, lo] = [relativeLuminance(a), relativeLuminance(b)].sort(
+    (x, y) => y - x,
+  );
+  return (hi + 0.05) / (lo + 0.05);
+};
+
+test("F-112 bonus: tokens.json *-500 equals TINT_STOPS.vivid[color][2] for every named color (flat body = vivid stop)", () => {
+  for (const c of COLORS)
+    assert.deepStrictEqual(
+      tokenRgb(tokenColors[c]["500"].value),
+      TINT_STOPS.vivid[c][2],
+      c,
+    );
+});
+
+test("F-112 eyeTone: >= 4:1 against the face mid stop for flat, plush and boundary custom colors", () => {
+  assert.strictEqual(EYE_CONTRAST_LUMINANCE_THRESHOLD, 0.1993);
+  const check = (props, faceMid, label) => {
+    const { eyeTone } = rigModel(props);
+    const ratio = contrast(EYE_RGB[eyeTone], faceMid);
+    assert.ok(ratio >= 4, `${label}: ${eyeTone} ${ratio.toFixed(2)}:1`);
+    return eyeTone;
+  };
+  const cream = new Set(["cobalt", "violet"]);
+  for (const palette of [undefined, "cozy"]) {
+    try {
+      if (palette) setYojiDefaults({ palette });
+      for (const c of COLORS) {
+        const tone = check(
+          { color: c },
+          TINT_STOPS.vivid[c][2],
+          `flat/${c} defaults=${palette ?? "soft"}`,
+        );
+        assert.strictEqual(tone, cream.has(c) ? "cream" : "ink", `flat/${c}`);
+        assert.strictEqual(
+          rigModel({ color: c, palette: "soft" }).eyeTone,
+          tone,
+          "flat ignores palette",
+        );
+      }
+    } finally {
+      setYojiDefaults({ set: "fluffy", palette: "soft" });
+    }
+  }
+  for (const p of PALETTES)
+    for (const c of COLORS) {
+      const tone = check(
+        { color: c, finish: "plush", palette: p },
+        TINT_STOPS[p][c][2],
+        `${p}/${c}`,
+      );
+      assert.strictEqual(
+        tone,
+        p === "vivid" && cream.has(c) ? "cream" : "ink",
+        `${p}/${c}`,
+      );
+    }
+  for (const hex of ["#ffffff", "#ffea00", "#777777", "#334155", "#000000"])
+    for (const finish of ["flat", "plush"])
+      check({ color: hex, finish }, stopsFromHex(hex)[2], `${hex} ${finish}`);
+});
+
+test("F-112 eyeTone markup: Svelte, React and /rig carry the same data-eye-tone and joy-yoji--eyes-* class", () => {
+  for (const [props, tone] of [
+    [{ color: "honey" }, "ink"],
+    [{ color: "cobalt" }, "cream"],
+    [{ color: "cobalt", finish: "plush", palette: "cozy" }, "ink"],
+    [{ color: "#334155" }, "cream"],
+  ]) {
+    for (const html of [
+      svelteHtml(props),
+      reactHtml(props),
+      yojiRigHtml(props, "rig1"),
+    ]) {
+      const root = html.match(/<span\b[^>]*>/)[0];
+      assert.strictEqual(
+        attr(root, "data-eye-tone"),
+        tone,
+        JSON.stringify(props),
+      );
+      assert.match(
+        attr(root, "class"),
+        new RegExp(`\\bjoy-yoji--eyes-${tone}\\b`),
+      );
+    }
+  }
 });

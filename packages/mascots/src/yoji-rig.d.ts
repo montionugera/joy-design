@@ -20,6 +20,8 @@ export type YojiColor = "honey" | "cobalt" | "violet" | "lime" | "coral";
 /** Plush picture set. Velvet covers honey, capsule, cloud, drop, squircle; other shapes use fluffy. */
 export type YojiSet = "fluffy" | "velvet";
 export type YojiPalette = "soft" | "vivid" | "cozy";
+/** Eye polarity: dark ink eyes on light faces, cream eyes on dark faces. */
+export type YojiEyeTone = "ink" | "cream";
 /** A named ramp or any 3- or 6-digit hex color string. */
 export type YojiColorInput = YojiColor | `#${string}`;
 export type YojiMood =
@@ -87,6 +89,7 @@ export interface YojiRigModel {
   finish: YojiFinish;
   set: YojiSet;
   palette: YojiPalette;
+  eyeTone: YojiEyeTone;
   size: number;
   label: string;
   decorative: boolean;
@@ -124,6 +127,9 @@ export function tintTable(stops: readonly (readonly number[])[]): {
   g: string;
   b: string;
 };
+export const EYE_CONTRAST_LUMINANCE_THRESHOLD: 0.1993;
+export function relativeLuminance(rgb: readonly number[]): number;
+export function eyeToneFor(rgb: readonly number[]): YojiEyeTone;
 export function setYojiDefaults(next?: {
   set?: YojiSet;
   palette?: YojiPalette;

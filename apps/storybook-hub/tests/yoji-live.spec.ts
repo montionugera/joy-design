@@ -1,0 +1,258 @@
+import { test, expect, type Page } from "@playwright/test";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { setTheme } from "./helpers";
+
+// F-112: adaptive eye polarity, live YojiRig motion, the 12 x 6 matrix fit and the sidebar version badge.
+
+const releaseVersion = JSON.parse(
+  fs.readFileSync(
+    path.resolve(
+      path.dirname(fileURLToPath(import.meta.url)),
+      "../../../.release.json",
+    ),
+    "utf8",
+  ),
+).last_promoted_version;
+
+const INK = "rgb(31, 28, 19)";
+const CREAM = "rgb(253, 250, 243)";
+
+async function openMascots(page: Page) {
+  await page.goto("/#mascots");
+  await expect(page.locator("#view-mascots")).toHaveClass(/active/);
+  await page.locator("#hub-yoji-rig").scrollIntoViewIfNeeded();
+}
+
+const rigIn = (page: Page, group: string, mood?: string) =>
+  page.locator(
+    `#hub-yoji-rig .hub-yoji-live[data-yoji-group="${group}"] .joy-yoji${mood ? `[data-mood="${mood}"]` : ""}`,
+  );
+
+const gazeOf = (page: Page, group: string, mood?: string) =>
+  rigIn(page, group, mood)
+    .locator(".joy-yoji__gaze")
+    .evaluate((g) => (g as SVGGElement).style.transform);
+
+/** Moves the mouse toward (dx, dy) from the rig's centre, kept inside the viewport so the event fires. */
+async function pointFrom(
+  page: Page,
+  box: { x: number; y: number; width: number; height: number },
+  dx: number,
+  dy: number,
+) {
+  const { width, height } = page.viewportSize()!;
+  const clamp = (v: number, max: number) => Math.min(max - 2, Math.max(2, v));
+  await page.mouse.move(
+    clamp(box.x + box.width / 2 + dx, width),
+    clamp(box.y + box.height / 2 + dy, height),
+  );
+}
+
+const xy = (transform: string) => {
+  const m = /translate\((-?[\d.]+)px,\s*(-?[\d.]+)px\)/.exec(transform);
+  return m ? { x: Number(m[1]), y: Number(m[2]) } : { x: NaN, y: NaN };
+};
+
+/** Waits for the page script to swap the static rig for a mounted one (its id comes from mountYojiRig). */
+async function waitLive(page: Page, group: string, mood?: string) {
+  await expect
+    .poll(() =>
+      rigIn(page, group, mood)
+        .locator("radialGradient, filter")
+        .first()
+        .getAttribute("id"),
+    )
+    .toMatch(/^joy-yoji-rig-/);
+}
+
+for (const palette of ["classic", "quantum"] as const) {
+  test(`eye polarity resolves to ink/cream tokens on ${palette} dark (no palette override)`, async ({
+    page,
+  }) => {
+    await openMascots(page);
+    await page.evaluate(
+      (p) => document.documentElement.setAttribute("data-palette", p),
+      palette,
+    );
+    await setTheme(page, "dark");
+    const colors = await page.evaluate(() => {
+      const pick = (tone: string, kind: string, prop: "fill" | "stroke") => {
+        const out = new Set<string>();
+        document
+          .querySelectorAll(`.joy-yoji--eyes-${tone} .joy-yoji__eye--${kind}`)
+          .forEach((el) => out.add(getComputedStyle(el)[prop]));
+        return [...out];
+      };
+      return {
+        inkFill: pick("ink", "fill", "fill"),
+        inkLine: pick("ink", "line", "stroke"),
+        creamFill: pick("cream", "fill", "fill"),
+        creamLine: pick("cream", "line", "stroke"),
+        honeyTone: document
+          .querySelector('.joy-yoji[data-color="honey"][data-finish="flat"]')
+          ?.getAttribute("data-eye-tone"),
+      };
+    });
+    expect(colors.inkFill).toEqual([INK]);
+    expect(colors.inkLine).toEqual([INK]);
+    expect(colors.creamFill).toEqual([CREAM]);
+    expect(colors.creamLine).toEqual([CREAM]);
+    expect(colors.honeyTone).toBe("ink");
+  });
+}
+
+test("playground and sleepy/cheer bubbles follow the pointer and hop on tap; thinking keeps its up-glance", async ({
+  page,
+}) => {
+  await openMascots(page);
+  for (const [group, mood] of [
+    ["playground", undefined],
+    ["bubbles", "sleepy"],
+    ["bubbles", "cheer"],
+  ] as const) {
+    await waitLive(page, group, mood);
+    const rig = rigIn(page, group, mood);
+    const box = (await rig.boundingBox())!;
+    await pointFrom(page, box, 300, 200);
+    await expect
+      .poll(() => gazeOf(page, group, mood))
+      .not.toBe("translate(0px, 0px)");
+    const g = xy(await gazeOf(page, group, mood));
+    expect(g.x, `${group} ${mood} looks right`).toBeGreaterThan(0);
+    await page.waitForTimeout(400);
+    await rig.dispatchEvent("pointerdown");
+    await expect(rig).toHaveClass(/joy-yoji--hop/);
+  }
+  await waitLive(page, "bubbles", "thinking");
+  const thinking = rigIn(page, "bubbles", "thinking");
+  const tb = (await thinking.boundingBox())!;
+  for (const [dx, dy] of [
+    [-300, 300],
+    [300, 300],
+  ]) {
+    await pointFrom(page, tb, dx, dy);
+    await page.waitForTimeout(50);
+    expect(
+      xy(await gazeOf(page, "bubbles", "thinking")).y,
+      "thinking ignores a pointer below it",
+    ).toBeLessThan(0);
+  }
+});
+
+test("reduced motion: the pointer moves no eyes and a tap does not hop", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openMascots(page);
+  await waitLive(page, "playground");
+  const rig = rigIn(page, "playground");
+  const box = (await rig.boundingBox())!;
+  await pointFrom(page, box, 300, 200);
+  await page.waitForTimeout(200);
+  expect(await gazeOf(page, "playground")).toBe("translate(0px, 0px)");
+  await rig.dispatchEvent("pointerdown");
+  await page.waitForTimeout(50);
+  await expect(rig).not.toHaveClass(/joy-yoji--hop/);
+  await expect(rig).not.toHaveClass(/joy-yoji--blink/);
+});
+
+test("playground controls re-render the live rig; Live Motion animates the matrix and is off by default", async ({
+  page,
+}) => {
+  await openMascots(page);
+  await waitLive(page, "playground");
+  const form = page.getByRole("form", { name: "YojiRig playground controls" });
+  await form.getByLabel("color").selectOption("cobalt");
+  await expect(rigIn(page, "playground")).toHaveAttribute(
+    "data-eye-tone",
+    "cream",
+  );
+  await form.getByLabel("shape").selectOption("ghost");
+  await expect(rigIn(page, "playground")).toHaveAttribute(
+    "data-shape",
+    "ghost",
+  );
+  const toggle = page.getByRole("button", { name: "Live Motion" });
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  const liveCells = () =>
+    page
+      .locator(
+        '#hub-yoji-matrix .hub-yoji-live radialGradient[id^="joy-yoji-rig-"]',
+      )
+      .count();
+  expect(await liveCells()).toBe(0);
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(liveCells).toBe(72);
+  await toggle.click();
+  await expect.poll(liveCells).toBe(0);
+});
+
+test("12 x 6 matrix: the oops column is not clipped at 1280x800", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "desktop-chrome", "desktop layout check");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openMascots(page);
+  const m = await page.evaluate(() => {
+    const box = document.getElementById("hub-yoji-matrix")!;
+    const ths = [...box.querySelectorAll("thead th")];
+    const oops = ths.find((th) => th.textContent?.trim() === "oops")!;
+    return {
+      columns: ths.length,
+      scrollWidth: box.scrollWidth,
+      clientWidth: box.clientWidth,
+      oopsScroll: oops.scrollWidth,
+      oopsClient: oops.clientWidth,
+      oopsRight: oops.getBoundingClientRect().right,
+      boxRight: box.getBoundingClientRect().right,
+    };
+  });
+  expect(m.columns).toBe(13);
+  expect(m.scrollWidth).toBeLessThanOrEqual(m.clientWidth + 1);
+  expect(m.oopsScroll).toBeLessThanOrEqual(m.oopsClient + 1);
+  expect(m.oopsRight).toBeLessThanOrEqual(m.boxRight + 1);
+});
+
+test("sidebar subtitle shows the release version", async ({ page }) => {
+  await page.goto("/design/#mascots");
+  const subtitle = page.locator("#hub-sidebar .brand-info span");
+  await expect(subtitle).toHaveText(`v${releaseVersion} Design System`);
+  await expect(page.locator("body")).not.toContainText(
+    "v2.2 OpenDesign Integrated",
+  );
+});
+
+test("switching reduced motion on mid-session freezes the already-live playground", async ({
+  page,
+}) => {
+  await openMascots(page);
+  await waitLive(page, "playground");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await waitLive(page, "playground");
+  const rig = rigIn(page, "playground");
+  await rig.dispatchEvent("pointerdown");
+  await page.waitForTimeout(50);
+  await expect(rig).not.toHaveClass(/joy-yoji--hop/);
+});
+
+test("leaving the matrix does not cancel the strip's staggered start", async ({
+  page,
+}) => {
+  await openMascots(page);
+  await page.locator("#hub-yoji-matrix").focus();
+  await page.locator("#hub-yoji-live-toggle").focus();
+  await expect
+    .poll(
+      () =>
+        page
+          .locator(
+            '#hub-yoji-rig .hub-yoji-live[data-yoji-group="strip"] radialGradient[id^="joy-yoji-rig-"]',
+          )
+          .count(),
+      { timeout: 8000 },
+    )
+    .toBe(16);
+});

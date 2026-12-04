@@ -70,7 +70,7 @@ function markup(m, id, urlOf) {
     ? ` data-set="${m.set}" data-palette="${m.palette}"`
     : "";
   return (
-    `<span class="${m.className}" data-shape="${m.shape}" data-color="${m.color}" data-mood="${m.mood}" data-eyes="${m.eyes}" data-finish="${m.finish}"${plushData} style="${m.style}">` +
+    `<span class="${m.className}" data-shape="${m.shape}" data-color="${m.color}" data-mood="${m.mood}" data-eyes="${m.eyes}" data-finish="${m.finish}" data-eye-tone="${m.eyeTone}"${plushData} style="${m.style}">` +
     `<svg class="joy-yoji__svg" viewBox="0 0 100 100" width="${m.size}" height="${m.size}" focusable="false"${attrs(m.svgA11y)}>` +
     `<defs>${defs}</defs>` +
     '<g class="joy-yoji__rig"><g class="joy-yoji__motion">' +

@@ -19,6 +19,7 @@ import {
   VELVET_SHAPES,
   TINT_STOPS,
   tintTable,
+  rigModel,
 } from "../src/yoji-rig.js";
 import * as motion from "../src/yoji-motion.js";
 
@@ -51,6 +52,15 @@ export function generate() {
       return `        ${q(`${p}/${c}`)}: [${row(t.r)}, ${row(t.g)}, ${row(t.b)}],`;
     }),
   );
+  const eyeTones = [
+    ...COLORS.map((c) => [`flat/${c}`, { color: c, finish: "flat" }]),
+    ...PALETTES.flatMap((p) =>
+      COLORS.map((c) => [
+        `${p}/${c}`,
+        { color: c, finish: "plush", palette: p },
+      ]),
+    ),
+  ].map(([k, props]) => `        ${q(k)}: ${q(rigModel(props).eyeTone)},`);
   const moodEyes = MOODS.map((m) => `        ${q(m)}: ${q(MOOD_EYES[m])},`);
   const moodAccessory = Object.entries(MOOD_ACCESSORY).map(
     ([m, a]) => `        ${q(m)}: ${q(a)},`,
@@ -118,6 +128,11 @@ ${moodAccessory.join("\n")}
     /// (0.36 R + 0.54 G + 0.10 B of the golden master) to the color ramp, like the web feComponentTransfer.
     static let tintTables: [String: [[Double]]] = [
 ${tints.join("\n")}
+    ]
+
+    /// Eye polarity keyed "flat/color" or "palette/color": "ink" eyes on light faces, "cream" on dark ones.
+    static let eyeTones: [String: String] = [
+${eyeTones.join("\n")}
     ]
 }
 

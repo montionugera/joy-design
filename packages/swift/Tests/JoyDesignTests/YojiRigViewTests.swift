@@ -233,4 +233,34 @@ final class YojiRigViewTests: XCTestCase {
             XCTAssertEqual(renderer.cgImage?.width, Int(64 * renderer.scale), shape.rawValue)
         }
     }
+
+    func testEyeTonesMatchTheWebPolarity() {
+        let cream: Set<String> = ["flat/cobalt", "flat/violet", "vivid/cobalt", "vivid/violet"]
+        let keys = YojiRigView.Palette.allCases.flatMap { c in
+            ["flat/\(c.rawValue)"] + YojiRigView.PlushPalette.allCases.map { "\($0.rawValue)/\(c.rawValue)" }
+        }
+        XCTAssertEqual(Set(YojiRigGeometry.eyeTones.keys), Set(keys))
+        XCTAssertEqual(YojiRigGeometry.eyeTones.count, 20)
+        for key in keys {
+            XCTAssertEqual(YojiRigGeometry.eyeTones[key], cream.contains(key) ? "cream" : "ink", key)
+        }
+    }
+
+    func testEyeToneFollowsTheResolvedFinish() {
+        let plush = YojiRigView(finish: .plush, palette: .cozy, color: .cobalt)
+        XCTAssertEqual(plush.resolvedFinish, .plush)
+        XCTAssertEqual(plush.eyeTone, "ink")
+        let flat = YojiRigView(finish: .flat, palette: .cozy, color: .cobalt)
+        XCTAssertEqual(flat.resolvedFinish, .flat)
+        XCTAssertEqual(flat.eyeTone, "cream", "flat ignores the plush palette")
+        XCTAssertEqual(YojiRigView.eyeTone(color: .cobalt, palette: .cozy, plush: false), "cream", "a failed plush picture draws flat cobalt")
+    }
+
+    func testFlatShineAndZzMatchTheWebRig() {
+        XCTAssertEqual(YojiRigView.flatShineOpacity, 0.28)
+        for theme in [JoyThemeTokens.light, JoyThemeTokens.dark] {
+            XCTAssertEqual(YojiRigView.zzColor(theme), theme.textSecondary)
+            XCTAssertNotEqual(YojiRigView.zzColor(theme), theme.textMuted)
+        }
+    }
 }
