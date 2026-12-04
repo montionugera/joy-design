@@ -167,6 +167,9 @@
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       isOpen = !isOpen;
+    } else if (e.key === 'ArrowDown' && !isOpen) {
+      e.preventDefault();
+      isOpen = true;
     } else if (e.key === 'Escape' && isOpen) {
       e.preventDefault();
       isOpen = false;

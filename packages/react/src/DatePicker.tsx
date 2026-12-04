@@ -189,6 +189,9 @@ export const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         setIsOpen(prev => !prev);
+      } else if (e.key === 'ArrowDown' && !isOpen) {
+        e.preventDefault();
+        setIsOpen(true);
       } else if (e.key === 'Escape' && isOpen) {
         e.preventDefault();
         setIsOpen(false);

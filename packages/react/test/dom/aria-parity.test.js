@@ -84,10 +84,13 @@ test('react TreeSelect: aria-controls names the tree, and the roving tabIndex fo
   await press(combobox, 'ArrowUp');
   assert.deepStrictEqual(stops(), [-1, 0, -1]);
 
-  const focusedItem = r.target.querySelector('[role="treeitem"][tabindex="0"]');
-  await act(async () => focusedItem.focus());
-  await press(focusedItem, 'ArrowDown');
+  const items = () => [...r.target.querySelectorAll('[role="treeitem"]')];
+  await act(async () => items()[1].focus());
+  await press(items()[1], 'ArrowDown');
   assert.deepStrictEqual(stops(), [-1, -1, 0], 'arrows work on a treeitem reached by Tab');
+  assert.strictEqual(document.activeElement, items()[2], 'focus follows the roving tab stop');
+  await press(items()[2], 'ArrowUp');
+  assert.strictEqual(document.activeElement, items()[1]);
   await r.done();
 });
 
@@ -98,6 +101,7 @@ test('react TreeSelect: Space typed in the search box stays text', async () => {
   const search = r.target.querySelector('.joy-treeselect__search');
   assert.ok(search, 'search box rendered');
   assert.strictEqual(await press(search, ' '), false);
+  assert.strictEqual(await press(search, 'ArrowLeft'), false, 'caret keys stay in the search box');
   await r.done();
 });
 
@@ -138,6 +142,14 @@ test('react DateRangePicker: both inputs are dialog comboboxes that name the ope
 test('react DatePicker: the input is a dialog combobox that names the open calendar', async () => {
   const r = await render(h(DatePicker, {}));
   await assertDialogCombobox(r.target, [r.target.querySelector('input[readonly]')]);
+  await r.done();
+});
+
+test('react DatePicker: ArrowDown opens the calendar, like the other comboboxes', async () => {
+  const r = await render(h(DatePicker, {}));
+  const input = r.target.querySelector('input[readonly]');
+  assert.strictEqual(await press(input, 'ArrowDown'), true);
+  assert.strictEqual(input.getAttribute('aria-expanded'), 'true');
   await r.done();
 });
 

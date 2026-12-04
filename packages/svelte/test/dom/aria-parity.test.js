@@ -71,6 +71,14 @@ test('svelte DatePicker: the input is a dialog combobox that names the open cale
   r.done();
 });
 
+test('svelte DatePicker: ArrowDown opens the calendar, like the other comboboxes', async () => {
+  const r = render(DatePicker, {});
+  const input = r.target.querySelector('input[readonly]');
+  assert.strictEqual(await press(input, 'ArrowDown'), true);
+  assert.strictEqual(input.getAttribute('aria-expanded'), 'true');
+  r.done();
+});
+
 test('svelte Tag: Space toggles a checkable tag without scrolling the page', async () => {
   const changes = [];
   const r = render(Tag, { checkable: true, checked: false, onchange: (v) => changes.push(v) });

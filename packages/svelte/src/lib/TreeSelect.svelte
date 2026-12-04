@@ -131,6 +131,14 @@
 		}
 	});
 
+	// Roving focus: while a treeitem holds focus, focus follows focusedKey.
+	$effect(() => {
+		void focusedKey;
+		const active = document.activeElement;
+		if (!panelEl || active?.getAttribute('role') !== 'treeitem' || !panelEl.contains(active)) return;
+		panelEl.querySelector<HTMLElement>('[role="treeitem"][tabindex="0"]')?.focus();
+	});
+
 	$effect(() => {
 		if (open) {
 			const visible = getVisibleNodes(displayTreeData, expandedKeys);
@@ -254,8 +262,8 @@
 
 	function handleKeyDown(e: KeyboardEvent) {
 		if (disabled) return;
-		// Space typed in the search box is text, not a tree command.
-		if (e.key === ' ' && e.target instanceof HTMLInputElement) return;
+		// Space and Left/Right typed in the search box edit the text, not the tree.
+		if (e.target instanceof HTMLInputElement && [' ', 'ArrowLeft', 'ArrowRight'].includes(e.key)) return;
 
 		if (!open) {
 			if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {
