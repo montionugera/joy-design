@@ -1450,9 +1450,11 @@
     "from_idea": "I-125",
     "created_at": "2026-12-04T17:24:04.374857+00:00",
     "claimed_by": "claude-a6c35399",
-    "status": "claimed",
-    "release_version": null,
-    "claimed_at": "2026-12-04T17:24:10.226530+00:00"
+    "status": "shipped",
+    "release_version": "3.32",
+    "claimed_at": "2026-12-04T17:24:10.226530+00:00",
+    "shipped_at": "2026-12-04T17:46:39.751213+00:00",
+    "shipped_sha": "4b3fcb873b58ef791a5c3352e50f5bac93657c9f"
   },
   {
     "id": "F-115",
