@@ -1449,9 +1449,10 @@
     "title": "WAI-ARIA 1.2 parity rules gate in parity-check.mjs",
     "from_idea": "I-125",
     "created_at": "2026-12-04T17:24:04.374857+00:00",
-    "claimed_by": null,
-    "status": "open",
-    "release_version": null
+    "claimed_by": "claude-a6c35399",
+    "status": "claimed",
+    "release_version": null,
+    "claimed_at": "2026-12-04T17:24:10.226530+00:00"
   },
   {
     "id": "F-115",
