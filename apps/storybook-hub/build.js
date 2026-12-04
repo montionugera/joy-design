@@ -17,6 +17,11 @@ let yojiSeq = 0;
 // Plush pictures are copied next to the mascot pictures below. Absolute, because the portal root (/) renders this
 // page too before it redirects to /design/, and SVG <image> loads eagerly (the <img> mascots are loading="lazy").
 const yoji = (props) => renderYojiRig(props, `hub-yoji-${++yojiSeq}`, (key) => `/design/mascots/${key}.webp`);
+// F-112: a static rig the page script swaps for a live mountYojiRig() (same markup, plus the motion engine).
+const liveYoji = (group, props) =>
+  `<span class="hub-yoji-live" data-yoji-group="${group}" data-yoji='${JSON.stringify(props).replace(/&/g, "&amp;").replace(/'/g, "&#39;")}'>${yoji(props)}</span>`;
+const yojiSelect = (name, options, selected, blank) =>
+  `<label class="hub-yoji-playground__field"><span>${name}</span><select class="joy-select" name="${name}">${blank ? `<option value="">${blank}</option>` : ""}${options.map((o) => `<option value="${o}"${o === selected ? " selected" : ""}>${o}</option>`).join("")}</select></label>`;
 const outDir = path.join(__dirname, "dist");
 // The hub badges show the last promoted release (.release.json, kept by psrw); fail loudly if absent.
 const releaseVersion = JSON.parse(fs.readFileSync(path.join(__dirname, "../../.release.json"), "utf8")).last_promoted_version;
@@ -4927,7 +4932,7 @@ ${hubGenreCss}
       <div class="brand-logo">${brandMarkPreview(20, true, true)}</div>
       <div class="brand-info">
         <h2>Joymify Design</h2>
-        <span>v2.2 OpenDesign Integrated</span>
+        <span>v${releaseVersion} Design System</span>
       </div>
       <button type="button" class="sidebar-close-btn" onclick="toggleMobileMenu(false)" aria-label="Close navigation">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
@@ -5570,25 +5575,117 @@ ${navigationHtml}
           </div>
         </div>`,
         ).join("")}
-        <style>${yojiCss}</style>
+        <style>${yojiCss}
+          .hub-yoji-live { display: inline-flex; line-height: 0; }
+          .hub-yoji-playground { display: flex; flex-wrap: wrap; gap: var(--joy-space-6); align-items: center; justify-content: center; padding: var(--joy-space-5) var(--joy-space-4); border-bottom: 1px solid var(--joy-border-subtle); }
+          .hub-yoji-playground__stage { display: grid; place-items: center; width: 184px; height: 184px; border-radius: var(--joy-radius-lg); background: var(--joy-surface-sunken); }
+          .hub-yoji-playground__controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--joy-space-3) var(--joy-space-4); flex: 1 1 260px; min-width: 0; max-width: 420px; }
+          .hub-yoji-playground__field { display: grid; min-width: 0; gap: var(--joy-space-1); font-size: var(--joy-font-size-sm); color: var(--joy-text-secondary); }
+          .hub-yoji-playground__field .joy-select { width: 100%; min-width: 0; min-height: 40px; }
+          .hub-yoji-playground__field .joy-select:focus-visible { outline: 2px solid var(--joy-border-focus); outline-offset: 2px; }
+          .hub-yoji-matrix-bar { display: flex; flex-wrap: wrap; gap: var(--joy-space-3); align-items: center; justify-content: space-between; padding: var(--joy-space-5) var(--joy-space-3) var(--joy-space-2); }
+          .hub-yoji-matrix-bar p { margin: 0; font-size: var(--joy-font-size-sm); color: var(--joy-text-secondary); }
+          #hub-yoji-live-toggle[aria-pressed="true"] { background: var(--joy-surface-raised); border-color: var(--joy-border-focus); }
+          .hub-scroll-x > table.hub-yoji-matrix { min-width: 600px; }
+          .tokens-table.hub-yoji-matrix th, .tokens-table.hub-yoji-matrix td { padding: 6px 4px; text-align: center; font-size: var(--joy-font-size-xs); }
+          .tokens-table.hub-yoji-matrix th[scope="row"] { text-align: start; padding-inline-start: 8px; }
+        </style>
         <div class="playground-box" id="hub-yoji-rig">
           <div class="playground-header"><h3 style="margin: 0; font-size: var(--joy-font-size-lg);">Modular vector rig</h3><span>&lt;YojiRig /&gt;: 16 shapes, 5 colors, 12 eyes, 6 moods</span></div>
+          <div class="hub-yoji-playground">
+            <div class="hub-yoji-playground__stage">${liveYoji("playground", { shape: "honey", color: "honey", mood: "idle", size: 128, interactive: true, label: "Yoji playground: follows your pointer, hops when tapped" })}</div>
+            <form class="hub-yoji-playground__controls" aria-label="YojiRig playground controls" onsubmit="return false">
+              ${yojiSelect("shape", YOJI_SHAPES, "honey")}
+              ${yojiSelect("color", YOJI_COLORS, "honey")}
+              ${yojiSelect("finish", ["flat", "plush"], "flat")}
+              ${yojiSelect("palette", YOJI_PALETTES, "soft")}
+              ${yojiSelect("mood", YOJI_MOODS, "idle")}
+              ${yojiSelect("eyes", YOJI_EYES, "", "auto")}
+            </form>
+          </div>
           <div class="canvas" style="display: flex; flex-wrap: wrap; gap: var(--joy-space-4); justify-content: center;">
-            ${YOJI_SHAPES.map((shape, i) => `<figure style="margin: 0; text-align: center;">${yoji({ shape, color: YOJI_COLORS[i % YOJI_COLORS.length], size: 64 })}<figcaption style="font-size: var(--joy-font-size-sm); color: var(--joy-text-secondary);">${shape} / ${YOJI_COLORS[i % YOJI_COLORS.length]}</figcaption></figure>`).join("")}
+            ${YOJI_SHAPES.map((shape, i) => `<figure style="margin: 0; text-align: center;">${liveYoji("strip", { shape, color: YOJI_COLORS[i % YOJI_COLORS.length], size: 64 })}<figcaption style="font-size: var(--joy-font-size-sm); color: var(--joy-text-secondary);">${shape} / ${YOJI_COLORS[i % YOJI_COLORS.length]}</figcaption></figure>`).join("")}
           </div>
           <div class="canvas" style="display: flex; flex-wrap: wrap; gap: var(--joy-space-6); justify-content: center; padding-top: var(--joy-space-5);">
-            ${[["thinking", "Yoji is thinking"], ["sleepy", "Yoji is sleepy"], ["cheer", "Yoji cheers"]].map(([mood, label]) => `<figure style="margin: 0; text-align: center;">${yoji({ mood, label, showBubble: true, size: 72, interactive: true })}<figcaption style="font-size: var(--joy-font-size-sm); color: var(--joy-text-secondary);">${mood} + bubble</figcaption></figure>`).join("")}
+            ${[["thinking", "Yoji is thinking"], ["sleepy", "Yoji is sleepy"], ["cheer", "Yoji cheers"]].map(([mood, label]) => `<figure style="margin: 0; text-align: center;">${liveYoji("bubbles", { mood, label, showBubble: true, size: 72, interactive: true })}<figcaption style="font-size: var(--joy-font-size-sm); color: var(--joy-text-secondary);">${mood} + bubble</figcaption></figure>`).join("")}
           </div>
-          <div class="hub-scroll-x" tabindex="0" role="region" aria-label="YojiRig eyes by mood (grid, scrolls sideways)">
-            <table class="tokens-table" style="min-width: 760px;">
+          <div class="hub-yoji-matrix-bar">
+            <p>Hover a cell, or focus the grid, to see that rig move.</p>
+            <button type="button" class="joy-button joy-button--outline joy-button--sm" id="hub-yoji-live-toggle" aria-pressed="false">Live Motion</button>
+          </div>
+          <div class="hub-scroll-x" tabindex="0" role="region" aria-label="YojiRig eyes by mood (grid, scrolls sideways)" id="hub-yoji-matrix">
+            <table class="tokens-table hub-yoji-matrix">
               <caption style="text-align: start; font-size: var(--joy-font-size-sm); color: var(--joy-text-secondary); padding: var(--joy-space-2) var(--joy-space-3);">12 eye presets (columns) x 6 moods (rows)</caption>
               <thead><tr><th scope="col">mood</th>${YOJI_EYES.map((e) => `<th scope="col">${e}</th>`).join("")}</tr></thead>
               <tbody>
-                ${YOJI_MOODS.map((mood) => `<tr><th scope="row">${mood}</th>${YOJI_EYES.map((eyes) => `<td style="text-align: center;">${yoji({ mood, eyes, size: 40 })}</td>`).join("")}</tr>`).join("")}
+                ${YOJI_MOODS.map((mood) => `<tr><th scope="row">${mood}</th>${YOJI_EYES.map((eyes) => `<td>${liveYoji("matrix", { mood, eyes, size: 40 })}</td>`).join("")}</tr>`).join("")}
               </tbody>
             </table>
           </div>
         </div>
+        <script type="module">
+          // F-112: live YojiRig motion through the package runtime (mountYojiRig drives createYojiMotion).
+          import { mountYojiRig, prefersReducedMotion } from "/design/yoji/rig.js";
+          const urlOf = (key) => \`/design/mascots/\${key}.webp\`;
+          const view = document.getElementById("view-mascots");
+          const hosts = [...view.querySelectorAll(".hub-yoji-live")];
+          const still = new Map(hosts.map((h) => [h, h.innerHTML]));
+          const live = new Map();
+          const timers = new Set();
+          const group = (name) => hosts.filter((h) => h.dataset.yojiGroup === name);
+          const toggle = document.getElementById("hub-yoji-live-toggle");
+          const matrix = document.getElementById("hub-yoji-matrix");
+          const reduce = () => prefersReducedMotion(window);
+          const later = (fn, ms) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); };
+          function start(host) {
+            if (live.has(host)) return;
+            host.replaceChildren();
+            live.set(host, mountYojiRig(host, JSON.parse(host.dataset.yoji), urlOf));
+          }
+          function stop(host) {
+            const rig = live.get(host);
+            if (!rig) return;
+            rig.destroy();
+            live.delete(host);
+            host.innerHTML = still.get(host);
+          }
+          const startAll = (list, step) => list.forEach((h, i) => later(() => start(h), i * step));
+          const matrixLive = () => toggle.getAttribute("aria-pressed") === "true" && !reduce();
+          function sync() {
+            const on = view.classList.contains("active") && !document.hidden;
+            timers.forEach(clearTimeout);
+            timers.clear();
+            if (!on) return hosts.forEach(stop);
+            group("playground").forEach(start);
+            group("bubbles").forEach(start);
+            if (reduce()) group("strip").forEach(stop);
+            else startAll(group("strip"), 140);
+            if (matrixLive()) startAll(group("matrix"), 30);
+            else if (!matrix.contains(document.activeElement)) group("matrix").forEach(stop);
+          }
+          const playground = group("playground")[0];
+          view.querySelector(".hub-yoji-playground__controls").addEventListener("change", (e) => {
+            const props = JSON.parse(playground.dataset.yoji);
+            props[e.target.name] = e.target.value || undefined;
+            playground.dataset.yoji = JSON.stringify(props);
+            live.get(playground)?.update(props);
+          });
+          toggle.addEventListener("click", () => {
+            toggle.setAttribute("aria-pressed", String(toggle.getAttribute("aria-pressed") !== "true"));
+            sync();
+          });
+          for (const host of group("matrix")) {
+            const cell = host.closest("td");
+            cell.addEventListener("pointerenter", () => view.classList.contains("active") && !reduce() && start(host));
+            cell.addEventListener("pointerleave", () => matrixLive() || matrix.contains(document.activeElement) || stop(host));
+          }
+          matrix.addEventListener("focusin", () => reduce() || startAll(group("matrix"), 30));
+          matrix.addEventListener("focusout", () => matrixLive() || (timers.forEach(clearTimeout), timers.clear(), group("matrix").forEach(stop)));
+          new MutationObserver(sync).observe(view, { attributes: true, attributeFilter: ["class"] });
+          document.addEventListener("visibilitychange", sync);
+          window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", sync);
+          sync();
+        </script>
         <div class="playground-box" id="hub-yoji-plush">
           <div class="playground-header"><h3 style="margin: 0; font-size: var(--joy-font-size-lg);">Plush finish</h3><span>finish="plush": one golden picture per shape, tinted at runtime by set, palette and color</span></div>
           <div class="hub-scroll-x" tabindex="0" role="region" aria-label="YojiRig 16 shapes, flat and plush">
@@ -15060,6 +15157,13 @@ const mascotOutDir = path.join(designOutDir, "mascots");
 fs.mkdirSync(mascotOutDir, { recursive: true });
 for (const file of fs.readdirSync(mascotAssetsSrc).filter((f) => f.endsWith(".webp"))) {
   fs.copyFileSync(path.join(mascotAssetsSrc, file), path.join(mascotOutDir, file));
+}
+
+// F-112: the mascots browser runtime (rig.js and its imports) for the live YojiRig section.
+const yojiRuntimeOutDir = path.join(designOutDir, "yoji");
+fs.mkdirSync(yojiRuntimeOutDir, { recursive: true });
+for (const file of ["rig.js", "yoji-rig.js", "yoji-motion.js", "plush-urls.js"]) {
+  fs.copyFileSync(path.join(__dirname, "../../packages/mascots/src", file), path.join(yojiRuntimeOutDir, file));
 }
 
 // Copy Flutter Web bundle if present (F-065)
