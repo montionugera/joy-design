@@ -37,6 +37,12 @@
 6. **No New npm Packages**:
    - Do not create new npm packages. Shared assets are subpath exports of an existing package (brand for identity assets incl. SFX, mascots for characters). The original reason (npmjs.org trusted publishing needs the package to exist) no longer applies since publishing moved to GitHub Packages only; ask the owner before relaxing this rule.
 
+
+## Wave Team
+
+- `.claude/team-org.json` defines MECE lane ownership, `<10s` scoped `verify_cmd`s, and independent falsifiers (`wave-team`).
+- Validate org changes with `python3 ~/.claude/skills/wave-team/scripts/validate_org.py validate --repo-root . .claude/team-org.json`.
+
 <!-- graft:start -->
 ## Graft — repo context graph
 
