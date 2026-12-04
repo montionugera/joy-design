@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -20,8 +21,19 @@ const yoji = (props) => renderYojiRig(props, `hub-yoji-${++yojiSeq}`, (key) => `
 // F-112: a static rig the page script swaps for a live mountYojiRig() (same markup, plus the motion engine).
 const liveYoji = (group, props) =>
   `<span class="hub-yoji-live" data-yoji-group="${group}" data-yoji='${JSON.stringify(props).replace(/&/g, "&amp;").replace(/'/g, "&#39;")}'>${yoji(props)}</span>`;
-const yojiSelect = (name, options, selected, blank) =>
-  `<label class="hub-yoji-playground__field"><span>${name}</span><select class="joy-select" name="${name}">${blank ? `<option value="">${blank}</option>` : ""}${options.map((o) => `<option value="${o}"${o === selected ? " selected" : ""}>${o}</option>`).join("")}</select></label>`;
+const yojiSelect = (name, options, selected, blank, describedBy) =>
+  `<label class="hub-yoji-playground__field"><span>${name}</span><select class="joy-select" name="${name}"${describedBy ? ` disabled aria-describedby="${describedBy}"` : ""}>${blank ? `<option value="">${blank}</option>` : ""}${options.map((o) => `<option value="${o}"${o === selected ? " selected" : ""}>${o}</option>`).join("")}</select></label>`;
+const yojiSrcDir = path.join(__dirname, "../../packages/mascots/src");
+const yojiHash = (bytes) => crypto.createHash("sha256").update(bytes).digest("hex").slice(0, 8);
+// Content-hash cache-bust: nginx serves /design/yoji/*.js with expires 1y, so every import carries ?v=<hash of the served bytes>.
+const yojiLeaves = Object.fromEntries(["yoji-rig.js", "yoji-motion.js", "plush-urls.js"].map((f) => [f, fs.readFileSync(path.join(yojiSrcDir, f))]));
+const yojiRigJs = fs
+  .readFileSync(path.join(yojiSrcDir, "rig.js"), "utf8")
+  .replace(/(from\s+")\.\/([\w-]+\.js)(")/g, (_, pre, file, post) => {
+    if (!yojiLeaves[file]) throw new Error(`rig.js imports ./${file}, which is not a hashed Yoji runtime file`);
+    return `${pre}./${file}?v=${yojiHash(yojiLeaves[file])}${post}`;
+  });
+const yojiRigVersion = yojiHash(yojiRigJs);
 const outDir = path.join(__dirname, "dist");
 // The hub badges show the last promoted release (.release.json, kept by psrw); fail loudly if absent.
 const releaseVersion = JSON.parse(fs.readFileSync(path.join(__dirname, "../../.release.json"), "utf8")).last_promoted_version;
@@ -2727,6 +2739,15 @@ ${hubGenreCss}
     }
     .hub-scroll-x--spaced {
       margin-bottom: var(--joy-space-6);
+    }
+    @media (max-width: 640px) {
+      #view-mascots .hub-scroll-x {
+        background:
+          linear-gradient(to right, var(--joy-surface-card) 30%, transparent) left center / 24px 100% no-repeat local,
+          linear-gradient(to left, var(--joy-surface-card) 30%, transparent) right center / 24px 100% no-repeat local,
+          linear-gradient(to right, color-mix(in oklab, var(--joy-text-primary) 18%, transparent), transparent) left center / 12px 100% no-repeat scroll,
+          linear-gradient(to left, color-mix(in oklab, var(--joy-text-primary) 18%, transparent), transparent) right center / 12px 100% no-repeat scroll;
+      }
     }
     .hub-scroll-x:focus-visible {
       outline: 2px solid var(--joy-border-focus);
@@ -5581,7 +5602,16 @@ ${navigationHtml}
           .hub-yoji-playground__stage { display: grid; place-items: center; width: 184px; height: 184px; border-radius: var(--joy-radius-lg); background: var(--joy-surface-sunken); }
           .hub-yoji-playground__controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--joy-space-3) var(--joy-space-4); flex: 1 1 260px; min-width: 0; max-width: 420px; }
           .hub-yoji-playground__field { display: grid; min-width: 0; gap: var(--joy-space-1); font-size: var(--joy-font-size-sm); color: var(--joy-text-secondary); }
-          .hub-yoji-playground__field .joy-select { width: 100%; min-width: 0; min-height: 40px; }
+          .hub-yoji-caption { margin: 0; padding: var(--joy-space-2) var(--joy-space-3); font-size: var(--joy-font-size-sm); color: var(--joy-text-secondary); }
+          .hub-yoji-playground__field { position: relative; }
+          .hub-yoji-playground__field .joy-select { width: 100%; min-width: 0; min-height: 40px; background-image: none; }
+          .hub-yoji-playground__field::after { content: ""; position: absolute; right: var(--joy-space-3); bottom: 12px; width: 16px; height: 16px; background-color: var(--joy-text-secondary); pointer-events: none; -webkit-mask: var(--hub-chevron) center / contain no-repeat; mask: var(--hub-chevron) center / contain no-repeat; }
+          .hub-yoji-playground__field:has(select:disabled)::after { opacity: 0.5; }
+          .hub-yoji-playground__note { grid-column: 1 / -1; margin: 0; font-size: var(--joy-font-size-sm); color: var(--joy-text-secondary); }
+          .hub-yoji-strip { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: var(--joy-space-4); align-items: start; }
+          .hub-yoji-strip figure { margin: 0; text-align: center; min-width: 0; }
+          .hub-yoji-playground__field { --hub-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+          @media (max-width: 640px) { .hub-yoji-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--joy-space-3); } }
           .hub-yoji-playground__field .joy-select:focus-visible { outline: 2px solid var(--joy-border-focus); outline-offset: 2px; }
           .hub-yoji-matrix-bar { display: flex; flex-wrap: wrap; gap: var(--joy-space-3); align-items: center; justify-content: space-between; padding: var(--joy-space-5) var(--joy-space-3) var(--joy-space-2); }
           .hub-yoji-matrix-bar p { margin: 0; font-size: var(--joy-font-size-sm); color: var(--joy-text-secondary); }
@@ -5598,13 +5628,14 @@ ${navigationHtml}
               ${yojiSelect("shape", YOJI_SHAPES, "honey")}
               ${yojiSelect("color", YOJI_COLORS, "honey")}
               ${yojiSelect("finish", ["flat", "plush"], "flat")}
-              ${yojiSelect("palette", YOJI_PALETTES, "soft")}
+              ${yojiSelect("palette", YOJI_PALETTES, "soft", undefined, "hub-yoji-palette-note")}
               ${yojiSelect("mood", YOJI_MOODS, "idle")}
               ${yojiSelect("eyes", YOJI_EYES, "", "auto")}
+              <p class="hub-yoji-playground__note" id="hub-yoji-palette-note">Palette applies to the plush finish.</p>
             </form>
           </div>
-          <div class="canvas" style="display: flex; flex-wrap: wrap; gap: var(--joy-space-4); justify-content: center;">
-            ${YOJI_SHAPES.map((shape, i) => `<figure style="margin: 0; text-align: center;">${liveYoji("strip", { shape, color: YOJI_COLORS[i % YOJI_COLORS.length], size: 64 })}<figcaption style="font-size: var(--joy-font-size-sm); color: var(--joy-text-secondary);">${shape} / ${YOJI_COLORS[i % YOJI_COLORS.length]}</figcaption></figure>`).join("")}
+          <div class="canvas hub-yoji-strip">
+            ${YOJI_SHAPES.map((shape, i) => `<figure>${liveYoji("strip", { shape, color: YOJI_COLORS[i % YOJI_COLORS.length], size: 64 })}<figcaption style="font-size: var(--joy-font-size-sm); color: var(--joy-text-secondary);">${shape} / ${YOJI_COLORS[i % YOJI_COLORS.length]}</figcaption></figure>`).join("")}
           </div>
           <div class="canvas" style="display: flex; flex-wrap: wrap; gap: var(--joy-space-6); justify-content: center; padding-top: var(--joy-space-5);">
             ${[["thinking", "Yoji is thinking"], ["sleepy", "Yoji is sleepy"], ["cheer", "Yoji cheers"]].map(([mood, label]) => `<figure style="margin: 0; text-align: center;">${liveYoji("bubbles", { mood, label, showBubble: true, size: 72, interactive: true })}<figcaption style="font-size: var(--joy-font-size-sm); color: var(--joy-text-secondary);">${mood} + bubble</figcaption></figure>`).join("")}
@@ -5625,7 +5656,7 @@ ${navigationHtml}
         </div>
         <script type="module">
           // F-112: live YojiRig motion through the package runtime (mountYojiRig drives createYojiMotion).
-          import { mountYojiRig, prefersReducedMotion } from "/design/yoji/rig.js";
+          import { mountYojiRig, prefersReducedMotion } from "/design/yoji/rig.js?v=${yojiRigVersion}";
           const urlOf = (key) => \`/design/mascots/\${key}.webp\`;
           const view = document.getElementById("view-mascots");
           const hosts = [...view.querySelectorAll(".hub-yoji-live")];
@@ -5669,6 +5700,7 @@ ${navigationHtml}
           view.querySelector(".hub-yoji-playground__controls").addEventListener("change", (e) => {
             const props = JSON.parse(playground.dataset.yoji);
             props[e.target.name] = e.target.value || undefined;
+            if (e.target.name === "finish") e.currentTarget.elements.palette.disabled = e.target.value !== "plush";
             playground.dataset.yoji = JSON.stringify(props);
             live.get(playground)?.update(props);
           });
@@ -5691,9 +5723,9 @@ ${navigationHtml}
         </script>
         <div class="playground-box" id="hub-yoji-plush">
           <div class="playground-header"><h3 style="margin: 0; font-size: var(--joy-font-size-lg);">Plush finish</h3><span>finish="plush": one golden picture per shape, tinted at runtime by set, palette and color</span></div>
+          <p class="hub-yoji-caption" id="hub-yoji-plush-shapes-caption">16 shapes (rows): flat vector, plush fluffy, plush velvet (5 shapes)</p>
           <div class="hub-scroll-x" tabindex="0" role="region" aria-label="YojiRig 16 shapes, flat and plush">
-            <table class="tokens-table">
-              <caption style="text-align: start; font-size: var(--joy-font-size-sm); color: var(--joy-text-secondary); padding: var(--joy-space-2) var(--joy-space-3);">16 shapes (rows): flat vector, plush fluffy, plush velvet (5 shapes)</caption>
+            <table class="tokens-table" aria-labelledby="hub-yoji-plush-shapes-caption">
               <thead><tr><th scope="col">shape</th><th scope="col">flat</th><th scope="col">fluffy</th><th scope="col">velvet</th></tr></thead>
               <tbody>
                 ${YOJI_SHAPES.map((shape, i) => {
@@ -5704,9 +5736,9 @@ ${navigationHtml}
               </tbody>
             </table>
           </div>
+          <p class="hub-yoji-caption" id="hub-yoji-plush-palettes-caption">3 palettes (rows) x 5 colors (columns), fluffy octopus</p>
           <div class="hub-scroll-x" tabindex="0" role="region" aria-label="YojiRig plush palettes by color (grid, scrolls sideways)">
-            <table class="tokens-table" style="min-width: 520px;">
-              <caption style="text-align: start; font-size: var(--joy-font-size-sm); color: var(--joy-text-secondary); padding: var(--joy-space-2) var(--joy-space-3);">3 palettes (rows) x 5 colors (columns), fluffy octopus</caption>
+            <table class="tokens-table" style="min-width: 520px;" aria-labelledby="hub-yoji-plush-palettes-caption">
               <thead><tr><th scope="col">palette</th>${YOJI_COLORS.map((c) => `<th scope="col">${c}</th>`).join("")}</tr></thead>
               <tbody>
                 ${YOJI_PALETTES.map((palette) => `<tr><th scope="row">${palette}</th>${YOJI_COLORS.map((color) => `<td style="text-align: center;">${yoji({ finish: "plush", shape: "octopus", palette, color, mood: "cheer", size: 64 })}</td>`).join("")}</tr>`).join("")}
@@ -15165,9 +15197,8 @@ for (const file of fs.readdirSync(mascotAssetsSrc).filter((f) => f.endsWith(".we
 // F-112: the mascots browser runtime (rig.js and its imports) for the live YojiRig section.
 const yojiRuntimeOutDir = path.join(designOutDir, "yoji");
 fs.mkdirSync(yojiRuntimeOutDir, { recursive: true });
-for (const file of ["rig.js", "yoji-rig.js", "yoji-motion.js", "plush-urls.js"]) {
-  fs.copyFileSync(path.join(__dirname, "../../packages/mascots/src", file), path.join(yojiRuntimeOutDir, file));
-}
+fs.writeFileSync(path.join(yojiRuntimeOutDir, "rig.js"), yojiRigJs);
+for (const [file, bytes] of Object.entries(yojiLeaves)) fs.writeFileSync(path.join(yojiRuntimeOutDir, file), bytes);
 
 // Copy Flutter Web bundle if present (F-065)
 const flutterSrcDir = path.join(__dirname, "../flutter-hub/build/web");

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -256,3 +257,189 @@ test("leaving the matrix does not cancel the strip's staggered start", async ({
     )
     .toBe(16);
 });
+
+const hash8 = (body: Buffer) =>
+  crypto.createHash("sha256").update(body).digest("hex").slice(0, 8);
+
+test("F-113: every runtime URL carries a ?v= equal to the sha256 of its served body", async ({
+  page,
+}) => {
+  const failed: string[] = [];
+  page.on("requestfailed", (r) => failed.push(r.url()));
+  page.on("response", (r) => r.status() >= 400 && failed.push(r.url()));
+  await openMascots(page);
+  await waitLive(page, "playground");
+  const html = await (await page.request.get("/design/")).text();
+  const rigUrl = /import\s*\{[^}]*\}\s*from\s*"(\/design\/yoji\/rig\.js\?v=[0-9a-f]{8})"/.exec(
+    html,
+  )?.[1];
+  expect(rigUrl, "page imports a versioned rig.js").toBeTruthy();
+  const rigBody = await (await page.request.get(rigUrl!)).body();
+  const leaves = [
+    ...rigBody
+      .toString("utf8")
+      .matchAll(/from\s+"\.\/([\w-]+\.js)\?v=([0-9a-f]{8})"/g),
+  ].map((m) => [m[1], m[2]]);
+  expect(new Set(leaves.map(([f]) => f))).toEqual(
+    new Set(["yoji-rig.js", "yoji-motion.js", "plush-urls.js"]),
+  );
+  expect(rigBody.toString("utf8")).not.toMatch(/from\s+"\.\/[\w-]+\.js"/);
+  expect(hash8(rigBody)).toBe(rigUrl!.split("?v=")[1]);
+  for (const [file, v] of leaves) {
+    const body = await (await page.request.get(`/design/yoji/${file}?v=${v}`)).body();
+    expect(hash8(body), file).toBe(v);
+  }
+  expect(failed).toEqual([]);
+});
+
+test("F-113: palette is disabled and described on flat, enabled on plush, disabled again on flat", async ({
+  page,
+}) => {
+  await openMascots(page);
+  await waitLive(page, "playground");
+  const form = page.getByRole("form", { name: "YojiRig playground controls" });
+  const palette = form.getByLabel("palette");
+  await expect(palette).toBeDisabled();
+  const noteId = await palette.getAttribute("aria-describedby");
+  expect(noteId).toBeTruthy();
+  const note = page.locator(`[id="${noteId}"]`);
+  await expect(note).toBeVisible();
+  await expect(note).toContainText("Palette applies to the plush finish.");
+  await form.getByLabel("finish").selectOption("plush");
+  await expect(palette).toBeEnabled();
+  await palette.selectOption({ index: 1 });
+  await form.getByLabel("finish").selectOption("flat");
+  await expect(palette).toBeDisabled();
+});
+
+test("F-113: plush caption sits outside the scroll box, inside the 390 viewport, and names the table", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "mobile-chrome", "390px layout check");
+  await openMascots(page);
+  const table = page.getByRole("table", { name: /16 shapes \(rows\)/ });
+  await expect(table).toHaveCount(1);
+  const m = await table.evaluate((t) => {
+    const p = document.getElementById(t.getAttribute("aria-labelledby")!)!;
+    const r = p.getBoundingClientRect();
+    return {
+      text: p.textContent,
+      inScroll: !!p.closest(".hub-scroll-x"),
+      captionInTable: !!t.querySelector("caption"),
+      right: r.right,
+      scrollWidth: p.scrollWidth,
+      clientWidth: p.clientWidth,
+    };
+  });
+  expect(m.text).toContain("(5 shapes)");
+  expect(m.inScroll).toBe(false);
+  expect(m.captionInTable).toBe(false);
+  expect(m.right).toBeLessThanOrEqual(390);
+  expect(m.scrollWidth).toBeLessThanOrEqual(m.clientWidth);
+});
+
+test("F-113: scrollable .hub-scroll-x shows a scroll-edge gradient at 390 and none at 1280", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "desktop-chrome", "resizes the viewport itself");
+  const gradients = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll("#view-mascots .hub-scroll-x")].map(
+        (el) => ({
+          scrollable: el.scrollWidth > el.clientWidth,
+          image: getComputedStyle(el).backgroundImage,
+        }),
+      ),
+    );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openMascots(page);
+  const narrow = await gradients();
+  const scrollable = narrow.filter((b) => b.scrollable);
+  expect(scrollable.length).toBeGreaterThan(0);
+  for (const b of scrollable) expect(b.image).toContain("gradient");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  for (const b of await gradients()) expect(b.image).toBe("none");
+});
+
+test("F-113: Quantum Dark playground chevron is painted with --joy-text-secondary, select has no data-URL background", async ({
+  page,
+}) => {
+  await openMascots(page);
+  await page.evaluate(() =>
+    document.documentElement.setAttribute("data-palette", "quantum"),
+  );
+  await setTheme(page, "dark");
+  const m = await page.evaluate(() => {
+    const probe = document.createElement("span");
+    probe.style.color = "var(--joy-text-secondary)";
+    document.body.append(probe);
+    const secondary = getComputedStyle(probe).color;
+    probe.remove();
+    const field = document.querySelector(
+      ".hub-yoji-playground__field:has(select[name=shape])",
+    )!;
+    const sel = field.querySelector("select")!;
+    const after = getComputedStyle(field, "::after");
+    return {
+      secondary,
+      chevron: after.backgroundColor,
+      mask: after.maskImage || after.webkitMaskImage,
+      selectBg: getComputedStyle(sel).backgroundImage,
+      pe: after.pointerEvents,
+      anySelectDataUrl: [...document.querySelectorAll("#view-mascots select.joy-select")]
+        .map((s) => getComputedStyle(s).backgroundImage)
+        .filter((b) => b.includes("data:")),
+    };
+  });
+  expect(m.chevron).toBe(m.secondary);
+  expect(m.mask).not.toBe("none");
+  expect(m.pe).toBe("none");
+  expect(m.selectBg).toBe("none");
+  expect(m.anySelectDataUrl).toEqual([]);
+});
+
+test("F-113: bubble thinking dots use --joy-text-secondary", async ({
+  page,
+}) => {
+  await openMascots(page);
+  await waitLive(page, "bubbles", "thinking");
+  const m = await page.evaluate(() => {
+    const probe = document.createElement("span");
+    probe.style.color = "var(--joy-text-secondary)";
+    document.body.append(probe);
+    const secondary = getComputedStyle(probe).color;
+    probe.remove();
+    const dot = document.querySelector(
+      ".joy-yoji__bubble .joy-thinking-dots__dot",
+    )!;
+    return { secondary, dot: getComputedStyle(dot).backgroundColor };
+  });
+  expect(m.dot).toBe(m.secondary);
+});
+
+for (const [w, h, cols, rows] of [
+  [390, 844, 4, 4],
+  [1280, 800, 8, 2],
+] as const) {
+  test(`F-113: 16-shape strip is ${cols} columns x ${rows} rows at ${w}px`, async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== "desktop-chrome", "resizes the viewport itself");
+    await page.setViewportSize({ width: w, height: h });
+    await openMascots(page);
+    const figs = await page.evaluate(() =>
+      [
+        ...document.querySelectorAll(
+          '#hub-yoji-rig .hub-yoji-live[data-yoji-group="strip"]',
+        ),
+      ].map((el) => {
+        const r = el.closest("figure")!.getBoundingClientRect();
+        return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width) };
+      }),
+    );
+    expect(figs).toHaveLength(16);
+    expect(new Set(figs.map((f) => f.x)).size).toBe(cols);
+    expect(new Set(figs.map((f) => f.y)).size, JSON.stringify(figs)).toBe(rows);
+    expect(new Set(figs.map((f) => f.w)).size).toBe(1);
+  });
+}
