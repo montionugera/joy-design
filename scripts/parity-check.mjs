@@ -793,29 +793,7 @@ export function checkManifests(rootDir = process.cwd(), options = {}) {
 // Known pre-existing defects, keyed component -> framework -> rule -> finding count.
 // Cross-framework entries name the drifting attribute (`CROSS_FRAMEWORK_ARIA_PARITY:aria-controls`).
 // The count must match exactly: a finding past it fails, and an entry matching fewer findings is stale.
-export const LEGACY_ARIA_WAIVERS = {
-  Cascader: { react: { ARIA_COMBOBOX_CONTROLS: 1, 'CROSS_FRAMEWORK_ARIA_PARITY:aria-controls': 1 } },
-  TreeSelect: {
-    react: {
-      ARIA_COMBOBOX_CONTROLS: 1,
-      ARIA_TREEITEM_FOCUS_BINDING: 1,
-      'CROSS_FRAMEWORK_ARIA_PARITY:aria-controls': 1,
-      'CROSS_FRAMEWORK_ARIA_PARITY:treeitem-focus': 1
-    }
-  },
-  TimePicker: {
-    react: { 'CROSS_FRAMEWORK_ARIA_PARITY:combobox': 1, 'CROSS_FRAMEWORK_ARIA_PARITY:aria-controls': 1 }
-  },
-  DateRangePicker: {
-    svelte: { ARIA_DIALOG_TRIGGER_STATE: 1 },
-    react: { ARIA_DIALOG_TRIGGER_STATE: 1 }
-  },
-  Tag: { svelte: { KEYBOARD_SPACE_PREVENT_DEFAULT: 1 } },
-  Upload: {
-    svelte: { KEYBOARD_SPACE_PREVENT_DEFAULT: 1 },
-    react: { KEYBOARD_SPACE_PREVENT_DEFAULT: 1 }
-  }
-};
+export const LEGACY_ARIA_WAIVERS = {};
 
 const lineAt = (text, pos) => text.slice(0, pos).split('\n').length;
 const keepNewlines = (m) => m.replace(/[^\n]/g, '');
