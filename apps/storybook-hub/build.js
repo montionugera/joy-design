@@ -5587,7 +5587,7 @@ ${navigationHtml}
           .hub-yoji-matrix-bar p { margin: 0; font-size: var(--joy-font-size-sm); color: var(--joy-text-secondary); }
           #hub-yoji-live-toggle[aria-pressed="true"] { background: var(--joy-surface-raised); border-color: var(--joy-border-focus); }
           .hub-scroll-x > table.hub-yoji-matrix { min-width: 600px; }
-          .tokens-table.hub-yoji-matrix th, .tokens-table.hub-yoji-matrix td { padding: 6px 4px; text-align: center; font-size: var(--joy-font-size-xs); }
+          .tokens-table.hub-yoji-matrix th, .tokens-table.hub-yoji-matrix td { padding: 6px 2px; text-align: center; font-size: var(--joy-font-size-xs); }
           .tokens-table.hub-yoji-matrix th[scope="row"] { text-align: start; padding-inline-start: 8px; }
         </style>
         <div class="playground-box" id="hub-yoji-rig">
@@ -5631,12 +5631,14 @@ ${navigationHtml}
           const hosts = [...view.querySelectorAll(".hub-yoji-live")];
           const still = new Map(hosts.map((h) => [h, h.innerHTML]));
           const live = new Map();
-          const timers = new Set();
+          const stripTimers = new Set();
+          const matrixTimers = new Set();
           const group = (name) => hosts.filter((h) => h.dataset.yojiGroup === name);
           const toggle = document.getElementById("hub-yoji-live-toggle");
           const matrix = document.getElementById("hub-yoji-matrix");
           const reduce = () => prefersReducedMotion(window);
-          const later = (fn, ms) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); };
+          const later = (set, fn, ms) => { const t = setTimeout(() => { set.delete(t); fn(); }, ms); set.add(t); };
+          const cancel = (set) => { set.forEach(clearTimeout); set.clear(); };
           function start(host) {
             if (live.has(host)) return;
             host.replaceChildren();
@@ -5649,18 +5651,18 @@ ${navigationHtml}
             live.delete(host);
             host.innerHTML = still.get(host);
           }
-          const startAll = (list, step) => list.forEach((h, i) => later(() => start(h), i * step));
+          const startAll = (list, step, set) => list.forEach((h, i) => later(set, () => start(h), i * step));
           const matrixLive = () => toggle.getAttribute("aria-pressed") === "true" && !reduce();
           function sync() {
             const on = view.classList.contains("active") && !document.hidden;
-            timers.forEach(clearTimeout);
-            timers.clear();
+            cancel(stripTimers);
+            cancel(matrixTimers);
             if (!on) return hosts.forEach(stop);
             group("playground").forEach(start);
             group("bubbles").forEach(start);
             if (reduce()) group("strip").forEach(stop);
-            else startAll(group("strip"), 140);
-            if (matrixLive()) startAll(group("matrix"), 30);
+            else startAll(group("strip"), 140, stripTimers);
+            if (matrixLive()) startAll(group("matrix"), 30, matrixTimers);
             else if (!matrix.contains(document.activeElement)) group("matrix").forEach(stop);
           }
           const playground = group("playground")[0];
@@ -5679,11 +5681,12 @@ ${navigationHtml}
             cell.addEventListener("pointerenter", () => view.classList.contains("active") && !reduce() && start(host));
             cell.addEventListener("pointerleave", () => matrixLive() || matrix.contains(document.activeElement) || stop(host));
           }
-          matrix.addEventListener("focusin", () => reduce() || startAll(group("matrix"), 30));
-          matrix.addEventListener("focusout", () => matrixLive() || (timers.forEach(clearTimeout), timers.clear(), group("matrix").forEach(stop)));
+          matrix.addEventListener("focusin", () => reduce() || startAll(group("matrix"), 30, matrixTimers));
+          matrix.addEventListener("focusout", () => matrixLive() || (cancel(matrixTimers), group("matrix").forEach(stop)));
           new MutationObserver(sync).observe(view, { attributes: true, attributeFilter: ["class"] });
           document.addEventListener("visibilitychange", sync);
-          window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", sync);
+          // mountYojiRig reads reduced motion once, so a change remounts every live rig.
+          window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", () => (hosts.forEach(stop), sync()));
           sync();
         </script>
         <div class="playground-box" id="hub-yoji-plush">

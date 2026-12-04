@@ -224,3 +224,35 @@ test("sidebar subtitle shows the release version", async ({ page }) => {
     "v2.2 OpenDesign Integrated",
   );
 });
+
+test("switching reduced motion on mid-session freezes the already-live playground", async ({
+  page,
+}) => {
+  await openMascots(page);
+  await waitLive(page, "playground");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await waitLive(page, "playground");
+  const rig = rigIn(page, "playground");
+  await rig.dispatchEvent("pointerdown");
+  await page.waitForTimeout(50);
+  await expect(rig).not.toHaveClass(/joy-yoji--hop/);
+});
+
+test("leaving the matrix does not cancel the strip's staggered start", async ({
+  page,
+}) => {
+  await openMascots(page);
+  await page.locator("#hub-yoji-matrix").focus();
+  await page.locator("#hub-yoji-live-toggle").focus();
+  await expect
+    .poll(
+      () =>
+        page
+          .locator(
+            '#hub-yoji-rig .hub-yoji-live[data-yoji-group="strip"] radialGradient[id^="joy-yoji-rig-"]',
+          )
+          .count(),
+      { timeout: 8000 },
+    )
+    .toBe(16);
+});

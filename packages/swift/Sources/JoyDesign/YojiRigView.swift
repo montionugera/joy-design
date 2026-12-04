@@ -70,6 +70,10 @@ public struct YojiRigView: View {
     public var resolvedFinish: Finish { plushImage == nil ? .flat : .plush }
     /// F-112 eye polarity ("ink" or "cream") for the finish actually drawn, so a plush fallback uses the flat tone.
     public var eyeTone: String { Self.eyeTone(color: color, palette: plushPalette, plush: resolvedFinish == .plush) }
+    /// Flat top highlight opacity (web: .joy-yoji__shine), low enough not to wash out the upper eye strokes.
+    static let flatShineOpacity = 0.28
+    /// zZ stroke color; text-secondary stays legible on dark backgrounds (web: .joy-yoji__zz path).
+    static func zzColor(_ theme: JoyThemeTokens) -> SwiftUI.Color { theme.textSecondary }
     static func eyeTone(color: Palette, palette: PlushPalette, plush: Bool) -> String {
         YojiRigGeometry.eyeTones["\(plush ? palette.rawValue : "flat")/\(color.rawValue)"] ?? "cream"
     }
@@ -161,7 +165,7 @@ public struct YojiRigView: View {
         let stops = Gradient(stops: [.init(color: r.hi, location: 0), .init(color: r.mid, location: 0.55), .init(color: r.lo, location: 1)])
         ctx.fill(bodyPath, with: .radialGradient(stops, center: g.center, startRadius: 0, endRadius: g.radius))
         ctx.stroke(bodyPath, with: .color(r.hi.opacity(0.7)), lineWidth: 1.5)
-        ctx.fill(YojiPath.parse(body.shine), with: .color(JoyColorRamps.cream50.opacity(0.28)))
+        ctx.fill(YojiPath.parse(body.shine), with: .color(JoyColorRamps.cream50.opacity(Self.flatShineOpacity)))
     }
 
     private func drawEyes(in ctx: inout GraphicsContext, side: CGFloat, plush: Bool) {
@@ -186,7 +190,7 @@ public struct YojiRigView: View {
         ctx.scaleBy(x: side / 100, y: side / 100)
         switch accessory {
         case .zz:
-            for d in YojiRigGeometry.zz { ctx.stroke(YojiPath.parse(d), with: .color(theme.textSecondary), style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round)) }
+            for d in YojiRigGeometry.zz { ctx.stroke(YojiPath.parse(d), with: .color(Self.zzColor(theme)), style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round)) }
         case .sparkles:
             for d in YojiRigGeometry.sparkles { ctx.fill(YojiPath.parse(d), with: .color(theme.accentBase)) }
         default:

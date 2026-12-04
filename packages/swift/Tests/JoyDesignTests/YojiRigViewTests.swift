@@ -255,4 +255,12 @@ final class YojiRigViewTests: XCTestCase {
         XCTAssertEqual(flat.eyeTone, "cream", "flat ignores the plush palette")
         XCTAssertEqual(YojiRigView.eyeTone(color: .cobalt, palette: .cozy, plush: false), "cream", "a failed plush picture draws flat cobalt")
     }
+
+    func testFlatShineAndZzMatchTheWebRig() {
+        XCTAssertEqual(YojiRigView.flatShineOpacity, 0.28)
+        for theme in [JoyThemeTokens.light, JoyThemeTokens.dark] {
+            XCTAssertEqual(YojiRigView.zzColor(theme), theme.textSecondary)
+            XCTAssertNotEqual(YojiRigView.zzColor(theme), theme.textMuted)
+        }
+    }
 }
