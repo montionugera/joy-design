@@ -292,6 +292,15 @@ test("the YojiRig components and their CSS carry no color literal (lint-colors r
   }
 });
 
+test("F-113: bubble thinking dots use --joy-text-secondary, no --joy-text-muted in bubble rules", () => {
+  const css = fs.readFileSync(new URL("../src/mascot.css", import.meta.url), "utf8");
+  const bubbleRules = [...css.matchAll(/[^{}]*\.joy-yoji__bubble[^{}]*\{[^}]*\}/g)].map((m) => m[0]);
+  assert.ok(bubbleRules.length > 0);
+  const dotsRule = bubbleRules.find((r) => /\.joy-yoji__bubble\.joy-thinking-dots\s*\{/.test(r));
+  assert.match(dotsRule, /color:\s*var\(--joy-text-secondary\)/);
+  for (const r of bubbleRules) assert.doesNotMatch(r, /--joy-text-muted/, r);
+});
+
 test("review fixes: cheer sparkles need no showBubble; gaze px converts to view-box units by size", () => {
   for (const html of [
     svelteHtml({ mood: "cheer" }),

@@ -164,7 +164,7 @@
   border-radius: var(--joy-radius-pill);
   background: var(--joy-surface-raised);
   border: 1px solid var(--joy-border-default);
-  color: var(--joy-text-muted);
+  color: var(--joy-text-secondary);
   line-height: 1;
 }
 .joy-yoji__bubble .joy-thinking-dots__dot {
