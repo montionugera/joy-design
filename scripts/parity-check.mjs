@@ -791,13 +791,21 @@ export function checkManifests(rootDir = process.cwd(), options = {}) {
 // Static checks only: presence of ARIA state and preventDefault, not runtime ids or focus rings.
 
 // Known pre-existing defects, keyed component -> framework -> rule -> finding count.
-// A finding beyond the count fails; an entry that matches nothing is stale and fails too.
+// Cross-framework entries name the drifting attribute (`CROSS_FRAMEWORK_ARIA_PARITY:aria-controls`).
+// The count must match exactly: a finding past it fails, and an entry matching fewer findings is stale.
 export const LEGACY_ARIA_WAIVERS = {
-  Cascader: { react: { ARIA_COMBOBOX_CONTROLS: 1, CROSS_FRAMEWORK_ARIA_PARITY: 1 } },
+  Cascader: { react: { ARIA_COMBOBOX_CONTROLS: 1, 'CROSS_FRAMEWORK_ARIA_PARITY:aria-controls': 1 } },
   TreeSelect: {
-    react: { ARIA_COMBOBOX_CONTROLS: 1, ARIA_TREEITEM_FOCUS_BINDING: 1, CROSS_FRAMEWORK_ARIA_PARITY: 2 }
+    react: {
+      ARIA_COMBOBOX_CONTROLS: 1,
+      ARIA_TREEITEM_FOCUS_BINDING: 1,
+      'CROSS_FRAMEWORK_ARIA_PARITY:aria-controls': 1,
+      'CROSS_FRAMEWORK_ARIA_PARITY:treeitem-focus': 1
+    }
   },
-  TimePicker: { react: { CROSS_FRAMEWORK_ARIA_PARITY: 2 } },
+  TimePicker: {
+    react: { 'CROSS_FRAMEWORK_ARIA_PARITY:combobox': 1, 'CROSS_FRAMEWORK_ARIA_PARITY:aria-controls': 1 }
+  },
   DateRangePicker: {
     svelte: { ARIA_DIALOG_TRIGGER_STATE: 1 },
     react: { ARIA_DIALOG_TRIGGER_STATE: 1 }
@@ -842,7 +850,8 @@ export function iterAriaTags(text) {
     if (pos === -1) break;
     open.lastIndex = pos;
     const m = open.exec(cleaned);
-    if (!m) {
+    // `n<limit` or `useState<T>` is a comparison or a generic, not markup.
+    if (!m || /[\w$)\]]/.test(cleaned[pos - 1] ?? '')) {
       i = pos + 1;
       continue;
     }
@@ -902,16 +911,14 @@ export function ariaAttrExpr(attrs, names) {
 
 const hasAttr = (attrs, names) => names.some((n) => new RegExp(`\\b${escapeRe(n)}\\s*=`).test(attrs));
 
-// An inline arrow is its own body; a named handler resolves to its function body in the file.
-function handlerBody(text, expr) {
-  expr = expr.trim();
-  if (expr.includes('=>') || expr.includes('function')) return expr;
-  const fn = expr.replace(/[^a-zA-Z0-9_$][\s\S]*$/, '');
-  if (!fn) return expr;
+// Body of a named function or arrow handler declared in the file ('' if not found).
+function namedBody(text, fn) {
   const name = escapeRe(fn);
   for (const pat of [
-    new RegExp(`function\\s+${name}\\s*\\([^)]*\\)\\s*\\{`),
-    new RegExp(`(?:const|let)\\s+${name}\\s*=\\s*(?:\\([^)]*\\)|[a-zA-Z0-9_$]+)\\s*=>\\s*\\{`)
+    new RegExp(`function\\s+${name}\\s*\\([^)]*\\)\\s*(?::[^{]+)?\\{`),
+    new RegExp(
+      `(?:const|let)\\s+${name}\\s*=\\s*(?:(?:React\\.)?useCallback\\(\\s*)?(?:async\\s*)?(?:\\([^)]*\\)|[a-zA-Z0-9_$]+)\\s*(?::[^=]+)?=>\\s*\\{`
+    )
   ]) {
     const m = pat.exec(text);
     if (!m) continue;
@@ -922,8 +929,22 @@ function handlerBody(text, expr) {
       else if (text[k] === '}' && --depth === 0) return text.slice(start, k + 1);
     }
   }
-  return expr;
+  return '';
 }
+
+// An inline handler plus the bodies of the functions it calls; a named handler resolves to its body.
+function handlerBody(text, expr) {
+  expr = expr.trim();
+  const inline = expr.includes('=>') || expr.includes('function');
+  const names = inline
+    ? [...expr.matchAll(/\b([A-Za-z_$][\w$]*)\s*\(/g)].map((m) => m[1])
+    : [expr.replace(/[^a-zA-Z0-9_$][\s\S]*$/, '')];
+  return [expr, ...names.filter(Boolean).map((n) => namedBody(text, n))].join('\n');
+}
+
+const SPACE_KEY = /\.key\s*===?\s*['"] ['"]|\.code\s*===?\s*['"]Space['"]|['"]Spacebar['"]/;
+// A static role, or one branch of a conditional role expression.
+const hasRole = (roleExpr, role) => new RegExp(`(?:^|['"\\s])${role}(?:['"\\s]|$)`).test(roleExpr);
 
 export function auditAriaComponent(component, framework, file, text) {
   const findings = [];
@@ -963,7 +984,7 @@ export function auditAriaComponent(component, framework, file, text) {
     sig.ariaHaspopup ||= haspopup;
     sig.ariaModal ||= hasAttr(attrs, ['aria-modal']);
 
-    if (role === 'combobox') {
+    if (hasRole(roleExpr, 'combobox')) {
       sig.combobox = true;
       sig.firstRoleLine = line;
       const missing = [
@@ -979,12 +1000,12 @@ export function auditAriaComponent(component, framework, file, text) {
 
     if (role.includes('dialog')) sig.dialog = true;
 
-    if (tag === 'input' && /\b(?:readOnly|readonly)\b/.test(attrs)) {
+    if (tag === 'input' && /(?<![\w-])(?:readOnly|readonly)\b/.test(attrs)) {
       readonlyLines.push(line);
       if (expanded && haspopup) dialogTriggerHasState = true;
     }
 
-    if (role === 'treeitem') {
+    if (hasRole(roleExpr, 'treeitem')) {
       if (hasAttr(attrs, ['tabindex', 'tabIndex']) || hasActiveDescendant) sig.treeitemFocusable = true;
       else add('ARIA_TREEITEM_FOCUS_BINDING', line, 'role="treeitem" has neither tabIndex nor container aria-activedescendant');
     }
@@ -993,8 +1014,8 @@ export function auditAriaComponent(component, framework, file, text) {
       const keyExpr = ariaAttrExpr(attrs, ['onkeydown', 'onKeyDown']);
       if (keyExpr) {
         const body = handlerBody(text, keyExpr);
-        if (/\.key\s*===\s*['"] ['"]/.test(body) && !body.includes('preventDefault')) {
-          add('KEYBOARD_SPACE_PREVENT_DEFAULT', line, `<${tag} role={${roleExpr}}> handles Space without preventDefault()`);
+        if (SPACE_KEY.test(body) && !body.includes('preventDefault')) {
+          add('KEYBOARD_SPACE_PREVENT_DEFAULT', line, `<${tag}> with role ${roleExpr} handles Space without preventDefault()`);
         }
       }
     }
@@ -1020,23 +1041,24 @@ export function auditAriaComponent(component, framework, file, text) {
 }
 
 const PARITY_KEYS = [
-  ['combobox', 'role="combobox"'],
-  ['ariaControls', 'aria-controls'],
-  ['ariaExpanded', 'aria-expanded'],
-  ['ariaModal', 'aria-modal'],
-  ['treeitemFocusable', 'keyboard-focusable role="treeitem"']
+  ['combobox', 'combobox', 'role="combobox"'],
+  ['ariaControls', 'aria-controls', 'aria-controls'],
+  ['ariaExpanded', 'aria-expanded', 'aria-expanded'],
+  ['ariaModal', 'aria-modal', 'aria-modal'],
+  ['treeitemFocusable', 'treeitem-focus', 'keyboard-focusable role="treeitem"']
 ];
 
 export function auditAriaPair(component, sFile, sText, rFile, rText) {
   const s = auditAriaComponent(component, 'svelte', sFile, sText);
   const r = auditAriaComponent(component, 'react', rFile, rText);
   const findings = [...s.findings, ...r.findings];
-  for (const [key, label] of PARITY_KEYS) {
+  for (const [key, attr, label] of PARITY_KEYS) {
     if (s.sig[key] === r.sig[key]) continue;
     const [missing, present] = s.sig[key] ? [r, 'svelte'] : [s, 'react'];
     const framework = present === 'svelte' ? 'react' : 'svelte';
     findings.push({
       rule: 'CROSS_FRAMEWORK_ARIA_PARITY',
+      attr,
       component,
       framework,
       file: framework === 'react' ? rFile : sFile,
@@ -1072,8 +1094,9 @@ export function checkAria(rootDir = process.cwd(), options = {}) {
   const findings = [];
   const waived = [];
   for (const f of all.filter((f) => inScope(f.framework))) {
-    const key = `${f.component}|${f.framework}|${f.rule}`;
-    const allowed = waivers[f.component]?.[f.framework]?.[f.rule] ?? 0;
+    const rule = f.attr ? `${f.rule}:${f.attr}` : f.rule;
+    const key = `${f.component}|${f.framework}|${rule}`;
+    const allowed = waivers[f.component]?.[f.framework]?.[rule] ?? 0;
     const n = used.get(key) ?? 0;
     if (n < allowed) {
       used.set(key, n + 1);
@@ -1086,10 +1109,11 @@ export function checkAria(rootDir = process.cwd(), options = {}) {
     for (const [framework, byRule] of Object.entries(byFw)) {
       if (!inScope(framework)) continue;
       if (!components.includes(component)) continue;
-      for (const rule of Object.keys(byRule)) {
+      for (const [rule, count] of Object.entries(byRule)) {
         // Lane mode reads one twin only, so the cross-framework rule never runs there.
-        if (side && rule === 'CROSS_FRAMEWORK_ARIA_PARITY') continue;
-        if (!used.get(`${component}|${framework}|${rule}`)) stale.push({ component, framework, rule });
+        if (side && rule.startsWith('CROSS_FRAMEWORK_ARIA_PARITY')) continue;
+        const matched = used.get(`${component}|${framework}|${rule}`) ?? 0;
+        if (matched < count) stale.push({ component, framework, rule, count, matched });
       }
     }
   }
@@ -1103,6 +1127,9 @@ export function runParityCheck(options = {}) {
   const defined = getDefinedClasses(themeCss);
 
   const side = options.side || null; // 'svelte' | 'react' | 'flutter' | null (twin mode)
+  if (side && !['svelte', 'react', 'flutter'].includes(side)) {
+    throw new Error(`unknown --side "${side}" (expected svelte, react or flutter)`);
+  }
   const triplet = Boolean(options.triplet);
   const flutter = Boolean(options.flutter || side === 'flutter');
   const results = {};
@@ -1239,7 +1266,7 @@ export function runParityCheck(options = {}) {
     for (const w of aria.stale) {
       checks.push({
         component: w.component,
-        check: `stale LEGACY_ARIA_WAIVERS entry (${w.framework}, ${w.rule}) matches no finding: remove it`,
+        check: `stale LEGACY_ARIA_WAIVERS entry (${w.framework}, ${w.rule}) waives ${w.count} but matches ${w.matched}: lower or remove it`,
         status: 'FAIL'
       });
     }

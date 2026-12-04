@@ -1,4 +1,4 @@
-import test from 'node:test';
+import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -111,6 +111,14 @@ const TAG_TSX_OK = `<span
     }
   }}
 >t</span>`;
+
+const tempRoots = [];
+after(() => tempRoots.forEach((dir) => fs.rmSync(dir, { recursive: true, force: true })));
+function tempRoot() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aria-'));
+  tempRoots.push(dir);
+  return dir;
+}
 
 function writeTwin(root, name, svelte, react) {
   fs.mkdirSync(path.join(root, 'packages/svelte/src/lib'), { recursive: true });
@@ -234,7 +242,7 @@ test('real hook-delegated twins (Modal, Drawer, CommandPalette, Mentions) carry 
 });
 
 test('waivers are per component, framework and rule, capped by count', () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'aria-'));
+  const root = tempRoot();
   const bad = '<div role="combobox" aria-expanded={o}>a</div><div role="combobox" aria-expanded={o}>b</div>';
   writeTwin(root, 'Box', bad, bad);
   const components = ['Box'];
@@ -260,23 +268,15 @@ test('waivers are per component, framework and rule, capped by count', () => {
   assert.equal(checkAria(root, { components, waivers, noWaivers: true }).waived.length, 0, '--no-waivers wins');
 });
 
-test('a waiver that matches no finding is stale and fails closed', () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'aria-'));
+test('a waiver that matches fewer findings than its count is stale and fails closed', () => {
+  const root = tempRoot();
   writeTwin(root, 'Box', COMBOBOX_OK, COMBOBOX_OK);
-  const waivers = {
-    Box: {
-      react: { ARIA_COMBOBOX_CONTROLS: 1, CROSS_FRAMEWORK_ARIA_PARITY: 1 }
-    }
-  };
+  const waivers = { Box: { react: { ARIA_COMBOBOX_CONTROLS: 1, 'CROSS_FRAMEWORK_ARIA_PARITY:aria-controls': 1 } } };
   const result = checkAria(root, { components: ['Box'], waivers });
   assert.deepEqual(result.findings, []);
   assert.deepEqual(result.stale, [
-    { component: 'Box', framework: 'react', rule: 'ARIA_COMBOBOX_CONTROLS' },
-    {
-      component: 'Box',
-      framework: 'react',
-      rule: 'CROSS_FRAMEWORK_ARIA_PARITY'
-    }
+    { component: 'Box', framework: 'react', rule: 'ARIA_COMBOBOX_CONTROLS', count: 1, matched: 0 },
+    { component: 'Box', framework: 'react', rule: 'CROSS_FRAMEWORK_ARIA_PARITY:aria-controls', count: 1, matched: 0 }
   ]);
   assert.deepEqual(
     checkAria(root, { components: ['Box'], waivers, side: 'react' }).stale.map((w) => w.rule),
@@ -284,6 +284,85 @@ test('a waiver that matches no finding is stale and fails closed', () => {
     'lane mode never runs the cross-framework rule, so its waivers are not stale there'
   );
   assert.deepEqual(checkAria(root, { components: ['Box'], waivers, side: 'svelte' }).stale, []);
+
+  const one = '<div role="combobox" aria-expanded={o}>a</div>';
+  writeTwin(root, 'Half', one, one);
+  const partial = checkAria(root, {
+    components: ['Half'],
+    waivers: { Half: { react: { ARIA_COMBOBOX_CONTROLS: 2 } } }
+  });
+  assert.deepEqual(partial.stale, [
+    { component: 'Half', framework: 'react', rule: 'ARIA_COMBOBOX_CONTROLS', count: 2, matched: 1 }
+  ]);
+});
+
+test('cross-framework waivers name the drifting attribute, so a swap of drift fails', () => {
+  const root = tempRoot();
+  writeTwin(root, 'Dlg', '<div role="dialog" aria-modal="true">m</div>', '<div role="dialog">m</div>');
+  const waivers = { Dlg: { react: { 'CROSS_FRAMEWORK_ARIA_PARITY:aria-controls': 1 } } };
+  const result = checkAria(root, { components: ['Dlg'], waivers });
+  assert.deepEqual(
+    result.findings.map((f) => [f.rule, f.attr]),
+    [['CROSS_FRAMEWORK_ARIA_PARITY', 'aria-modal']]
+  );
+  assert.equal(result.stale.length, 1);
+});
+
+test('LEGACY_ARIA_WAIVERS entries are exact counts keyed by known rules', () => {
+  const rules = new Set([
+    'ARIA_COMBOBOX_CONTROLS',
+    'ARIA_DIALOG_TRIGGER_STATE',
+    'ARIA_TREEITEM_FOCUS_BINDING',
+    'KEYBOARD_SPACE_PREVENT_DEFAULT',
+    ...['combobox', 'aria-controls', 'aria-expanded', 'aria-modal', 'treeitem-focus'].map(
+      (a) => `CROSS_FRAMEWORK_ARIA_PARITY:${a}`
+    )
+  ]);
+  for (const [comp, byFw] of Object.entries(LEGACY_ARIA_WAIVERS)) {
+    for (const [fw, byRule] of Object.entries(byFw)) {
+      assert.ok(['svelte', 'react'].includes(fw), `${comp}: framework ${fw}`);
+      for (const [rule, count] of Object.entries(byRule)) {
+        assert.ok(rules.has(rule), `${comp}/${fw}: unknown rule ${rule}`);
+        assert.ok(Number.isInteger(count) && count > 0, `${comp}/${fw}/${rule}: count ${count}`);
+      }
+    }
+  }
+});
+
+test('Space handlers: useCallback, typed arrows, inline calls to named handlers and e.code are resolved', () => {
+  const wrap = (decl, attr = 'onKeyDown={onKey}') => `${decl}\n<div role="button" tabIndex={0} ${attr}>x</div>`;
+  const cases = [
+    wrap(`const onKey = React.useCallback((e: React.KeyboardEvent) => {\n  if (e.key === ' ') open();\n}, []);`),
+    wrap(`const onKey = (e: KeyboardEvent): void => {\n  if (e.key === ' ') open();\n};`),
+    wrap(`function onKey(e) {\n  if (e.key === ' ') open();\n}`, 'onKeyDown={(e) => onKey(e)}'),
+    `<div role="button" tabIndex={0} onKeyDown={(e) => e.code === 'Space' && open()}>x</div>`
+  ];
+  for (const src of cases) {
+    assert.deepEqual(rulesOf(auditReact(src)), ['KEYBOARD_SPACE_PREVENT_DEFAULT'], src);
+    assert.deepEqual(auditReact(src.replace('open()', '(e.preventDefault(), open())')), [], src);
+  }
+});
+
+test('conditional combobox and treeitem roles are checked', () => {
+  assert.deepEqual(rulesOf(auditReact(`<div role={open ? 'combobox' : undefined} aria-expanded={open}>x</div>`)), [
+    'ARIA_COMBOBOX_CONTROLS'
+  ]);
+  assert.deepEqual(rulesOf(auditSvelte(`<div role={leaf ? 'treeitem' : 'group'}>x</div>`)), [
+    'ARIA_TREEITEM_FOCUS_BINDING'
+  ]);
+});
+
+test('aria-readonly is not a readonly input, and comparisons are not tags', () => {
+  const dialog = '<div role="dialog" aria-modal="true">cal</div>';
+  assert.deepEqual(auditReact(`<input aria-readonly="false" value={v} />\n${dialog}`), []);
+  const src = `const ok = n<limit ? a : b;\n<div role="combobox" aria-expanded={o}>x</div>`;
+  const findings = auditReact(src);
+  assert.deepEqual(rulesOf(findings), ['ARIA_COMBOBOX_CONTROLS']);
+  assert.equal(findings[0].line, 2);
+});
+
+test('runParityCheck rejects an unknown side instead of passing silently', () => {
+  assert.throws(() => runParityCheck({ side: 'triplet' }), /unknown --side/);
 });
 
 test('runParityCheck fails on a stale ARIA waiver injected into the live repo', () => {
@@ -297,7 +376,7 @@ test('runParityCheck fails on a stale ARIA waiver injected into the live repo', 
 });
 
 test('--side limits ARIA findings to that framework', () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'aria-'));
+  const root = tempRoot();
   writeTwin(root, 'Box', '<div role="combobox">a</div>', COMBOBOX_OK);
   const components = ['Box'];
   assert.deepEqual(
@@ -326,5 +405,5 @@ test('CLI --no-waivers --json reports every ARIA finding unwaived', () => {
   const result = JSON.parse(out);
   assert.deepEqual(result.aria.waived, []);
   assert.deepEqual(result.aria.stale, []);
-  assert.equal(result.passed, result.aria.findings.length === 0 && result.totalViolations === 0);
+  assert.deepEqual(result.aria.findings, checkAria(process.cwd(), { noWaivers: true }).findings);
 });
