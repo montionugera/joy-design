@@ -303,6 +303,8 @@ export const DateRangePicker = React.forwardRef<HTMLDivElement, DateRangePickerP
           type="text"
           readOnly
           id={startId}
+          aria-haspopup="dialog"
+          aria-expanded={isOpen}
           placeholder={startPlaceholder}
           value={currentValue.start}
           disabled={disabled}
@@ -327,6 +329,8 @@ export const DateRangePicker = React.forwardRef<HTMLDivElement, DateRangePickerP
           type="text"
           readOnly
           id={endId}
+          aria-haspopup="dialog"
+          aria-expanded={isOpen}
           placeholder={endPlaceholder}
           value={currentValue.end}
           disabled={disabled}

@@ -285,6 +285,8 @@
     type="text"
     readonly
     id={startId}
+    aria-haspopup="dialog"
+    aria-expanded={isOpen}
     placeholder={startPlaceholder}
     value={value.start}
     {disabled}
@@ -306,6 +308,8 @@
     type="text"
     readonly
     id={endId}
+    aria-haspopup="dialog"
+    aria-expanded={isOpen}
     placeholder={endPlaceholder}
     value={value.end}
     {disabled}

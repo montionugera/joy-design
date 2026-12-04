@@ -95,6 +95,7 @@ export const TreeSelect = React.forwardRef<HTMLDivElement, TreeSelectProps>(
     });
 
     const [focusedKey, setFocusedKey] = React.useState<string | null>(null);
+    const panelId = `${React.useId()}-panel`;
 
     const controlRef = React.useRef<HTMLDivElement | null>(null);
     const panelRef = React.useRef<HTMLDivElement | null>(null);
@@ -313,6 +314,7 @@ export const TreeSelect = React.forwardRef<HTMLDivElement, TreeSelectProps>(
           <React.Fragment key={node.key}>
             <div
               role="treeitem"
+              tabIndex={node.key === focusedKey ? 0 : -1}
               aria-selected={selected}
               aria-expanded={hasChildren ? isExpanded : undefined}
               className={cx(
@@ -381,6 +383,7 @@ export const TreeSelect = React.forwardRef<HTMLDivElement, TreeSelectProps>(
           ref={controlRef}
           role="combobox"
           aria-expanded={open}
+          aria-controls={open ? panelId : undefined}
           aria-haspopup="tree"
           tabIndex={disabled ? -1 : 0}
           className="joy-treeselect__control"
@@ -431,6 +434,7 @@ export const TreeSelect = React.forwardRef<HTMLDivElement, TreeSelectProps>(
         {open && (
           <div
             ref={panelRef}
+            id={panelId}
             role="tree"
             aria-label="Tree selector options"
             className="joy-treeselect__panel joy-overlay"
