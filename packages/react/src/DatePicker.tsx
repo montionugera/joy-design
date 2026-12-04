@@ -62,6 +62,7 @@ export const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
     const isControlled = controlledValue !== undefined;
     const [internalValue, setInternalValue] = React.useState<string>(defaultValue);
     const [isOpen, setIsOpen] = React.useState(false);
+    const dialogId = `${React.useId()}-dialog`;
 
     const currentValue = isControlled ? controlledValue : internalValue;
     const activeDate = parseDate(currentValue);
@@ -222,8 +223,10 @@ export const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
           placeholder={placeholder}
           disabled={disabled}
           tabIndex={disabled ? -1 : 0}
+          role="combobox"
           aria-haspopup="dialog"
           aria-expanded={isOpen}
+          aria-controls={isOpen ? dialogId : undefined}
           {...rest}
         />
 
@@ -247,6 +250,7 @@ export const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
           <div
             ref={panelRef}
             className="joy-calendar-overlay"
+            id={dialogId}
             role="dialog"
             aria-modal="true"
             aria-label="Choose date"

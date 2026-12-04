@@ -244,6 +244,8 @@ export const TreeSelect = React.forwardRef<HTMLDivElement, TreeSelectProps>(
 
     const handleKeyDown = (e: React.KeyboardEvent) => {
       if (disabled) return;
+      // Space typed in the search box is text, not a tree command.
+      if (e.key === ' ' && e.target instanceof HTMLInputElement) return;
 
       if (!open) {
         if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {
@@ -439,6 +441,7 @@ export const TreeSelect = React.forwardRef<HTMLDivElement, TreeSelectProps>(
             aria-label="Tree selector options"
             className="joy-treeselect__panel joy-overlay"
             tabIndex={-1}
+            onKeyDown={handleKeyDown}
           >
             {isSearchable && (
               <div className="joy-treeselect__search-wrapper" role="presentation">

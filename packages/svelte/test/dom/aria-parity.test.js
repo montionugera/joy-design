@@ -10,6 +10,7 @@ registerSvelteHooks();
 
 const { mount, unmount, flushSync, tick } = await import('svelte');
 const load = async (name) => (await import(`../../src/lib/${name}.svelte`)).default;
+const DatePicker = await load('DatePicker');
 const DateRangePicker = await load('DateRangePicker');
 const Tag = await load('Tag');
 const Upload = await load('Upload');
@@ -39,17 +40,34 @@ const press = async (el, key) => {
   return prevented;
 };
 
-test('svelte DateRangePicker: both inputs announce a dialog popup and its open state', async () => {
+// APG date-picker combobox: aria-expanded is not allowed on a plain textbox (axe aria-allowed-attr).
+async function assertDialogCombobox(target, inputs) {
+  for (const input of inputs) {
+    assert.strictEqual(input.getAttribute('role'), 'combobox');
+    assert.strictEqual(input.getAttribute('aria-haspopup'), 'dialog');
+    assert.strictEqual(input.getAttribute('aria-expanded'), 'false');
+    assert.strictEqual(input.hasAttribute('aria-controls'), false, 'no aria-controls while closed');
+  }
+  await press(inputs[0], 'Enter');
+  const dialog = target.querySelector('[role="dialog"][aria-modal="true"]');
+  assert.ok(dialog && dialog.id, 'calendar dialog open with an id');
+  for (const input of inputs) {
+    assert.strictEqual(input.getAttribute('aria-expanded'), 'true');
+    assert.strictEqual(input.getAttribute('aria-controls'), dialog.id);
+  }
+}
+
+test('svelte DateRangePicker: both inputs are dialog comboboxes that name the open calendar', async () => {
   const r = render(DateRangePicker, {});
   const inputs = [...r.target.querySelectorAll('.joy-date-range-picker__input')];
   assert.strictEqual(inputs.length, 2);
-  for (const input of inputs) {
-    assert.strictEqual(input.getAttribute('aria-haspopup'), 'dialog');
-    assert.strictEqual(input.getAttribute('aria-expanded'), 'false');
-  }
-  await press(inputs[0], 'Enter');
-  assert.ok(r.target.querySelector('[role="dialog"][aria-modal="true"]'), 'calendar dialog open');
-  for (const input of inputs) assert.strictEqual(input.getAttribute('aria-expanded'), 'true');
+  await assertDialogCombobox(r.target, inputs);
+  r.done();
+});
+
+test('svelte DatePicker: the input is a dialog combobox that names the open calendar', async () => {
+  const r = render(DatePicker, {});
+  await assertDialogCombobox(r.target, [r.target.querySelector('input[readonly]')]);
   r.done();
 });
 

@@ -13,6 +13,7 @@ const { createRoot } = requireFromHere('react-dom/client');
 const { Cascader } = loadComponent('Cascader');
 const { TreeSelect } = loadComponent('TreeSelect');
 const { TimePicker } = loadComponent('TimePicker');
+const { DatePicker } = loadComponent('DatePicker');
 const { DateRangePicker } = loadComponent('DateRangePicker');
 const { Upload } = loadComponent('Upload');
 
@@ -82,6 +83,21 @@ test('react TreeSelect: aria-controls names the tree, and the roving tabIndex fo
   assert.deepStrictEqual(stops(), [-1, -1, 0]);
   await press(combobox, 'ArrowUp');
   assert.deepStrictEqual(stops(), [-1, 0, -1]);
+
+  const focusedItem = r.target.querySelector('[role="treeitem"][tabindex="0"]');
+  await act(async () => focusedItem.focus());
+  await press(focusedItem, 'ArrowDown');
+  assert.deepStrictEqual(stops(), [-1, -1, 0], 'arrows work on a treeitem reached by Tab');
+  await r.done();
+});
+
+test('react TreeSelect: Space typed in the search box stays text', async () => {
+  const treeData = [{ key: 'a', title: 'Alpha', value: 'a' }];
+  const r = await render(h(TreeSelect, { treeData, searchable: true }));
+  await press(r.target.querySelector('[role="combobox"]'), 'ArrowDown');
+  const search = r.target.querySelector('.joy-treeselect__search');
+  assert.ok(search, 'search box rendered');
+  assert.strictEqual(await press(search, ' '), false);
   await r.done();
 });
 
@@ -94,17 +110,34 @@ test('react TimePicker: the trigger is a combobox whose aria-controls names the 
   await r.done();
 });
 
-test('react DateRangePicker: both inputs announce a dialog popup and its open state', async () => {
+// APG date-picker combobox: aria-expanded is not allowed on a plain textbox (axe aria-allowed-attr).
+async function assertDialogCombobox(target, inputs) {
+  for (const input of inputs) {
+    assert.strictEqual(input.getAttribute('role'), 'combobox');
+    assert.strictEqual(input.getAttribute('aria-haspopup'), 'dialog');
+    assert.strictEqual(input.getAttribute('aria-expanded'), 'false');
+    assert.strictEqual(input.hasAttribute('aria-controls'), false, 'no aria-controls while closed');
+  }
+  await press(inputs[0], 'Enter');
+  const dialog = target.querySelector('[role="dialog"][aria-modal="true"]');
+  assert.ok(dialog && dialog.id, 'calendar dialog open with an id');
+  for (const input of inputs) {
+    assert.strictEqual(input.getAttribute('aria-expanded'), 'true');
+    assert.strictEqual(input.getAttribute('aria-controls'), dialog.id);
+  }
+}
+
+test('react DateRangePicker: both inputs are dialog comboboxes that name the open calendar', async () => {
   const r = await render(h(DateRangePicker, {}));
   const inputs = [...r.target.querySelectorAll('.joy-date-range-picker__input')];
   assert.strictEqual(inputs.length, 2);
-  for (const input of inputs) {
-    assert.strictEqual(input.getAttribute('aria-haspopup'), 'dialog');
-    assert.strictEqual(input.getAttribute('aria-expanded'), 'false');
-  }
-  await press(inputs[0], 'Enter');
-  assert.ok(r.target.querySelector('[role="dialog"][aria-modal="true"]'), 'calendar dialog open');
-  for (const input of inputs) assert.strictEqual(input.getAttribute('aria-expanded'), 'true');
+  await assertDialogCombobox(r.target, inputs);
+  await r.done();
+});
+
+test('react DatePicker: the input is a dialog combobox that names the open calendar', async () => {
+  const r = await render(h(DatePicker, {}));
+  await assertDialogCombobox(r.target, [r.target.querySelector('input[readonly]')]);
   await r.done();
 });
 

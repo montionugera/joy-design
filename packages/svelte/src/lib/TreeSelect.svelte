@@ -254,6 +254,8 @@
 
 	function handleKeyDown(e: KeyboardEvent) {
 		if (disabled) return;
+		// Space typed in the search box is text, not a tree command.
+		if (e.key === ' ' && e.target instanceof HTMLInputElement) return;
 
 		if (!open) {
 			if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {

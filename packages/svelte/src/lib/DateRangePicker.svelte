@@ -75,6 +75,8 @@
   }: Props = $props();
 
   let isOpen = $state(false);
+  const uid = $props.id();
+  const dialogId = `${uid}-dialog`;
   let activeInput = $state<'start' | 'end'>('start');
   let hoverDate = $state<Date | null>(null);
 
@@ -285,8 +287,10 @@
     type="text"
     readonly
     id={startId}
+    role="combobox"
     aria-haspopup="dialog"
     aria-expanded={isOpen}
+    aria-controls={isOpen ? dialogId : undefined}
     placeholder={startPlaceholder}
     value={value.start}
     {disabled}
@@ -308,8 +312,10 @@
     type="text"
     readonly
     id={endId}
+    role="combobox"
     aria-haspopup="dialog"
     aria-expanded={isOpen}
+    aria-controls={isOpen ? dialogId : undefined}
     placeholder={endPlaceholder}
     value={value.end}
     {disabled}
@@ -343,6 +349,7 @@
     <div
       bind:this={panelEl}
       class="joy-calendar-overlay joy-calendar-overlay--dual"
+      id={dialogId}
       role="dialog"
       aria-modal="true"
       aria-label="Choose date range"
