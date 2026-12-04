@@ -864,7 +864,7 @@ import '@montionugera/joy-mascots/mascot.css';
 - `glow` is 0 to 5; at 0 no drop-shadow is applied at all (the `joy-mascot--glow` class is added only above 0).
 - If a picture fails to load, both components show a soft circle with the character's initial at the same size.
 
-### YojiRig (joy-mascots 0.3.1)
+### YojiRig (joy-mascots 0.3.2)
 
 `<YojiRig />` is Yoji as a pure-vector rig: 16 shapes (`honey`, `capsule`, `cloud`, `drop`, `squircle`, `circle`, `pebble`, `triangle`, `hexagon`, `square`, `diamond`, `pentagon`, `ghost`, `jelly`, `octopus`, `star`), 5 colors (`honey`, `cobalt`, `violet`, `lime`, `coral`), 12 eye presets and 6 moods (`idle`, `thinking`, `cheer`, `try-again`, `sleepy`, `focused`). It needs no pictures, stays sharp from 24 to 256px, blinks every 3.2 to 5.8s, and moves its eyes. `<Mascot />` is unchanged.
 
