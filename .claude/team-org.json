@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "repo": "joy-design",
+  "archetype": "multi-package",
+  "bypass_threshold": { "max_lines": 250, "max_files": 3 },
+  "orchestrator": { "role": "chief_of_staff", "edits_code": false },
+  "lanes": [
+    {
+      "id": "tokens-brand",
+      "role": "Tokens, Brand & Icons Engineer",
+      "owns": ["packages/tokens/**", "packages/brand/**", "packages/icons/**", "packages/contracts/**", "manifests/**"],
+      "forbidden": ["packages/svelte/**", "packages/react/**", "packages/mascots/**", "packages/swift/**", "apps/**", "scripts/**", "README.md", ".claude/team-org.json"],
+      "verify_cmd": "pnpm --dir packages/tokens test && pnpm --dir packages/brand test && pnpm --dir packages/icons test",
+      "model_tier": "standard"
+    },
+    {
+      "id": "web-components",
+      "role": "Svelte & React Component Engineer",
+      "owns": ["packages/svelte/**", "packages/react/**"],
+      "forbidden": ["packages/tokens/**", "packages/mascots/**", "packages/swift/**", "apps/**", "scripts/**", "README.md", ".claude/team-org.json"],
+      "verify_cmd": "pnpm --dir packages/svelte test && pnpm --dir packages/react test && node scripts/parity-check.mjs",
+      "model_tier": "standard"
+    },
+    {
+      "id": "mascots-media",
+      "role": "Mascots Rig, Motion & Asset Specialist",
+      "owns": ["packages/mascots/**"],
+      "forbidden": ["packages/tokens/**", "packages/svelte/**", "packages/react/**", "apps/**", "scripts/**", "README.md", ".claude/team-org.json"],
+      "verify_cmd": "pnpm --dir packages/mascots test",
+      "model_tier": "pro"
+    },
+    {
+      "id": "native-sdks",
+      "role": "SwiftUI, Flutter & Kotlin SDK Specialist",
+      "owns": ["packages/swift/**", "packages/flutter/**", "packages/kotlin/**", "apps/flutter-hub/**"],
+      "forbidden": ["packages/tokens/**", "packages/svelte/**", "packages/react/**", "packages/mascots/**", "apps/storybook-hub/**", "scripts/**", "README.md", ".claude/team-org.json"],
+      "verify_cmd": "cd packages/swift && swift test",
+      "model_tier": "pro"
+    },
+    {
+      "id": "storybook-hub",
+      "role": "Storybook Hub & Playwright QA Engineer",
+      "owns": ["apps/storybook-hub/**"],
+      "forbidden": ["packages/**", "scripts/**", "README.md", ".claude/team-org.json"],
+      "verify_cmd": "node apps/storybook-hub/build.js",
+      "model_tier": "standard"
+    }
+  ],
+  "integrator": {
+    "role": "Release & Build Integrator",
+    "owns": [
+      "package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "turbo.json",
+      "README.md", "DESIGN.md", "AGENTS.md", "GEMINI.md", "GENRES.md", "PRODUCT.md",
+      "Dockerfile", "nginx.conf", "k8s/**", "scripts/**", ".github/**", ".claude/**",
+      ".gitignore", ".ignore", ".release.json", ".mcp.json", "opencode.json", "docs/**", "research/**"
+    ],
+    "build_cmd": "bash scripts/precheck.sh"
+  },
+  "falsifiers": [
+    {
+      "id": "code-falsifier",
+      "kind": "aios-review-chain",
+      "gate_cmd": "bash scripts/precheck.sh",
+      "model_tier": "pro",
+      "veto": true
+    },
+    {
+      "id": "visual-falsifier",
+      "kind": "visual-qa",
+      "gate_cmd": "pnpm --dir apps/storybook-hub test:visual && pnpm --dir apps/storybook-hub test:a11y",
+      "model_tier": "pro",
+      "veto": true
+    }
+  ],
+  "known_traps": [
+    "No hex/rgb/hsl color literals outside packages/tokens/src/tokens.json (enforced by scripts/lint-colors.sh)",
+    "Zero OS emojis in source files (enforced by scripts/precheck.sh); use @montionugera/joy-icons SVGs",
+    "Run pnpm check via turbo so @montionugera/joy-icons builds before @montionugera/joy-react",
+    "Omit PSRW_GATE_SLOTS so gate_lock.py auto-clamps under host swap pressure"
+  ]
+}
