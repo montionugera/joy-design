@@ -421,6 +421,19 @@ export function tintTable(stops) {
   return { r: out[0].join(" "), g: out[1].join(" "), b: out[2].join(" ") };
 }
 
+// Geometric midpoint of the cream-50 and ink-500 luminances: either eye color clears 4:1 against any face above or below it.
+export const EYE_CONTRAST_LUMINANCE_THRESHOLD = 0.1993;
+const channel = (v) => {
+  const c = v / 255;
+  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+};
+/** WCAG 2.x relative luminance of a 0-255 sRGB triple. */
+export const relativeLuminance = ([r, g, b]) =>
+  0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+/** "ink" eyes on a face mid stop brighter than the threshold, "cream" eyes on a darker one. */
+export const eyeToneFor = (rgb) =>
+  relativeLuminance(rgb) > EYE_CONTRAST_LUMINANCE_THRESHOLD ? "ink" : "cream";
+
 let defaults = { set: "fluffy", palette: "soft" };
 /** App-wide plush set and palette for rigs that do not pass one. Call before rendering; unknown values are ignored. */
 export function setYojiDefaults(next = {}) {
@@ -460,6 +473,10 @@ export function rigModel(props = {}) {
   const body = BODIES[shape];
   const { x, y, s } = body.face;
   const stops = custom ? stopsFromHex(custom) : TINT_STOPS[palette][color];
+  // Named flat bodies paint the vivid (token *-500) ramp whatever the palette, so their eyes follow it too.
+  const faceMid =
+    custom || finish === "plush" ? stops[2] : TINT_STOPS.vivid[color][2];
+  const eyeTone = eyeToneFor(faceMid);
   const picture =
     set === "velvet" && VELVET_SHAPES.includes(shape) ? "velvet" : "fluffy";
   const plush =
@@ -481,6 +498,7 @@ export function rigModel(props = {}) {
     `joy-yoji--color-${custom ? "custom" : color}`,
     `joy-yoji--mood-${mood}`,
     `joy-yoji--finish-${finish}`,
+    `joy-yoji--eyes-${eyeTone}`,
     plush ? `joy-yoji--set-${set} joy-yoji--palette-${palette}` : "",
     interactive ? "joy-yoji--interactive" : "",
   ]
@@ -494,6 +512,7 @@ export function rigModel(props = {}) {
     finish,
     set,
     palette,
+    eyeTone,
     size,
     label,
     decorative,
