@@ -37,6 +37,7 @@ export const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
 
     const triggerRef = React.useRef<HTMLDivElement>(null);
     const panelRef = React.useRef<HTMLDivElement>(null);
+    const panelId = `${React.useId()}-panel`;
 
     useOverlay(isOpen, triggerRef, panelRef, () => {
       setIsOpen(false);
@@ -127,9 +128,10 @@ export const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
             }
           }}
           tabIndex={disabled ? -1 : 0}
-          role="button"
+          role="combobox"
           aria-haspopup="listbox"
           aria-expanded={isOpen}
+          aria-controls={isOpen ? panelId : undefined}
         >
           <input
             type="text"
@@ -148,6 +150,7 @@ export const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
         {isOpen && (
           <div
             ref={panelRef}
+            id={panelId}
             className="joy-time-picker__panel"
             role="listbox"
             tabIndex={-1}

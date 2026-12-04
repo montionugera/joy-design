@@ -48,6 +48,7 @@ export const Cascader = React.forwardRef<HTMLDivElement, CascaderProps>(
     ref
   ) => {
     const [open, setOpen] = React.useState(false);
+    const panelId = `${React.useId()}-panel`;
     const [internalValue, setInternalValue] = React.useState<string[]>(defaultValue);
     const selectedValue = controlledValue !== undefined ? controlledValue : internalValue;
 
@@ -203,6 +204,7 @@ export const Cascader = React.forwardRef<HTMLDivElement, CascaderProps>(
           ref={controlRef}
           role="combobox"
           aria-expanded={open}
+          aria-controls={open ? panelId : undefined}
           aria-haspopup="listbox"
           tabIndex={disabled ? -1 : 0}
           className="joy-cascader__control"
@@ -235,6 +237,7 @@ export const Cascader = React.forwardRef<HTMLDivElement, CascaderProps>(
         {open && (
           <div
             ref={panelRef}
+            id={panelId}
             role="listbox"
             aria-label="Cascader option panels"
             className="joy-cascader__panel joy-overlay"

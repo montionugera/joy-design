@@ -95,6 +95,7 @@ export const TreeSelect = React.forwardRef<HTMLDivElement, TreeSelectProps>(
     });
 
     const [focusedKey, setFocusedKey] = React.useState<string | null>(null);
+    const panelId = `${React.useId()}-panel`;
 
     const controlRef = React.useRef<HTMLDivElement | null>(null);
     const panelRef = React.useRef<HTMLDivElement | null>(null);
@@ -175,6 +176,14 @@ export const TreeSelect = React.forwardRef<HTMLDivElement, TreeSelectProps>(
       }
     }, [open, visibleNodes, focusedKey, isSelected]);
 
+    // Roving focus: while a treeitem holds focus, focus follows focusedKey.
+    React.useEffect(() => {
+      const panel = panelRef.current;
+      const active = document.activeElement;
+      if (!panel || active?.getAttribute('role') !== 'treeitem' || !panel.contains(active)) return;
+      panel.querySelector<HTMLElement>('[role="treeitem"][tabindex="0"]')?.focus();
+    }, [focusedKey]);
+
     const findTitleByValue = (val: string, nodes: TreeNode[]): string | null => {
       for (const n of nodes) {
         if (n.value === val) return n.title;
@@ -243,6 +252,8 @@ export const TreeSelect = React.forwardRef<HTMLDivElement, TreeSelectProps>(
 
     const handleKeyDown = (e: React.KeyboardEvent) => {
       if (disabled) return;
+      // Space and Left/Right typed in the search box edit the text, not the tree.
+      if (e.target instanceof HTMLInputElement && [' ', 'ArrowLeft', 'ArrowRight'].includes(e.key)) return;
 
       if (!open) {
         if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {
@@ -313,6 +324,7 @@ export const TreeSelect = React.forwardRef<HTMLDivElement, TreeSelectProps>(
           <React.Fragment key={node.key}>
             <div
               role="treeitem"
+              tabIndex={node.key === focusedKey ? 0 : -1}
               aria-selected={selected}
               aria-expanded={hasChildren ? isExpanded : undefined}
               className={cx(
@@ -381,6 +393,7 @@ export const TreeSelect = React.forwardRef<HTMLDivElement, TreeSelectProps>(
           ref={controlRef}
           role="combobox"
           aria-expanded={open}
+          aria-controls={open ? panelId : undefined}
           aria-haspopup="tree"
           tabIndex={disabled ? -1 : 0}
           className="joy-treeselect__control"
@@ -431,10 +444,12 @@ export const TreeSelect = React.forwardRef<HTMLDivElement, TreeSelectProps>(
         {open && (
           <div
             ref={panelRef}
+            id={panelId}
             role="tree"
             aria-label="Tree selector options"
             className="joy-treeselect__panel joy-overlay"
             tabIndex={-1}
+            onKeyDown={handleKeyDown}
           >
             {isSearchable && (
               <div className="joy-treeselect__search-wrapper" role="presentation">

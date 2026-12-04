@@ -43,7 +43,12 @@
 	aria-checked={checkable ? checked : undefined}
 	tabindex={checkable ? 0 : undefined}
 	onclick={handleClick}
-	onkeydown={(e) => checkable && (e.key === ' ' || e.key === 'Enter') && handleClick()}
+	onkeydown={(e) => {
+		if (checkable && (e.key === ' ' || e.key === 'Enter')) {
+			e.preventDefault();
+			handleClick();
+		}
+	}}
 >
 	{#if children}
 		{@render children()}
