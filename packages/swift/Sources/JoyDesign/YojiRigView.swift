@@ -68,6 +68,11 @@ public struct YojiRigView: View {
     public var resolvedEyes: Eyes { eyes ?? Eyes(rawValue: YojiRigGeometry.moodEyes[mood.rawValue] ?? "") ?? .neutral }
     /// Plush when asked for and its picture loads from Bundle.module; otherwise flat.
     public var resolvedFinish: Finish { plushImage == nil ? .flat : .plush }
+    /// F-112 eye polarity ("ink" or "cream") for the finish actually drawn, so a plush fallback uses the flat tone.
+    public var eyeTone: String { Self.eyeTone(color: color, palette: plushPalette, plush: resolvedFinish == .plush) }
+    static func eyeTone(color: Palette, palette: PlushPalette, plush: Bool) -> String {
+        YojiRigGeometry.eyeTones["\(plush ? palette.rawValue : "flat")/\(color.rawValue)"] ?? "cream"
+    }
     /// Bundle resource name of the plush picture: velvet only for the shapes it covers.
     public var plushResourceName: String {
         let set: PlushSet = plushSet == .velvet && YojiRigGeometry.velvetShapes.contains(shape.rawValue) ? .velvet : .fluffy
@@ -156,7 +161,7 @@ public struct YojiRigView: View {
         let stops = Gradient(stops: [.init(color: r.hi, location: 0), .init(color: r.mid, location: 0.55), .init(color: r.lo, location: 1)])
         ctx.fill(bodyPath, with: .radialGradient(stops, center: g.center, startRadius: 0, endRadius: g.radius))
         ctx.stroke(bodyPath, with: .color(r.hi.opacity(0.7)), lineWidth: 1.5)
-        ctx.fill(YojiPath.parse(body.shine), with: .color(JoyColorRamps.cream50.opacity(0.45)))
+        ctx.fill(YojiPath.parse(body.shine), with: .color(JoyColorRamps.cream50.opacity(0.28)))
     }
 
     private func drawEyes(in ctx: inout GraphicsContext, side: CGFloat, plush: Bool) {
@@ -166,8 +171,10 @@ public struct YojiRigView: View {
         ctx.scaleBy(x: body.faceSize / 100, y: body.faceSize / 100)
         let line = StrokeStyle(lineWidth: 7, lineCap: .round, lineJoin: .round)
         let eyes = YojiRigGeometry.eyes[resolvedEyes.rawValue] ?? []
-        // A stronger ink shadow on plush keeps the cream eyes legible on fur (web: .joy-yoji--finish-plush).
-        for (offset, tint) in [(3.0, JoyColorRamps.ink500.opacity(plush ? 0.3 : 0.22)), (0.0, JoyColorRamps.cream50)] {
+        // The shadow takes the opposite polarity of the eyes and is stronger on plush fur (web: .joy-yoji--eyes-*).
+        let ink = Self.eyeTone(color: color, palette: plushPalette, plush: plush) == "ink"
+        let (eyeColor, shadowColor) = ink ? (JoyColorRamps.ink500, JoyColorRamps.cream50) : (JoyColorRamps.cream50, JoyColorRamps.ink500)
+        for (offset, tint) in [(3.0, shadowColor.opacity(plush ? 0.34 : 0.28)), (0.0, eyeColor)] {
             for eye in eyes {
                 let p = YojiPath.parse(eye.path).offsetBy(dx: 0, dy: offset)
                 if eye.isLine { ctx.stroke(p, with: .color(tint), style: line) } else { ctx.fill(p, with: .color(tint)) }
@@ -179,7 +186,7 @@ public struct YojiRigView: View {
         ctx.scaleBy(x: side / 100, y: side / 100)
         switch accessory {
         case .zz:
-            for d in YojiRigGeometry.zz { ctx.stroke(YojiPath.parse(d), with: .color(theme.textMuted), style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round)) }
+            for d in YojiRigGeometry.zz { ctx.stroke(YojiPath.parse(d), with: .color(theme.textSecondary), style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round)) }
         case .sparkles:
             for d in YojiRigGeometry.sparkles { ctx.fill(YojiPath.parse(d), with: .color(theme.accentBase)) }
         default:

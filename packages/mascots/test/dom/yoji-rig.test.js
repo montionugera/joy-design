@@ -311,6 +311,29 @@ for (const [twin, { render }] of Object.entries(twins)) {
   });
 }
 
+for (const [twin, { render }] of Object.entries(twins)) {
+  test(`${twin}: F-112 a cozy/cobalt plush that fails to load switches data-eye-tone from ink to cream`, async () => {
+    setReducedMotion(true);
+    const m = await render({ finish: "plush", palette: "cozy", color: "cobalt" });
+    try {
+      assert.strictEqual(rig(m.target).dataset.eyeTone, "ink");
+      assert.match(rig(m.target).className, /joy-yoji--eyes-ink/);
+      const picture = m.target.querySelector("image.joy-yoji__plush");
+      const fire = () => picture.dispatchEvent(new window.Event("error"));
+      await (twin === "react"
+        ? act(async () => fire())
+        : (fire(), twin === "svelte" && flushSync()));
+      assert.strictEqual(rig(m.target).dataset.finish, "flat");
+      assert.strictEqual(rig(m.target).dataset.eyeTone, "cream");
+      assert.match(rig(m.target).className, /joy-yoji--eyes-cream/);
+      assert.doesNotMatch(rig(m.target).className, /joy-yoji--eyes-ink/);
+    } finally {
+      await m.done();
+      window.matchMedia = realMatchMedia;
+    }
+  });
+}
+
 test("rig: mountYojiRig is decorative without a label, labelled with one, and destroy() removes DOM, listeners and timers", async (t) => {
   setReducedMotion(false);
   mock.timers.enable({ apis: ["setTimeout"] });

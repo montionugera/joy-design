@@ -8,4 +8,4 @@ export function assetUrl(id: MascotId, pose: MascotPose, density?: 1 | 2): strin
 import type { YojiRigProps } from './yoji-rig.js';
 export const YojiRig: Component<YojiRigProps>;
 export { SHAPES, COLORS, MOODS, EYE_PRESETS, MOOD_EYES, FINISHES, SETS, PALETTES, setYojiDefaults, getYojiDefaults } from './yoji-rig.js';
-export type { YojiRigProps, YojiShape, YojiFinish, YojiColor, YojiMood, EyePreset, YojiSet, YojiPalette, YojiColorInput } from './yoji-rig.js';
+export type { YojiRigProps, YojiShape, YojiFinish, YojiColor, YojiMood, EyePreset, YojiSet, YojiPalette, YojiColorInput, YojiEyeTone } from './yoji-rig.js';

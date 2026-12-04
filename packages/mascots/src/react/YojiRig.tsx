@@ -79,6 +79,7 @@ export function YojiRig(props: YojiRigProps) {
       data-mood={m.mood}
       data-eyes={m.eyes}
       data-finish={m.finish}
+      data-eye-tone={m.eyeTone}
       data-set={m.plush ? m.set : undefined}
       data-palette={m.plush ? m.palette : undefined}
       style={styleObject(m.style)}
