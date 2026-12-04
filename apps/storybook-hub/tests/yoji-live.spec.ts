@@ -270,9 +270,10 @@ test("F-113: every runtime URL carries a ?v= equal to the sha256 of its served b
   await openMascots(page);
   await waitLive(page, "playground");
   const html = await (await page.request.get("/design/")).text();
-  const rigUrl = /import\s*\{[^}]*\}\s*from\s*"(\/design\/yoji\/rig\.js\?v=[0-9a-f]{8})"/.exec(
-    html,
-  )?.[1];
+  const rigUrl =
+    /import\s*\{[^}]*\}\s*from\s*"(\/design\/yoji\/rig\.js\?v=[0-9a-f]{8})"/.exec(
+      html,
+    )?.[1];
   expect(rigUrl, "page imports a versioned rig.js").toBeTruthy();
   const rigBody = await (await page.request.get(rigUrl!)).body();
   const leaves = [
@@ -286,7 +287,9 @@ test("F-113: every runtime URL carries a ?v= equal to the sha256 of its served b
   expect(rigBody.toString("utf8")).not.toMatch(/from\s+"\.\/[\w-]+\.js"/);
   expect(hash8(rigBody)).toBe(rigUrl!.split("?v=")[1]);
   for (const [file, v] of leaves) {
-    const body = await (await page.request.get(`/design/yoji/${file}?v=${v}`)).body();
+    const body = await (
+      await page.request.get(`/design/yoji/${file}?v=${v}`)
+    ).body();
     expect(hash8(body), file).toBe(v);
   }
   expect(failed).toEqual([]);
@@ -307,9 +310,41 @@ test("F-113: palette is disabled and described on flat, enabled on plush, disabl
   await expect(note).toContainText("Palette applies to the plush finish.");
   await form.getByLabel("finish").selectOption("plush");
   await expect(palette).toBeEnabled();
-  await palette.selectOption({ index: 1 });
+  const chosen = (await palette
+    .locator("option")
+    .nth(1)
+    .getAttribute("value"))!;
+  expect(chosen).not.toBe(await palette.inputValue());
+  await palette.selectOption(chosen);
+  await expect(
+    page.locator(
+      '#hub-yoji-rig .hub-yoji-live[data-yoji-group="playground"] .joy-yoji',
+    ),
+  ).toHaveAttribute("data-palette", chosen);
   await form.getByLabel("finish").selectOption("flat");
   await expect(palette).toBeDisabled();
+});
+
+test("F-113: a restored finish=plush (reload) enables palette and the rig matches the controls", async ({
+  page,
+}) => {
+  await openMascots(page);
+  await waitLive(page, "playground");
+  const form = page.getByRole("form", { name: "YojiRig playground controls" });
+  await form.getByLabel("finish").selectOption("plush");
+  await form.getByLabel("palette").selectOption({ index: 1 });
+  await page.goto("about:blank");
+  await page.goBack();
+  await expect(page.locator("#view-mascots")).toHaveClass(/active/);
+  await waitLive(page, "playground");
+  await expect(form.getByLabel("finish")).toHaveValue("plush");
+  await expect(form.getByLabel("palette")).toBeEnabled();
+  const shown = await form.getByLabel("palette").inputValue();
+  await expect(
+    page.locator(
+      '#hub-yoji-rig .hub-yoji-live[data-yoji-group="playground"] .joy-yoji',
+    ),
+  ).toHaveAttribute("data-palette", shown);
 });
 
 test("F-113: plush caption sits outside the scroll box, inside the 390 viewport, and names the table", async ({
@@ -338,27 +373,46 @@ test("F-113: plush caption sits outside the scroll box, inside the 390 viewport,
   expect(m.scrollWidth).toBeLessThanOrEqual(m.clientWidth);
 });
 
-test("F-113: scrollable .hub-scroll-x shows a scroll-edge gradient at 390 and none at 1280", async ({
+test("F-113: the 390 scroll-edge shadow paints over body rows on the right edge and not the left", async ({
   page,
 }, info) => {
-  test.skip(info.project.name !== "desktop-chrome", "resizes the viewport itself");
-  const gradients = () =>
-    page.evaluate(() =>
-      [...document.querySelectorAll("#view-mascots .hub-scroll-x")].map(
-        (el) => ({
-          scrollable: el.scrollWidth > el.clientWidth,
-          image: getComputedStyle(el).backgroundImage,
-        }),
-      ),
-    );
+  test.skip(
+    info.project.name !== "desktop-chrome",
+    "resizes the viewport itself",
+  );
   await page.setViewportSize({ width: 390, height: 844 });
   await openMascots(page);
-  const narrow = await gradients();
-  const scrollable = narrow.filter((b) => b.scrollable);
-  expect(scrollable.length).toBeGreaterThan(0);
-  for (const b of scrollable) expect(b.image).toContain("gradient");
+  const box = page.getByRole("region", { name: /16 shapes/ });
+  await box.scrollIntoViewIfNeeded();
+  const strip = async (side: "left" | "right") => {
+    const r = (await box.boundingBox())!;
+    const clip = {
+      x: side === "right" ? r.x + r.width - 14 : r.x,
+      y: r.y + r.height / 2,
+      width: 14,
+      height: Math.min(40, r.height / 3),
+    };
+    return page.screenshot({ clip, animations: "disabled" });
+  };
+  await box.evaluate((el) => (el.scrollLeft = 0));
+  const rightWith = await strip("right");
+  const leftWith = await strip("left");
+  await box.evaluate((el) => (el.style.background = "none"));
+  const rightWithout = await strip("right");
+  const leftWithout = await strip("left");
+  await box.evaluate((el) => (el.style.background = ""));
+  expect(
+    rightWith.equals(rightWithout),
+    "right-edge shadow paints over body rows",
+  ).toBe(false);
+  expect(
+    leftWith.equals(leftWithout),
+    "no left-edge shadow at scrollLeft 0",
+  ).toBe(true);
   await page.setViewportSize({ width: 1280, height: 800 });
-  for (const b of await gradients()) expect(b.image).toBe("none");
+  expect(await box.evaluate((el) => getComputedStyle(el).backgroundImage)).toBe(
+    "none",
+  );
 });
 
 test("F-113: Quantum Dark playground chevron is painted with --joy-text-secondary, select has no data-URL background", async ({
@@ -386,7 +440,9 @@ test("F-113: Quantum Dark playground chevron is painted with --joy-text-secondar
       mask: after.maskImage || after.webkitMaskImage,
       selectBg: getComputedStyle(sel).backgroundImage,
       pe: after.pointerEvents,
-      anySelectDataUrl: [...document.querySelectorAll("#view-mascots select.joy-select")]
+      anySelectDataUrl: [
+        ...document.querySelectorAll("#view-mascots select.joy-select"),
+      ]
         .map((s) => getComputedStyle(s).backgroundImage)
         .filter((b) => b.includes("data:")),
     };
@@ -424,7 +480,10 @@ for (const [w, h, cols, rows] of [
   test(`F-113: 16-shape strip is ${cols} columns x ${rows} rows at ${w}px`, async ({
     page,
   }, info) => {
-    test.skip(info.project.name !== "desktop-chrome", "resizes the viewport itself");
+    test.skip(
+      info.project.name !== "desktop-chrome",
+      "resizes the viewport itself",
+    );
     await page.setViewportSize({ width: w, height: h });
     await openMascots(page);
     const figs = await page.evaluate(() =>
@@ -434,7 +493,11 @@ for (const [w, h, cols, rows] of [
         ),
       ].map((el) => {
         const r = el.closest("figure")!.getBoundingClientRect();
-        return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width) };
+        return {
+          x: Math.round(r.left),
+          y: Math.round(r.top),
+          w: Math.round(r.width),
+        };
       }),
     );
     expect(figs).toHaveLength(16);

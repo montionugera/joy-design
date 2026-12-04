@@ -29,10 +29,12 @@ const yojiHash = (bytes) => crypto.createHash("sha256").update(bytes).digest("he
 const yojiLeaves = Object.fromEntries(["yoji-rig.js", "yoji-motion.js", "plush-urls.js"].map((f) => [f, fs.readFileSync(path.join(yojiSrcDir, f))]));
 const yojiRigJs = fs
   .readFileSync(path.join(yojiSrcDir, "rig.js"), "utf8")
-  .replace(/(from\s+")\.\/([\w-]+\.js)(")/g, (_, pre, file, post) => {
+  .replace(/(\bfrom\s*|\bimport\s*\(?\s*)(["'])\.\/([\w-]+\.js)\2/g, (_, pre, q, file) => {
     if (!yojiLeaves[file]) throw new Error(`rig.js imports ./${file}, which is not a hashed Yoji runtime file`);
-    return `${pre}./${file}?v=${yojiHash(yojiLeaves[file])}${post}`;
+    return `${pre}${q}./${file}?v=${yojiHash(yojiLeaves[file])}${q}`;
   });
+const unversionedRigImport = /["']\.\/[\w-]+\.js["']/.exec(yojiRigJs);
+if (unversionedRigImport) throw new Error(`rig.js has an unversioned relative specifier ${unversionedRigImport[0]}`);
 const yojiRigVersion = yojiHash(yojiRigJs);
 const outDir = path.join(__dirname, "dist");
 // The hub badges show the last promoted release (.release.json, kept by psrw); fail loudly if absent.
@@ -2741,6 +2743,7 @@ ${hubGenreCss}
       margin-bottom: var(--joy-space-6);
     }
     @media (max-width: 640px) {
+      #view-mascots .hub-scroll-x .tokens-table { background: transparent; }
       #view-mascots .hub-scroll-x {
         background:
           linear-gradient(to right, var(--joy-surface-card) 30%, transparent) left center / 24px 100% no-repeat local,
@@ -5697,7 +5700,17 @@ ${navigationHtml}
             else if (!matrix.contains(document.activeElement)) group("matrix").forEach(stop);
           }
           const playground = group("playground")[0];
-          view.querySelector(".hub-yoji-playground__controls").addEventListener("change", (e) => {
+          const controls = view.querySelector(".hub-yoji-playground__controls");
+          const syncControls = () => {
+            const props = JSON.parse(playground.dataset.yoji);
+            for (const el of controls.querySelectorAll("select")) props[el.name] = el.value || undefined;
+            controls.elements.palette.disabled = controls.elements.finish.value !== "plush";
+            playground.dataset.yoji = JSON.stringify(props);
+            live.get(playground)?.update(props);
+          };
+          syncControls();
+          window.addEventListener("pageshow", syncControls);
+          controls.addEventListener("change", (e) => {
             const props = JSON.parse(playground.dataset.yoji);
             props[e.target.name] = e.target.value || undefined;
             if (e.target.name === "finish") e.currentTarget.elements.palette.disabled = e.target.value !== "plush";
