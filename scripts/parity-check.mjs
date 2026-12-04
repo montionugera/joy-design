@@ -840,7 +840,8 @@ function skipQuoted(text, i) {
 }
 
 // Balanced-quote, balanced-brace scanner for JSX/Svelte opening tags.
-export function iterAriaTags(text) {
+// `skipComparisons` drops a `<` glued to an identifier (`n<limit`, `useState<T>`); markup-only text keeps it.
+export function iterAriaTags(text, skipComparisons = true) {
   const cleaned = stripAriaComments(text);
   const tags = [];
   const open = /<([a-zA-Z][a-zA-Z0-9_:-]*)(?=[\s/>])/y;
@@ -850,8 +851,7 @@ export function iterAriaTags(text) {
     if (pos === -1) break;
     open.lastIndex = pos;
     const m = open.exec(cleaned);
-    // `n<limit` or `useState<T>` is a comparison or a generic, not markup.
-    if (!m || /[\w$)\]]/.test(cleaned[pos - 1] ?? '')) {
+    if (!m || (skipComparisons && /[\w$)\]]/.test(cleaned[pos - 1] ?? ''))) {
       i = pos + 1;
       continue;
     }
@@ -942,7 +942,8 @@ function handlerBody(text, expr) {
   return [expr, ...names.filter(Boolean).map((n) => namedBody(text, n))].join('\n');
 }
 
-const SPACE_KEY = /\.key\s*===?\s*['"] ['"]|\.code\s*===?\s*['"]Space['"]|['"]Spacebar['"]/;
+const SPACE_KEY =
+  /\.key\s*===?\s*['"] ['"]|\.code\s*===?\s*['"]Space['"]|['"]Spacebar['"]|case\s*['"] ['"]\s*:|\[\s*['"] ['"]\s*,/;
 // A static role, or one branch of a conditional role expression.
 const hasRole = (roleExpr, role) => new RegExp(`(?:^|['"\\s])${role}(?:['"\\s]|$)`).test(roleExpr);
 
@@ -963,7 +964,9 @@ export function auditAriaComponent(component, framework, file, text) {
   const readonlyLines = [];
   let dialogTriggerHasState = false;
 
-  for (const { tag, attrs, line } of iterAriaTags(text)) {
+  // Svelte markup sits outside <script>, so blank the script and scan the rest as pure markup.
+  const markup = framework === 'svelte' ? text.replace(/<script\b[\s\S]*?<\/script>/g, keepNewlines) : text;
+  for (const { tag, attrs, line } of iterAriaTags(markup, framework !== 'svelte')) {
     const roleExpr = (ariaAttrExpr(attrs, ['role']) || '').trim();
     const role = roleExpr.replace(/^['"]+|['"]+$/g, '');
     const expanded = hasAttr(attrs, ['aria-expanded']);

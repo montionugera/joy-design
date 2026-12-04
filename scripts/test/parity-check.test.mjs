@@ -361,6 +361,20 @@ test('aria-readonly is not a readonly input, and comparisons are not tags', () =
   assert.equal(findings[0].line, 2);
 });
 
+test('svelte markup glued to text is scanned; script comparisons are not', () => {
+  const src = `<script>\n  const ok = n<limit ? a : b;\n</script>\n<label>Name<div role="combobox" aria-expanded={o}>x</div></label>`;
+  const findings = auditSvelte(src);
+  assert.deepEqual(rulesOf(findings), ['ARIA_COMBOBOX_CONTROLS']);
+  assert.equal(findings[0].line, 4);
+});
+
+test('Space via switch case or a key list is detected', () => {
+  const sw = `function onKey(e) {\n  switch (e.key) {\n    case ' ':\n      open();\n  }\n}\n<div role="button" tabIndex={0} onKeyDown={onKey}>x</div>`;
+  assert.deepEqual(rulesOf(auditReact(sw)), ['KEYBOARD_SPACE_PREVENT_DEFAULT']);
+  const list = `<div role="button" tabIndex={0} onKeyDown={(e) => [' ', 'Enter'].includes(e.key) && open()}>x</div>`;
+  assert.deepEqual(rulesOf(auditReact(list)), ['KEYBOARD_SPACE_PREVENT_DEFAULT']);
+});
+
 test('runParityCheck rejects an unknown side instead of passing silently', () => {
   assert.throws(() => runParityCheck({ side: 'triplet' }), /unknown --side/);
 });
