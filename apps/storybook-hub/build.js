@@ -273,11 +273,11 @@ function renderFormsMatrix() {
     <section><h3>RadioGroup and slider</h3><div class="joy-radio-group" role="radiogroup">${radio("Market")}${radio("Limit", true)}</div><div class="joy-radio-group joy-radio-group--vertical joy-radio-group--error" role="radiogroup" aria-invalid="true">${radio("Vertical", true)}${radio("Disabled", false, true)}<p class="joy-radio-group__message">Choose an order type</p></div><div class="joy-slider"><div class="joy-slider__rail"><div class="joy-slider__track" style="width: 60%;"></div><div class="joy-slider__handle" role="slider" tabindex="0" aria-valuenow="60" aria-valuemin="0" aria-valuemax="100" aria-disabled="false" style="left: 60%;"><span class="joy-slider__tooltip">60</span></div></div></div></section>
     <section><h3>Rate and segmented</h3><div class="joy-rate" role="radiogroup">${[1, 2, 3, 4, 5].map((value) => `<button type="button" class="joy-rate__star${value <= 3 ? " joy-rate__star--full" : ""}" role="radio" aria-checked="${value === 3}" aria-label="${value} of 5" tabindex="${value === 3 ? "0" : "-1"}">${star}</button>`).join("")}</div><div class="joy-rate joy-rate--readonly" role="radiogroup">${[1, 2, 3, 4, 5].map((value) => `<button type="button" class="joy-rate__star${value <= 3 ? " joy-rate__star--full" : value === 4 ? " joy-rate__star--half" : ""}" role="radio" aria-checked="${value === 3}" aria-label="${value} of 5" tabindex="-1">${star}</button>`).join("")}</div><div class="joy-rate joy-rate--disabled" role="radiogroup">${[1, 2, 3, 4, 5].map((value) => `<button type="button" class="joy-rate__star" role="radio" aria-checked="false" aria-label="${value} of 5" tabindex="-1">${star}</button>`).join("")}</div><div class="joy-segmented" role="radiogroup"><span class="joy-segmented__thumb" aria-hidden="true" style="--joy-segmented-count: 3; --joy-segmented-index: 0"></span><button type="button" class="joy-segmented__item joy-segmented__item--active" role="radio" aria-checked="true" tabindex="0">Daily</button><button type="button" class="joy-segmented__item" role="radio" aria-checked="false" tabindex="-1">Weekly</button><button type="button" class="joy-segmented__item" role="radio" aria-checked="false" tabindex="-1" disabled>Monthly</button></div></section>
     <section><h3>Form layouts</h3><form class="joy-form joy-form--vertical"><div class="joy-form-item joy-form-item--required"><label class="joy-form-item__label" for="vertical-name"><span class="joy-form-item__required">*</span>Name</label><div class="joy-form-item__control"><div class="joy-input-wrapper"><input class="joy-input" id="vertical-name" value="Mina"></div></div></div></form><form class="joy-form joy-form--horizontal joy-form--label-left" style="--joy-form-label-width: 10rem;"><div class="joy-form-item joy-form-item--horizontal joy-form-item--error"><label class="joy-form-item__label" for="horizontal-email"><span class="joy-form-item__required">*</span>Email</label><div class="joy-form-item__control"><div class="joy-input-wrapper joy-input-wrapper--error"><input class="joy-input" id="horizontal-email" aria-invalid="true" value="invalid"></div><p class="joy-form-item__explain" role="alert">Enter a valid email address</p></div></div></form></section>
-    <section><h3>Date and time</h3><div class="joy-date-picker joy-date-picker--md"><input class="joy-date-picker__input" type="date" value="2026-09-23"><span class="joy-date-picker__icon" aria-hidden="true">${chevronDown}</span></div><div class="joy-date-range-picker"><div class="joy-date-picker joy-date-picker--md"><input class="joy-date-picker__input" type="date" value="2026-09-23"></div><span class="joy-date-range-picker__sep">to</span><div class="joy-date-picker joy-date-picker--md"><input class="joy-date-picker__input" type="date" value="2026-09-30"></div></div>${sheetDemo(`<div class="joy-time-picker"><div class="joy-input-wrapper"><input class="joy-input" readonly value="09:30"><span class="joy-input-wrapper__suffix">${chevronDown}</span></div><div class="joy-time-picker__panel joy-overlay" role="listbox"><div class="joy-time-picker__column"><button type="button" class="joy-time-picker__cell joy-time-picker__cell--selected" aria-selected="true">09</button><button type="button" class="joy-time-picker__cell" aria-selected="false">10</button></div><div class="joy-time-picker__column"><button type="button" class="joy-time-picker__cell joy-time-picker__cell--selected" aria-selected="true">30</button><button type="button" class="joy-time-picker__cell" aria-selected="false">45</button></div></div></div>`)}</section>
+    <section><h3>Date and time</h3><div class="joy-date-picker joy-date-picker--md"><input class="joy-date-picker__input" type="date" value="2026-09-23"><span class="joy-date-picker__icon" aria-hidden="true">${chevronDown}</span></div><div class="joy-date-range-picker"><div class="joy-date-picker joy-date-picker--md"><input class="joy-date-picker__input" type="date" value="2026-09-23"></div><span class="joy-date-range-picker__sep">to</span><div class="joy-date-picker joy-date-picker--md"><input class="joy-date-picker__input" type="date" value="2026-09-30"></div></div>${sheetDemo(`<div class="joy-time-picker"><div class="joy-input-wrapper"><input class="joy-input" role="combobox" aria-label="Select time" aria-haspopup="dialog" aria-expanded="true" aria-controls="matrix-time-panel" readonly value="09:30"><span class="joy-input-wrapper__suffix">${chevronDown}</span></div><div class="joy-time-picker__panel joy-overlay" id="matrix-time-panel" role="group" aria-label="Time options"><div class="joy-time-picker__column" role="listbox" aria-label="Hours" tabindex="0"><button type="button" class="joy-time-picker__cell joy-time-picker__cell--selected" role="option" aria-selected="true">09</button><button type="button" class="joy-time-picker__cell" role="option" aria-selected="false">10</button></div><div class="joy-time-picker__column" role="listbox" aria-label="Minutes" tabindex="0"><button type="button" class="joy-time-picker__cell joy-time-picker__cell--selected" role="option" aria-selected="true">30</button><button type="button" class="joy-time-picker__cell" role="option" aria-selected="false">45</button></div></div></div>`)}</section>
     <section><h3>Mentions</h3>${sheetDemo(`<div class="joy-mentions"><textarea class="joy-textarea joy-mentions__textarea" aria-autocomplete="list" aria-expanded="true" aria-controls="mentions-list">@mi</textarea><ul class="joy-mentions__dropdown joy-overlay" id="mentions-list" role="listbox"><li class="joy-mentions__item joy-mentions__item--active" role="option" aria-selected="true"><span class="joy-mentions__item-label">Mina Lee</span></li><li class="joy-mentions__item" role="option" aria-selected="false"><span class="joy-mentions__item-label">Milo Chen</span></li></ul></div>`)}</section>
     <section><h3>Upload</h3><div class="joy-upload"><input type="file" hidden><div class="joy-upload-dragger" role="button" tabindex="0"><span class="joy-upload-dragger__icon">${chevronDown}</span><p class="joy-upload-dragger__text">Drop a file here</p><p class="joy-upload-dragger__hint">or browse your device</p></div><ul class="joy-upload-list"><li class="joy-upload-list__item"><span class="joy-upload-list__item-icon">${chevronRight}</span><span class="joy-upload-list__item-info">portfolio.csv</span><button type="button" class="joy-upload-list__item-remove" aria-label="Remove portfolio.csv">${closeIcon}</button></li></ul></div></section>
-    <section><h3>TreeSelect</h3>${sheetDemo(`<div class="joy-treeselect joy-treeselect--open"><div class="joy-treeselect__control" role="combobox" aria-expanded="true" aria-haspopup="tree" tabindex="0"><span class="joy-treeselect__tags"><span class="joy-treeselect__tag">Research<button type="button" class="joy-treeselect__tag-remove" aria-label="Remove Research">${closeIcon}</button></span></span><button type="button" class="joy-treeselect__clear" aria-label="Clear selection">${closeIcon}</button><span class="joy-treeselect__arrow">${chevronDown}</span></div><div class="joy-treeselect__panel joy-overlay joy-overlay--sheet" role="tree"><div class="joy-treeselect__search-wrapper"><input type="search" class="joy-treeselect__search" placeholder="Search tree..." aria-label="Filter tree"></div><div class="joy-treeselect__node joy-treeselect__node--selected" role="treeitem" aria-expanded="true" aria-selected="true"><button type="button" class="joy-treeselect__node-toggle joy-treeselect__node-toggle--expanded" aria-label="Toggle node">${chevronRight}</button><span class="joy-treeselect__node-checkbox">${checkIcon}</span><span class="joy-treeselect__node-label">Research</span></div><div class="joy-treeselect__node" role="treeitem"><span class="joy-treeselect__indent-spacer"></span><span class="joy-treeselect__node-toggle"></span><span class="joy-treeselect__node-loading">${miniSpinner}</span><span class="joy-treeselect__node-label">Deep Learning</span></div></div></div>`, true)}</section>
-    <section><h3>Cascader</h3>${sheetDemo(`<div class="joy-cascader joy-cascader--open"><div class="joy-cascader__control" role="combobox" aria-expanded="true" tabindex="0"><span class="joy-cascader__value">Markets / Futures</span><button type="button" class="joy-cascader__clear" aria-label="Clear selection">${closeIcon}</button><span class="joy-cascader__arrow">${chevronDown}</span></div><div class="joy-cascader__panel joy-overlay joy-overlay--sheet"><div class="joy-cascader__columns"><ul class="joy-cascader__column" role="menu"><li class="joy-cascader__item joy-cascader__item--active" role="menuitem" tabindex="0" aria-expanded="true">Markets<span class="joy-cascader__item-arrow">${chevronRight}</span></li><li class="joy-cascader__item" role="menuitem" tabindex="-1">Equities<span class="joy-cascader__item-arrow">${chevronRight}</span></li></ul><ul class="joy-cascader__column" role="menu"><li class="joy-cascader__item joy-cascader__item--active" role="menuitem" tabindex="-1">Futures</li><li class="joy-cascader__item" role="menuitem" tabindex="-1"><span class="joy-cascader__item-loading">${miniSpinner}</span> Options</li></ul></div></div></div>`, true)}</section>
+    <section><h3>TreeSelect</h3>${sheetDemo(`<div class="joy-treeselect joy-treeselect--open"><div class="joy-treeselect__control" role="combobox" aria-label="Select tree node" aria-controls="matrix-treeselect-panel" aria-expanded="true" aria-haspopup="tree" tabindex="0"><span class="joy-treeselect__tags"><span class="joy-treeselect__tag">Research<button type="button" class="joy-treeselect__tag-remove" aria-label="Remove Research">${closeIcon}</button></span></span><button type="button" class="joy-treeselect__clear" aria-label="Clear selection">${closeIcon}</button><span class="joy-treeselect__arrow">${chevronDown}</span></div><div class="joy-treeselect__panel joy-overlay joy-overlay--sheet" id="matrix-treeselect-panel" role="tree"><div class="joy-treeselect__search-wrapper"><input type="search" class="joy-treeselect__search" placeholder="Search tree..." aria-label="Filter tree"></div><div class="joy-treeselect__node joy-treeselect__node--selected" role="treeitem" aria-expanded="true" aria-selected="true"><button type="button" class="joy-treeselect__node-toggle joy-treeselect__node-toggle--expanded" aria-label="Toggle node">${chevronRight}</button><span class="joy-treeselect__node-checkbox">${checkIcon}</span><span class="joy-treeselect__node-label">Research</span></div><div class="joy-treeselect__node" role="treeitem"><span class="joy-treeselect__indent-spacer"></span><span class="joy-treeselect__node-toggle"></span><span class="joy-treeselect__node-loading">${miniSpinner}</span><span class="joy-treeselect__node-label">Deep Learning</span></div></div></div>`, true)}</section>
+    <section><h3>Cascader</h3>${sheetDemo(`<div class="joy-cascader joy-cascader--open"><div class="joy-cascader__control" role="combobox" aria-label="Select option" aria-haspopup="listbox" aria-controls="matrix-cascader-panel" aria-expanded="true" tabindex="0"><span class="joy-cascader__value">Markets / Futures</span><button type="button" class="joy-cascader__clear" aria-label="Clear selection">${closeIcon}</button><span class="joy-cascader__arrow">${chevronDown}</span></div><div class="joy-cascader__panel joy-overlay joy-overlay--sheet" id="matrix-cascader-panel"><div class="joy-cascader__columns" role="group" aria-label="Cascader options"><ul class="joy-cascader__column" role="listbox" aria-label="Level 1"><li class="joy-cascader__item joy-cascader__item--active" role="option" aria-selected="true" tabindex="0">Markets<span class="joy-cascader__item-arrow">${chevronRight}</span></li><li class="joy-cascader__item" role="option" aria-selected="false" tabindex="-1">Equities<span class="joy-cascader__item-arrow">${chevronRight}</span></li></ul><ul class="joy-cascader__column" role="listbox" aria-label="Level 2"><li class="joy-cascader__item joy-cascader__item--active" role="option" aria-selected="true" tabindex="-1">Futures</li><li class="joy-cascader__item" role="option" aria-selected="false" tabindex="-1"><span class="joy-cascader__item-loading">${miniSpinner}</span> Options</li></ul></div></div></div>`, true)}</section>
     <section><h3>Transfer</h3><div class="joy-transfer"><div class="joy-transfer__list"><div class="joy-transfer__header">${checkbox("Source")}<span class="joy-transfer__header-title">Available</span><span class="joy-transfer__header-count">1 item</span></div><div class="joy-transfer__body"><div class="joy-transfer__item joy-transfer__item--selected">${checkbox("Balanced")}</div></div></div><div class="joy-transfer__operations"><button type="button" class="joy-button joy-button--solid joy-button--sm joy-button--icon-only" aria-label="Move right">${chevronRight}</button><button type="button" class="joy-button joy-button--solid joy-button--sm joy-button--icon-only" aria-label="Move left">${chevronRight}</button></div><div class="joy-transfer__list"><div class="joy-transfer__header"><span class="joy-transfer__header-title">Selected</span><span class="joy-transfer__header-count">0 items</span></div><div class="joy-transfer__empty">No selected items</div></div></div></section>
     <section><h3>MarkdownEditor</h3><div class="joy-markdown-editor"><div class="joy-markdown-editor__toolbar" role="toolbar"><button type="button" class="joy-markdown-editor__tool" aria-label="Bold" aria-pressed="true">B</button><button type="button" class="joy-markdown-editor__tool" aria-label="Preview" aria-pressed="false">${chevronRight}</button></div><div class="joy-markdown-editor__panes joy-markdown-editor__panes--split"><textarea class="joy-textarea joy-markdown-editor__textarea"># Review</textarea><div class="joy-markdown-editor__preview"><h4>Review</h4><p>Semantic token coverage.</p></div></div></div></section>
     <script>document.querySelectorAll('[data-indeterminate="true"]').forEach((input) => { input.indeterminate = true; });</script>
@@ -883,49 +883,49 @@ const hubSelectSearchable = (wrapperId, listboxId) => {
 
 const hubCascaderInteractive = (id = "demo-cascader") => {
   return `<div class="joy-cascader" id="${id}" style="position: relative; width: 100%;">
-    <div class="joy-cascader__control" role="combobox" aria-label="Market" aria-expanded="false" tabindex="0" onclick="toggleHubCascader('${id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleHubCascader('${id}');}">
+    <div class="joy-cascader__control" role="combobox" aria-haspopup="listbox" aria-label="Market" aria-controls="${id}-panel" aria-expanded="false" tabindex="0" onclick="toggleHubCascader('${id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleHubCascader('${id}');}">
       <span class="joy-cascader__value" id="${id}-val">Markets / Perpetual Futures / BTC-USDT</span>
       <button type="button" class="joy-cascader__clear" aria-label="Clear selection" onclick="clearHubCascader(event, '${id}')">${closeIcon}</button>
       <span class="joy-cascader__arrow">${chevronDown}</span>
     </div>
     <div class="joy-cascader__panel joy-overlay" id="${id}-panel" style="display: none; position: absolute; top: calc(100% + 4px); left: 0; z-index: var(--joy-z-dropdown);">
-      <div class="joy-cascader__columns" id="${id}-cols">
-        <ul class="joy-cascader__column" role="menu">
-          <li class="joy-cascader__item joy-cascader__item--active" role="menuitem" tabindex="0" onmouseenter="hoverHubCascaderCol('${id}', 0, 'markets')" onclick="hoverHubCascaderCol('${id}', 0, 'markets')">
+      <div class="joy-cascader__columns" role="group" aria-label="Cascader options" id="${id}-cols">
+        <ul class="joy-cascader__column" role="listbox" aria-label="Level 1">
+          <li class="joy-cascader__item joy-cascader__item--active" role="option" aria-selected="true" tabindex="0" onmouseenter="hoverHubCascaderCol('${id}', 0, 'markets')" onclick="hoverHubCascaderCol('${id}', 0, 'markets')">
             Markets
             <span class="joy-cascader__item-arrow">${chevronRight}</span>
           </li>
-          <li class="joy-cascader__item" role="menuitem" tabindex="-1" onmouseenter="hoverHubCascaderCol('${id}', 0, 'options')" onclick="hoverHubCascaderCol('${id}', 0, 'options')">
+          <li class="joy-cascader__item" role="option" aria-selected="false" tabindex="-1" onmouseenter="hoverHubCascaderCol('${id}', 0, 'options')" onclick="hoverHubCascaderCol('${id}', 0, 'options')">
             Options Surface
             <span class="joy-cascader__item-arrow">${chevronRight}</span>
           </li>
-          <li class="joy-cascader__item" role="menuitem" tabindex="-1" onmouseenter="hoverHubCascaderCol('${id}', 0, 'yield')" onclick="hoverHubCascaderCol('${id}', 0, 'yield')">
+          <li class="joy-cascader__item" role="option" aria-selected="false" tabindex="-1" onmouseenter="hoverHubCascaderCol('${id}', 0, 'yield')" onclick="hoverHubCascaderCol('${id}', 0, 'yield')">
             Yield Vaults
             <span class="joy-cascader__item-arrow">${chevronRight}</span>
           </li>
         </ul>
-        <ul class="joy-cascader__column" role="menu" id="${id}-col-1">
-          <li class="joy-cascader__item joy-cascader__item--active" role="menuitem" tabindex="0" onmouseenter="hoverHubCascaderCol('${id}', 1, 'perp')" onclick="hoverHubCascaderCol('${id}', 1, 'perp')">
+        <ul class="joy-cascader__column" role="listbox" aria-label="Level 2" id="${id}-col-1">
+          <li class="joy-cascader__item joy-cascader__item--active" role="option" aria-selected="true" tabindex="0" onmouseenter="hoverHubCascaderCol('${id}', 1, 'perp')" onclick="hoverHubCascaderCol('${id}', 1, 'perp')">
             Perpetual Futures
             <span class="joy-cascader__item-arrow">${chevronRight}</span>
           </li>
-          <li class="joy-cascader__item" role="menuitem" tabindex="-1" onmouseenter="hoverHubCascaderCol('${id}', 1, 'spot')" onclick="hoverHubCascaderCol('${id}', 1, 'spot')">
+          <li class="joy-cascader__item" role="option" aria-selected="false" tabindex="-1" onmouseenter="hoverHubCascaderCol('${id}', 1, 'spot')" onclick="hoverHubCascaderCol('${id}', 1, 'spot')">
             Spot Liquidity
             <span class="joy-cascader__item-arrow">${chevronRight}</span>
           </li>
-          <li class="joy-cascader__item" role="menuitem" tabindex="-1">
+          <li class="joy-cascader__item" role="option" aria-selected="false" tabindex="-1">
             <span class="joy-cascader__item-loading" aria-hidden="true">${miniSpinner}</span>
             Loading Index...
           </li>
         </ul>
-        <ul class="joy-cascader__column" role="menu" id="${id}-col-2">
-          <li class="joy-cascader__item joy-cascader__item--active" role="menuitem" tabindex="0" onclick="selectHubCascaderLeaf('${id}', 'Markets / Perpetual Futures / BTC-USDT')">
+        <ul class="joy-cascader__column" role="listbox" aria-label="Level 3" id="${id}-col-2">
+          <li class="joy-cascader__item joy-cascader__item--active" role="option" aria-selected="true" tabindex="0" onclick="selectHubCascaderLeaf('${id}', 'Markets / Perpetual Futures / BTC-USDT')">
             BTC-USDT
           </li>
-          <li class="joy-cascader__item" role="menuitem" tabindex="-1" onclick="selectHubCascaderLeaf('${id}', 'Markets / Perpetual Futures / ETH-USDT')">
+          <li class="joy-cascader__item" role="option" aria-selected="false" tabindex="-1" onclick="selectHubCascaderLeaf('${id}', 'Markets / Perpetual Futures / ETH-USDT')">
             ETH-USDT
           </li>
-          <li class="joy-cascader__item" role="menuitem" tabindex="-1" onclick="selectHubCascaderLeaf('${id}', 'Markets / Perpetual Futures / SOL-USDT')">
+          <li class="joy-cascader__item" role="option" aria-selected="false" tabindex="-1" onclick="selectHubCascaderLeaf('${id}', 'Markets / Perpetual Futures / SOL-USDT')">
             SOL-USDT
           </li>
         </ul>
@@ -936,7 +936,7 @@ const hubCascaderInteractive = (id = "demo-cascader") => {
 
 const hubTreeSelectInteractive = (id = "demo-treeselect") => {
   return `<div class="joy-treeselect" id="${id}" style="position: relative; width: 100%;">
-    <div class="joy-treeselect__control" role="combobox" aria-label="Markets" aria-expanded="false" tabindex="0" onclick="toggleHubTreeSelect('${id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleHubTreeSelect('${id}');}">
+    <div class="joy-treeselect__control" role="combobox" aria-label="Markets" aria-haspopup="tree" aria-controls="${id}-panel" aria-expanded="false" tabindex="0" onclick="toggleHubTreeSelect('${id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleHubTreeSelect('${id}');}">
       <span class="joy-treeselect__tags" id="${id}-tags">
         <span class="joy-treeselect__tag" data-val="research">Research<button type="button" class="joy-treeselect__tag-remove" aria-label="Remove Research" onclick="removeHubTreeTag(event, '${id}', 'research')">${closeIcon}</button></span>
         <span class="joy-treeselect__tag" data-val="quant">Quant Core<button type="button" class="joy-treeselect__tag-remove" aria-label="Remove Quant Core" onclick="removeHubTreeTag(event, '${id}', 'quant')">${closeIcon}</button></span>
@@ -10285,15 +10285,15 @@ ${navigationHtml}
             <div class="component-canvas" style="flex-direction: column; align-items: flex-start;">
               <div class="joy-time-picker" style="width: 220px;">
                 <div class="joy-input-wrapper" onclick="toggleTimePickerDemo()" style="cursor: pointer;">
-                  <input type="text" class="joy-input" id="demo-time-input" readonly value="09:30:00" style="cursor: pointer;" />
+                  <input type="text" class="joy-input" id="demo-time-input" role="combobox" aria-label="Select time" aria-haspopup="dialog" aria-expanded="false" aria-controls="demo-time-panel" readonly value="09:30:00" style="cursor: pointer;" />
                   <span style="padding-right: 10px; display: flex; align-items: center; color: var(--joy-text-muted);">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
                   </span>
                 </div>
-                <div class="joy-time-picker__panel" id="demo-time-panel" style="display: none;" role="dialog">
-                  <div class="joy-time-picker__column" id="demo-time-h"></div>
-                  <div class="joy-time-picker__column" id="demo-time-m"></div>
-                  <div class="joy-time-picker__column" id="demo-time-s"></div>
+                <div class="joy-time-picker__panel" id="demo-time-panel" style="display: none;" role="group" aria-label="Time options">
+                  <div class="joy-time-picker__column" id="demo-time-h" role="listbox" aria-label="Hours" tabindex="0"></div>
+                  <div class="joy-time-picker__column" id="demo-time-m" role="listbox" aria-label="Minutes" tabindex="0"></div>
+                  <div class="joy-time-picker__column" id="demo-time-s" role="listbox" aria-label="Seconds" tabindex="0"></div>
                 </div>
               </div>
             </div>
@@ -12124,9 +12124,9 @@ ${navigationHtml}
       const cols = root.querySelectorAll('.joy-cascader__column');
       if (colIdx >= cols.length) return;
       const items = cols[colIdx].querySelectorAll('.joy-cascader__item');
-      items.forEach(it => it.classList.remove('joy-cascader__item--active'));
+      items.forEach(it => { it.classList.remove('joy-cascader__item--active'); it.setAttribute('aria-selected', 'false'); });
       const target = event.currentTarget || event.target.closest('.joy-cascader__item');
-      if (target) target.classList.add('joy-cascader__item--active');
+      if (target) { target.classList.add('joy-cascader__item--active'); target.setAttribute('aria-selected', 'true'); }
     }
 
     function selectHubCascaderLeaf(id, fullPath) {
@@ -12946,6 +12946,7 @@ ${navigationHtml}
         const panel = document.getElementById('demo-time-panel');
         if (!panel) return;
         panel.style.display = panel.style.display === 'none' ? 'flex' : 'none';
+        document.getElementById('demo-time-input')?.setAttribute('aria-expanded', String(panel.style.display !== 'none'));
       }
 
       function renderTimePickerCols() {
@@ -12962,10 +12963,13 @@ ${navigationHtml}
           const val = String(i).padStart(2, '0');
           const cell = document.createElement('div');
           cell.className = 'joy-time-picker__cell' + (val === '09' ? ' joy-time-picker__cell--selected' : '');
+          cell.setAttribute('role', 'option');
+          cell.setAttribute('aria-selected', String(val === '09'));
           cell.innerText = val;
           cell.onclick = () => {
-            hCol.querySelectorAll('.joy-time-picker__cell').forEach(c => c.classList.remove('joy-time-picker__cell--selected'));
+            hCol.querySelectorAll('.joy-time-picker__cell').forEach(c => { c.classList.remove('joy-time-picker__cell--selected'); c.setAttribute('aria-selected', 'false'); });
             cell.classList.add('joy-time-picker__cell--selected');
+            cell.setAttribute('aria-selected', 'true');
             updateTimeInput();
           };
           hCol.appendChild(cell);
@@ -12975,10 +12979,13 @@ ${navigationHtml}
           const val = String(i).padStart(2, '0');
           const cell = document.createElement('div');
           cell.className = 'joy-time-picker__cell' + (val === '30' ? ' joy-time-picker__cell--selected' : '');
+          cell.setAttribute('role', 'option');
+          cell.setAttribute('aria-selected', String(val === '30'));
           cell.innerText = val;
           cell.onclick = () => {
-            mCol.querySelectorAll('.joy-time-picker__cell').forEach(c => c.classList.remove('joy-time-picker__cell--selected'));
+            mCol.querySelectorAll('.joy-time-picker__cell').forEach(c => { c.classList.remove('joy-time-picker__cell--selected'); c.setAttribute('aria-selected', 'false'); });
             cell.classList.add('joy-time-picker__cell--selected');
+            cell.setAttribute('aria-selected', 'true');
             updateTimeInput();
           };
           mCol.appendChild(cell);
@@ -12988,10 +12995,13 @@ ${navigationHtml}
           const val = String(i).padStart(2, '0');
           const cell = document.createElement('div');
           cell.className = 'joy-time-picker__cell' + (val === '00' ? ' joy-time-picker__cell--selected' : '');
+          cell.setAttribute('role', 'option');
+          cell.setAttribute('aria-selected', String(val === '00'));
           cell.innerText = val;
           cell.onclick = () => {
-            sCol.querySelectorAll('.joy-time-picker__cell').forEach(c => c.classList.remove('joy-time-picker__cell--selected'));
+            sCol.querySelectorAll('.joy-time-picker__cell').forEach(c => { c.classList.remove('joy-time-picker__cell--selected'); c.setAttribute('aria-selected', 'false'); });
             cell.classList.add('joy-time-picker__cell--selected');
+            cell.setAttribute('aria-selected', 'true');
             updateTimeInput();
           };
           sCol.appendChild(cell);
