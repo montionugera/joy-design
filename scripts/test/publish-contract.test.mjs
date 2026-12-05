@@ -181,7 +181,7 @@ function assertNoVersionDrift(cwd, { dir, sources }, ref = 'HEAD') {
   const bump = lastVersionBump(cwd, file, ref);
   assert.ok(bump, `${file}: no commit sets its "version"`);
   const paths = sources.map((s) => `packages/${dir}/${s}`);
-  const unreleased = lines(git(cwd, 'log', '--full-history', '--no-merges', '--format=%h %s', `${bump}..${ref}`, '--', ...paths));
+  const unreleased = lines(git(cwd, 'log', '--full-history', '--no-merges', '--abbrev=8', '--format=%h %s', `${bump}..${ref}`, '--', ...paths));
   const version = versionAt(cwd, ref, file);
   const bumped = versionAt(cwd, bump, file);
   assert.strictEqual(version, bumped, `${file} is ${version}, but its last bump (${bump.slice(0, 8)}) set ${bumped}: a revert or merge undid it, bump the version`);
