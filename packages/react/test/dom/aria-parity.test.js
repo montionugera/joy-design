@@ -105,12 +105,12 @@ test('react TreeSelect: Space typed in the search box stays text', async () => {
   await r.done();
 });
 
-test('react TimePicker: the trigger is a combobox whose aria-controls names the open listbox', async () => {
+test('react TimePicker: the trigger is a combobox whose aria-controls names the open panel', async () => {
   const r = await render(h(TimePicker, {}));
   const combobox = r.target.querySelector('.joy-input-wrapper');
   assert.strictEqual(combobox.getAttribute('role'), 'combobox');
   const panel = await assertControlsPanel(r.target, combobox, () => press(combobox, 'Enter'));
-  assert.strictEqual(panel.getAttribute('role'), 'listbox');
+  assert.strictEqual(panel.getAttribute('role'), 'group');
   await r.done();
 });
 

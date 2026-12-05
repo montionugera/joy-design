@@ -68,6 +68,8 @@ export const TreeSelect = React.forwardRef<HTMLDivElement, TreeSelectProps>(
       onChange,
       className = '',
       style,
+      'aria-label': ariaLabel,
+      'aria-labelledby': ariaLabelledby,
       ...rest
     },
     ref
@@ -392,6 +394,8 @@ export const TreeSelect = React.forwardRef<HTMLDivElement, TreeSelectProps>(
         <div
           ref={controlRef}
           role="combobox"
+          aria-label={ariaLabel ?? (ariaLabelledby ? undefined : 'Select tree node')}
+          aria-labelledby={ariaLabelledby}
           aria-expanded={open}
           aria-controls={open ? panelId : undefined}
           aria-haspopup="tree"
