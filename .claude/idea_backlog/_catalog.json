@@ -775,5 +775,11 @@
     "title": "Slice 1: component a11y, TreeSelect effect loops, dark select chevron",
     "created_at": "2026-12-05T15:40:38.777575+00:00",
     "promoted_to": "F-116"
+  },
+  {
+    "id": "I-128",
+    "title": "Slice 2: packaging drift guards, consumer smoke barrel checks, parity hardening, version bumps",
+    "created_at": "2026-12-05T16:22:44.259970+00:00",
+    "promoted_to": null
   }
 ]
