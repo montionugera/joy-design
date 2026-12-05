@@ -194,6 +194,42 @@ test('M8 and named handlers: Space without preventDefault on a custom role="butt
   assert.deepEqual(auditSvelte(named.replace('input.click();', 'e.preventDefault();\n      input.click();')), []);
 });
 
+test('named handler bodies skip braces inside strings', () => {
+  const closeInString = `<script>
+  function onKey(e) {
+    const sep = '}';
+    if (e.key === ' ') {
+      input.click();
+    }
+  }
+</script>
+<div role="button" tabindex="0" onkeydown={onKey}>drop</div>`;
+  assert.deepEqual(
+    rulesOf(auditSvelte(closeInString)),
+    ['KEYBOARD_SPACE_PREVENT_DEFAULT'],
+    "a '}' in a string must not end the body"
+  );
+  const openInString = `const onKey = (e) => {
+  const tpl = \`{\${e.key}\`;
+  if (e.key === ' ') open(tpl);
+};
+const other = (e) => {
+  e.preventDefault();
+};
+return <div role="button" tabIndex={0} onKeyDown={onKey}>Open</div>;`;
+  assert.deepEqual(
+    rulesOf(auditReact(openInString)),
+    ['KEYBOARD_SPACE_PREVENT_DEFAULT'],
+    "a '{' in a string must not pull the next function into the body"
+  );
+  assert.deepEqual(
+    auditReact(
+      openInString.replace("if (e.key === ' ') open(tpl);", "if (e.key === ' ') { e.preventDefault(); open(tpl); }")
+    ),
+    []
+  );
+});
+
 test('M6: aria-modal on one twin only is a cross-framework drift', () => {
   const svelte = '<div role="dialog" aria-modal="true">m</div>';
   const findings = auditAriaPair('Modal', 'M.svelte', svelte, 'M.tsx', '<div role="dialog">m</div>');
@@ -294,6 +330,30 @@ test('a waiver that matches fewer findings than its count is stale and fails clo
   assert.deepEqual(partial.stale, [
     { component: 'Half', framework: 'react', rule: 'ARIA_COMBOBOX_CONTROLS', count: 2, matched: 1 }
   ]);
+});
+
+test('a waiver naming an unknown component fails loudly instead of being skipped', () => {
+  const root = tempRoot();
+  writeTwin(root, 'Box', COMBOBOX_OK, COMBOBOX_OK);
+  assert.throws(
+    () => checkAria(root, { components: ['Box'], waivers: { Cascdaer: { react: { ARIA_COMBOBOX_CONTROLS: 1 } } } }),
+    /LEGACY_ARIA_WAIVERS names "Cascdaer", which is not in COMPONENTS/
+  );
+  assert.throws(
+    () =>
+      checkAria(root, {
+        components: ['Box'],
+        side: 'svelte',
+        waivers: { Cascdaer: { react: { ARIA_COMBOBOX_CONTROLS: 1 } } }
+      }),
+    /"Cascdaer"/,
+    'lane mode still rejects the name'
+  );
+  const known = checkAria(root, {
+    components: ['Box'],
+    waivers: { Cascader: { react: { ARIA_COMBOBOX_CONTROLS: 1 } } }
+  });
+  assert.deepEqual(known.stale, [], 'a known component outside the checked subset is not judged');
 });
 
 test('cross-framework waivers name the drifting attribute, so a swap of drift fails', () => {
