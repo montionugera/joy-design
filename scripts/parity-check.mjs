@@ -890,7 +890,8 @@ export function ariaAttrExpr(attrs, names) {
 const hasAttr = (attrs, names) => names.some((n) => new RegExp(`\\b${escapeRe(n)}\\s*=`).test(attrs));
 
 // Body of a named function or arrow handler declared in the file ('' if not found).
-function namedBody(text, fn) {
+function namedBody(source, fn) {
+  const text = stripAriaComments(source);
   const name = escapeRe(fn);
   for (const pat of [
     new RegExp(`function\\s+${name}\\s*\\([^)]*\\)\\s*(?::[^{]+)?\\{`),
@@ -902,9 +903,19 @@ function namedBody(text, fn) {
     if (!m) continue;
     const start = m.index + m[0].length - 1;
     let depth = 0;
-    for (let k = start; k < Math.min(text.length, start + 4000); k++) {
-      if (text[k] === '{') depth += 1;
-      else if (text[k] === '}' && --depth === 0) return text.slice(start, k + 1);
+    for (let k = start; k < text.length; ) {
+      const ch = text[k];
+      if (ch === '"' || ch === "'" || ch === '`') {
+        const end = skipQuoted(text, k);
+        // A '…' or "…" string never spans a line: a lone quote (regex /'/, JSX text "don't") is not a string.
+        if (ch === '`' || !text.slice(k, end).includes('\n')) {
+          k = end;
+          continue;
+        }
+      }
+      if (ch === '{') depth += 1;
+      else if (ch === '}' && --depth === 0) return text.slice(start, k + 1);
+      k += 1;
     }
   }
   return '';
@@ -1087,9 +1098,14 @@ export function checkAria(rootDir = process.cwd(), options = {}) {
 
   const stale = [];
   for (const [component, byFw] of Object.entries(waivers)) {
+    if (!components.includes(component)) {
+      if (!COMPONENTS.includes(component)) {
+        throw new Error(`LEGACY_ARIA_WAIVERS names "${component}", which is not in COMPONENTS: fix the name or remove the entry`);
+      }
+      continue;
+    }
     for (const [framework, byRule] of Object.entries(byFw)) {
       if (!inScope(framework)) continue;
-      if (!components.includes(component)) continue;
       for (const [rule, count] of Object.entries(byRule)) {
         // Lane mode reads one twin only, so the cross-framework rule never runs there.
         if (side && rule.startsWith('CROSS_FRAMEWORK_ARIA_PARITY')) continue;

@@ -5,6 +5,8 @@
 
 // Pure monochrome SVG masks (applied via CSS mask / -webkit-mask with background-color: var(--joy-*))
 // so every ornament 100% aligns with the active Joy design tokens in both Light and Dark modes.
+import { withSelectChevron } from "./color.mjs";
+
 export const SVG_ORNAMENTS = {
   // 1. Ragnarok Origin "Videos" Asymmetric Double-Rhombus Watermark Mask
   doubleRhombusWatermark: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='88' height='88' viewBox='0 0 88 88' fill='none'%3E%3Cpolygon points='40,8 72,40 40,72 8,40' fill='black' fill-opacity='0.55'/%3E%3Cpolygon points='47,6 81,40 47,74 13,40' stroke='black' stroke-width='2' fill='none'/%3E%3Cpolygon points='18,68 22,72 18,76 14,72' fill='black'/%3E%3Cpolygon points='26,74 29,77 26,80 23,77' fill='black'/%3E%3C/svg%3E")`,
@@ -706,12 +708,8 @@ export function buildGenresCss() {
     const axisEntries = Object.entries(preset.axes)
       .map(([k, v]) => `  --joy-${k}: ${v};`)
       .join("\n");
-    const lightEntries = Object.entries(preset.light)
-      .map(([k, v]) => `  --joy-${k}: ${v};`)
-      .join("\n");
-    const darkEntries = Object.entries(preset.dark)
-      .map(([k, v]) => `  --joy-${k}: ${v};`)
-      .join("\n");
+    const lightEntries = withSelectChevron(preset.light);
+    const darkEntries = withSelectChevron(preset.dark);
 
     css += `\n/* ── Genre Preset: ${preset.name} (Light + 5-Axis Geometry) ── */\n[data-palette="${key}"], :root[data-palette="${key}"] {\n${axisEntries}\n${lightEntries}\n}\n`;
     css += `\n/* ── Genre Preset: ${preset.name} (Dark) ── */\n[data-theme="dark"][data-palette="${key}"], [data-theme="dark"] [data-palette="${key}"] {\n${darkEntries}\n}\n@media (prefers-color-scheme: dark) {\n  :root:not([data-theme="light"])[data-palette="${key}"] {\n${darkEntries}\n  }\n}\n`;

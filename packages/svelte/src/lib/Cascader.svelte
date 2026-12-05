@@ -26,6 +26,8 @@
 		ref?: HTMLDivElement | null;
 		displayRender?: (labels: string[]) => string;
 		onchange?: (value: string[], selectedOptions: CascaderOption[]) => void;
+		'aria-label'?: string;
+		'aria-labelledby'?: string;
 		[key: string]: any;
 	}
 
@@ -43,6 +45,8 @@
 		ref = $bindable(null),
 		displayRender,
 		onchange,
+		'aria-label': ariaLabel,
+		'aria-labelledby': ariaLabelledby,
 		...rest
 	}: Props = $props();
 
@@ -218,6 +222,8 @@
 	<div
 		bind:this={controlEl}
 		role="combobox"
+		aria-label={ariaLabel ?? (ariaLabelledby ? undefined : 'Select option')}
+		aria-labelledby={ariaLabelledby}
 		aria-expanded={open}
 		aria-controls={open ? panelId : undefined}
 		aria-haspopup="listbox"
@@ -253,7 +259,7 @@
 		<div
 			bind:this={panelEl}
 			id={panelId}
-			role="listbox"
+			role="group"
 			aria-label="Cascader options"
 			class="joy-cascader__panel joy-overlay"
 			tabindex="-1"
@@ -261,18 +267,18 @@
 		>
 			<div class="joy-cascader__columns">
 				{#each columns as colOptions, colIdx}
-					<ul role="menu" class="joy-cascader__column">
+					<ul role="listbox" aria-label="Level {colIdx + 1}" class="joy-cascader__column">
 						{#each colOptions as option (option.value)}
 							{@const isActive = activePath[colIdx]?.value === option.value}
 							{@const isFocused = focusedCol === colIdx && focusedVal === option.value}
 							{@const hasChildren = Boolean(option.children && option.children.length > 0)}
 
-							<!-- False positive: keyboard for menu items is handled by the panel (onkeydown={handleKeyDown}: Arrow/Enter/Space via roving focusedVal). -->
+							<!-- False positive: keyboard for options is handled by the panel (onkeydown={handleKeyDown}: Arrow/Enter/Space via roving focusedVal). -->
 							<!-- svelte-ignore a11y_click_events_have_key_events -->
 							<li
-								role="menuitem"
+								role="option"
 								tabindex={isFocused || isActive ? 0 : -1}
-								aria-expanded={hasChildren ? isActive : undefined}
+								aria-selected={isActive}
 								aria-disabled={option.disabled ? true : undefined}
 								class="joy-cascader__item {isActive || isFocused ? 'joy-cascader__item--active' : ''} {option.disabled ? 'joy-cascader__item--disabled' : ''}"
 								onclick={() => handleSelectOption(option, colIdx)}

@@ -144,8 +144,12 @@ jobs:
         github.event_name == 'pull_request'
       ) && needs.reuse-gate.outputs.reuse != 'true'
     steps:
+      # Full history: publish-contract.test.mjs checks each package's version bump against its source commits.
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
       - name: Install pnpm
         uses: pnpm/action-setup@v6

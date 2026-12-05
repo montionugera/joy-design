@@ -27,6 +27,8 @@
 		style?: string;
 		ref?: HTMLDivElement | null;
 		onchange?: (value: any, node?: any) => void;
+		'aria-label'?: string;
+		'aria-labelledby'?: string;
 		[key: string]: any;
 	}
 
@@ -45,6 +47,8 @@
 		style = '',
 		ref = $bindable(null),
 		onchange,
+		'aria-label': ariaLabel,
+		'aria-labelledby': ariaLabelledby,
 		...rest
 	}: Props = $props();
 
@@ -111,12 +115,16 @@
 				}
 			};
 			collect(treeData);
-			expandedKeys = new Set([...expandedKeys, ...matchingKeys]);
+			untrack(() => {
+				if ([...matchingKeys].some((k) => !expandedKeys.has(k))) {
+					expandedKeys = new Set([...expandedKeys, ...matchingKeys]);
+				}
+			});
 		}
 	});
 
 	$effect(() => {
-		if (treeDefaultExpandAll && treeData.length > 0 && expandedKeys.size === 0) {
+		if (treeDefaultExpandAll && treeData.length > 0 && untrack(() => expandedKeys.size === 0)) {
 			const all = new Set<string>();
 			const collect = (nodes: TreeNode[]) => {
 				for (const n of nodes) {
@@ -127,7 +135,7 @@
 				}
 			};
 			collect(treeData);
-			expandedKeys = all;
+			if (all.size > 0) expandedKeys = all;
 		}
 	});
 
@@ -335,6 +343,8 @@
 	<div
 		bind:this={controlEl}
 		role="combobox"
+		aria-label={ariaLabel ?? (ariaLabelledby ? undefined : 'Select tree node')}
+		aria-labelledby={ariaLabelledby}
 		aria-expanded={open}
 		aria-controls={open ? panelId : undefined}
 		aria-haspopup="tree"
@@ -391,9 +401,8 @@
 	{#if open}
 		<div
 			bind:this={panelEl}
-			id={panelId}
-			role="tree"
-			aria-label="Tree selector options"
+			role="group"
+			aria-label="Tree selector"
 			class="joy-treeselect__panel joy-overlay"
 			tabindex="-1"
 			onkeydown={handleKeyDown}
@@ -471,9 +480,10 @@
 				{/each}
 			{/snippet}
 
-			{#if displayTreeData.length > 0}
+			<div id={panelId} role="tree" aria-label="Tree selector options">
 				{@render renderNodes(displayTreeData, 0)}
-			{:else}
+			</div>
+			{#if displayTreeData.length === 0}
 				<div class="joy-treeselect__empty" role="presentation">
 					{searchQuery.trim() ? 'No options found' : 'No options available'}
 				</div>

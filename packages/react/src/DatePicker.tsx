@@ -185,7 +185,7 @@ export const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
     const days = getMonthMatrix(viewYear, viewMonth);
 
     const handleKeyDown = (e: React.KeyboardEvent) => {
-      if (disabled) return;
+      if (disabled || (e.target as Element).closest('button')) return;
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         setIsOpen(prev => !prev);

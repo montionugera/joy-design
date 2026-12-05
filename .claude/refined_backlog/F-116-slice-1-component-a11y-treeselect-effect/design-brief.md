@@ -1,0 +1,8 @@
+# Design Brief: F-116 Slice 1, component a11y, TreeSelect effect loops, dark select chevron (`I-127`)
+
+- **Scope:** accessibility semantics, keyboard behaviour, and one visual fix (native select chevron colour). No class, spacing, radius, type or motion change; no package version bump (Slice 2).
+- **Chevron:** `select.joy-select`, `.joy-select select`, `select.joy-select__input` use `background-image: var(--joy-select-chevron-svg)`. The var is emitted per `:root`, `[data-theme="dark"]`, dark media query, every preset and genre block, stroked with that block's `text-muted` (or `text-secondary` if `text-muted` is under 3:1 on `surface-card`). Same 16x16 `m6 9 6 6 6-6` glyph. Fixes the black `currentColor` chevron on dark surfaces (SC 1.4.11).
+- **Comboboxes (TimePicker, Cascader, TreeSelect, both twins):** `aria-label` / `aria-labelledby` props; default names "Select time" / "Select option" / "Select tree node"; no default when `aria-labelledby` is set (SC 4.1.2).
+- **Popups:** TimePicker and Cascader panels are a `role="group"` of per-column `role="listbox"` (Hours/Minutes/Seconds, Level N) holding `role="option"` + `aria-selected`; TreeSelect panel is a labelled group holding the search input and a `role="tree"` (the `aria-controls` target) that owns only treeitems (axe `aria-required-children`).
+- **Keyboard:** DatePicker Clear button activates with Enter and Space (SC 2.1.1). TreeSelect no longer throws `effect_update_depth_exceeded` on mount with `treeDefaultExpandAll` or while searching.
+- **Gate:** `scripts/parity-check.mjs` (classes, props, WAI-ARIA rules), hub axe suite (wcag2a/aa/21aa/22aa, light + dark, desktop + phone), `scripts/lint-colors.sh`.

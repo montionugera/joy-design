@@ -13,6 +13,8 @@
     class?: string;
     style?: string;
     ref?: HTMLDivElement | null;
+    'aria-label'?: string;
+    'aria-labelledby'?: string;
     [key: string]: any;
   }
 
@@ -27,6 +29,8 @@
     class: className = '',
     style = '',
     ref = $bindable(null),
+    'aria-label': ariaLabel,
+    'aria-labelledby': ariaLabelledby,
     ...rest
   }: Props = $props();
 
@@ -140,6 +144,8 @@
     class="joy-input-wrapper {disabled ? 'joy-input-wrapper--disabled' : ''}"
     tabindex={disabled ? -1 : 0}
     role="combobox"
+    aria-label={ariaLabel ?? (ariaLabelledby ? undefined : 'Select time')}
+    aria-labelledby={ariaLabelledby}
     aria-expanded={isOpen}
     aria-controls={isOpen ? panelId : undefined}
     aria-haspopup="listbox"
@@ -173,11 +179,12 @@
       bind:this={panelEl}
       id={panelId}
       class="joy-time-picker__panel"
-      role="listbox"
+      role="group"
+      aria-label="Time options"
       tabindex="-1"
       onkeydown={handlePanelKeyDown}
     >
-      <div class="joy-time-picker__column" aria-label="Hours">
+      <div class="joy-time-picker__column" role="listbox" aria-label="Hours">
         {#each hours as h}
           <button
             type="button"
@@ -194,7 +201,7 @@
           </button>
         {/each}
       </div>
-      <div class="joy-time-picker__column" aria-label="Minutes">
+      <div class="joy-time-picker__column" role="listbox" aria-label="Minutes">
         {#each minutes as m}
           <button
             type="button"
@@ -212,7 +219,7 @@
         {/each}
       </div>
       {#if showSeconds}
-        <div class="joy-time-picker__column" aria-label="Seconds">
+        <div class="joy-time-picker__column" role="listbox" aria-label="Seconds">
           {#each seconds as s}
             <button
               type="button"
