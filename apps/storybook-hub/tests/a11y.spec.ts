@@ -34,6 +34,47 @@ const surfaces: Surface[] = [
     },
   },
   {
+    name: "Select native chevron",
+    view: "select",
+    scope: "#demo-order-select",
+  },
+  { name: "Cascader (closed)", view: "select", scope: "#demo-cascader" },
+  {
+    name: "Cascader (open)",
+    view: "select",
+    scope: "#demo-cascader",
+    open: async (page) => {
+      await page.locator("#demo-cascader .joy-cascader__control").click();
+      await expect(page.locator("#demo-cascader-panel")).toBeVisible();
+    },
+  },
+  { name: "TreeSelect (closed)", view: "select", scope: "#demo-treeselect" },
+  {
+    name: "TreeSelect (open)",
+    view: "select",
+    scope: "#demo-treeselect",
+    open: async (page) => {
+      await page
+        .locator("#demo-treeselect .joy-treeselect__control")
+        .click({ position: { x: 10, y: 10 } });
+      await expect(page.locator("#demo-treeselect-panel")).toBeVisible();
+    },
+  },
+  {
+    name: "TimePicker (closed)",
+    view: "forms",
+    scope: "#view-forms .joy-time-picker",
+  },
+  {
+    name: "TimePicker (open)",
+    view: "forms",
+    scope: "#view-forms .joy-time-picker",
+    open: async (page) => {
+      await page.locator("#demo-time-input").click();
+      await expect(page.locator("#demo-time-panel")).toBeVisible();
+    },
+  },
+  {
     name: "Modal",
     view: "modal",
     scope: modalContainer,

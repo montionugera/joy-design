@@ -43,6 +43,8 @@ export const Cascader = React.forwardRef<HTMLDivElement, CascaderProps>(
       onChange,
       className = '',
       style,
+      'aria-label': ariaLabel,
+      'aria-labelledby': ariaLabelledby,
       ...rest
     },
     ref
@@ -203,6 +205,8 @@ export const Cascader = React.forwardRef<HTMLDivElement, CascaderProps>(
         <div
           ref={controlRef}
           role="combobox"
+          aria-label={ariaLabel ?? (ariaLabelledby ? undefined : 'Select option')}
+          aria-labelledby={ariaLabelledby}
           aria-expanded={open}
           aria-controls={open ? panelId : undefined}
           aria-haspopup="listbox"
@@ -238,8 +242,8 @@ export const Cascader = React.forwardRef<HTMLDivElement, CascaderProps>(
           <div
             ref={panelRef}
             id={panelId}
-            role="listbox"
-            aria-label="Cascader option panels"
+            role="group"
+            aria-label="Cascader options"
             className="joy-cascader__panel joy-overlay"
             tabIndex={-1}
           >
@@ -247,7 +251,8 @@ export const Cascader = React.forwardRef<HTMLDivElement, CascaderProps>(
               {columns.map((colOptions, colIdx) => (
                 <ul
                   key={colIdx}
-                  role="menu"
+                  role="listbox"
+                  aria-label={`Level ${colIdx + 1}`}
                   className="joy-cascader__column"
                 >
                   {colOptions.map((option, rowIdx) => {
@@ -258,8 +263,8 @@ export const Cascader = React.forwardRef<HTMLDivElement, CascaderProps>(
                     return (
                       <li
                         key={option.value}
-                        role="menuitem"
-                        aria-expanded={hasChildren ? isActive : undefined}
+                        role="option"
+                        aria-selected={isActive}
                         tabIndex={isFocused ? 0 : -1}
                         className={cx(
                           'joy-cascader__item',

@@ -163,7 +163,7 @@
   const days = $derived(getMonthMatrix(viewYear, viewMonth));
 
   function handleKeyDown(e: KeyboardEvent) {
-    if (disabled) return;
+    if (disabled || (e.target as Element).closest('button')) return;
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       isOpen = !isOpen;

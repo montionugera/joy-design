@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import { execSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { selectChevronDecl, withSelectChevron } from './scripts/color.mjs';
 import { buildGenresCss } from './scripts/genres.mjs';
 import { splitComponentCss } from './scripts/split-css.mjs';
 
@@ -1600,7 +1601,7 @@ select.joy-select__input {
   -webkit-appearance: none;
   -moz-appearance: none;
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-image: var(--joy-select-chevron-svg);
   background-repeat: no-repeat;
   background-position: right var(--joy-space-3) center;
   padding-right: var(--joy-space-10);
@@ -6136,6 +6137,8 @@ h1, h2, h3, .joy-display {
 .joy-cascader__clear {
   position: absolute;
   right: var(--joy-space-8);
+  min-width: var(--joy-space-6);
+  min-height: var(--joy-space-6);
   top: 50%;
   transform: translateY(-50%);
   display: inline-flex;
@@ -9296,14 +9299,14 @@ let presetBlocks = '';
 if (tokens.preset) {
   for (const [key, preset] of Object.entries(tokens.preset)) {
     if (preset.light) {
-      const lightEntries = Object.entries(preset.light).map(([k, v]) => `  --joy-${k}: ${v};`).join('\n');
+      const lightEntries = withSelectChevron(preset.light) ?? Object.entries(preset.light).map(([k, v]) => `  --joy-${k}: ${v};`).join('\n');
       presetBlocks += `\n/* ── Palette Preset: ${preset.name} (Light) ── */\n[data-palette="${key}"], :root[data-palette="${key}"] {\n${lightEntries}\n}\n`;
       if (key === 'outdoor') {
         presetBlocks += `\n/* ── High-Noon Outdoor Mode (Light) ── */\n[data-mode="outdoor"], :root[data-mode="outdoor"] {\n${lightEntries}\n}\n`;
       }
     }
     if (preset.dark) {
-      const darkEntries = Object.entries(preset.dark).map(([k, v]) => `  --joy-${k}: ${v};`).join('\n');
+      const darkEntries = withSelectChevron(preset.dark) ?? Object.entries(preset.dark).map(([k, v]) => `  --joy-${k}: ${v};`).join('\n');
       presetBlocks += `\n/* ── Palette Preset: ${preset.name} (Dark) ── */\n[data-theme="dark"][data-palette="${key}"], [data-theme="dark"] [data-palette="${key}"] {\n${darkEntries}\n}\n@media (prefers-color-scheme: dark) {\n  :root:not([data-theme="light"])[data-palette="${key}"] {\n${darkEntries}\n  }\n}\n`;
       if (key === 'outdoor') {
         presetBlocks += `\n/* ── High-Noon Outdoor Mode (Dark) ── */\n[data-theme="dark"][data-mode="outdoor"], [data-theme="dark"] [data-mode="outdoor"] {\n${darkEntries}\n}\n@media (prefers-color-scheme: dark) {\n  :root:not([data-theme="light"])[data-mode="outdoor"] {\n${darkEntries}\n  }\n}\n`;
@@ -9312,9 +9315,12 @@ if (tokens.preset) {
   }
 }
 
-const rootBlock = `:root {\n${primitiveVars.join('\n')}\n${lightVars.join('\n')}\n${canonicalVars}\n${legacyAliases}\n}\n`;
-const darkBlock = `[data-theme="dark"] {\n${darkVars.join('\n')}\n${darkLegacyRemap}\n}\n`;
-const mediaDarkBlock = `@media (prefers-color-scheme: dark) {\n  :root:not([data-theme="light"]) {\n${darkVars.join('\n')}\n${darkLegacyRemap}\n  }\n}\n`;
+const semanticColors = (mode) => Object.fromEntries(['surface-card', 'text-muted', 'text-secondary'].map((k) => { const [group, name] = [k.slice(0, k.indexOf('-')), k.slice(k.indexOf('-') + 1)]; return [k, resolveRef(tokens.semantic[mode][group][name].value, tokens)]; }));
+const lightChevron = selectChevronDecl(semanticColors('light'));
+const darkChevron = selectChevronDecl(semanticColors('dark'));
+const rootBlock = `:root {\n${primitiveVars.join('\n')}\n${lightVars.join('\n')}\n${lightChevron}\n${canonicalVars}\n${legacyAliases}\n}\n`;
+const darkBlock = `[data-theme="dark"] {\n${darkVars.join('\n')}\n${darkChevron}\n${darkLegacyRemap}\n}\n`;
+const mediaDarkBlock = `@media (prefers-color-scheme: dark) {\n  :root:not([data-theme="light"]) {\n${darkVars.join('\n')}\n${darkChevron}\n${darkLegacyRemap}\n  }\n}\n`;
 
 const tokensCss = `${rootBlock}\n${darkBlock}\n${mediaDarkBlock}\n${mediaReducedMotion}\n${mediaCoarsePointer}`;
 const themeCss = `${tokensCss}\n${presetBlocks}\n\n${componentStyles}`;

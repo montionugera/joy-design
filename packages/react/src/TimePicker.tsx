@@ -26,6 +26,8 @@ export const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
       id,
       className = '',
       onChange,
+      'aria-label': ariaLabel,
+      'aria-labelledby': ariaLabelledby,
       ...rest
     },
     ref
@@ -129,6 +131,8 @@ export const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
           }}
           tabIndex={disabled ? -1 : 0}
           role="combobox"
+          aria-label={ariaLabel ?? (ariaLabelledby ? undefined : 'Select time')}
+          aria-labelledby={ariaLabelledby}
           aria-haspopup="listbox"
           aria-expanded={isOpen}
           aria-controls={isOpen ? panelId : undefined}
@@ -152,11 +156,12 @@ export const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
             ref={panelRef}
             id={panelId}
             className="joy-time-picker__panel"
-            role="listbox"
+            role="group"
+            aria-label="Time options"
             tabIndex={-1}
             onKeyDown={handlePanelKeyDown}
           >
-            <div className="joy-time-picker__column" aria-label="Hours">
+            <div className="joy-time-picker__column" role="listbox" aria-label="Hours">
               {hours.map((h) => {
                 const isSelected = parts.hour === h;
                 return (
@@ -174,7 +179,7 @@ export const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
                 );
               })}
             </div>
-            <div className="joy-time-picker__column" aria-label="Minutes">
+            <div className="joy-time-picker__column" role="listbox" aria-label="Minutes">
               {minutes.map((m) => {
                 const isSelected = parts.minute === m;
                 return (
@@ -193,7 +198,7 @@ export const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
               })}
             </div>
             {showSeconds && (
-              <div className="joy-time-picker__column" aria-label="Seconds">
+              <div className="joy-time-picker__column" role="listbox" aria-label="Seconds">
                 {seconds.map((s) => {
                   const isSelected = parts.second === s;
                   return (
