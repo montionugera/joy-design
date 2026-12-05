@@ -3,7 +3,9 @@
 // `exports` is covered by it. Reading package.json is the behaviour under test.
 import test from 'node:test';
 import assert from 'node:assert';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -18,13 +20,15 @@ const REPO_URL = 'git+https://github.com/montionugera/joy-design.git';
 // F-107 + F-108: joy-tokens 0.3.1 (F-107 polish, F-108 mascot color ramps), joy-react/svelte 0.3.1 (F-107), joy-mascots 0.2.0 (F-108 YojiRig).
 // F-110: joy-brand 0.4.0 (56 SFX cues), joy-mascots 0.3.0 (plush, 16 shapes, ./rig); F-112: joy-mascots 0.3.1 (eyeTone); F-113: joy-mascots 0.3.2 (bubble thinking dots --joy-text-secondary).
 // F-115: joy-react/svelte 0.3.2 (WAI-ARIA 1.2 fixes: Cascader, TreeSelect, TimePicker, DateRangePicker, Tag, Upload).
+// F-116 + F-117: joy-tokens 0.3.2 (select chevron), joy-react/svelte 0.3.3 (picker a11y), joy-icons 0.3.1 (Waveform, Volume1, Music shipped unbumped in e4951cf3).
+// `sources` are the package-relative paths whose commits must be released by a version bump (see the drift guard below).
 const PUBLISHED = [
-  { dir: 'tokens', name: '@montionugera/joy-tokens', version: '0.3.1', license: 'MIT', sideEffects: ['**/*.css'], files: ['dist'] },
-  { dir: 'icons', name: '@montionugera/joy-icons', version: '0.3.0', license: 'SEE LICENSE IN PROVENANCE.md', sideEffects: false, files: ['dist', 'src/index.ts', 'src/index.d.ts', 'src/*.svelte', 'PROVENANCE.md'] },
-  { dir: 'brand', name: '@montionugera/joy-brand', version: '0.4.0', license: 'SEE LICENSE IN PROVENANCE.md', sideEffects: false, files: ['src', 'assets', 'PROVENANCE.md'] },
-  { dir: 'react', name: '@montionugera/joy-react', version: '0.3.2', license: 'MIT', sideEffects: false, files: ['dist'] },
-  { dir: 'svelte', name: '@montionugera/joy-svelte', version: '0.3.2', license: 'MIT', sideEffects: false, files: ['src/lib'] },
-  { dir: 'mascots', name: '@montionugera/joy-mascots', version: '0.3.2', license: 'SEE LICENSE IN PROVENANCE.md', sideEffects: ['*.css'], files: ['assets', 'dist', 'src/index.ts', 'src/index.d.ts', 'src/data.js', 'src/data.d.ts', 'src/urls.js', 'src/assets.js', 'src/assets.d.ts', 'src/yoji-rig.js', 'src/yoji-rig.d.ts', 'src/yoji-motion.js', 'src/yoji-motion.d.ts', 'src/plush-urls.js', 'src/plush-urls.d.ts', 'src/plush-assets.js', 'src/plush-assets.d.ts', 'src/rig.js', 'src/rig.d.ts', 'src/mascot.css', 'src/*.svelte', 'PROVENANCE.md'] },
+  { dir: 'tokens', name: '@montionugera/joy-tokens', version: '0.3.2', sources: ['build.js', 'src', 'scripts'], license: 'MIT', sideEffects: ['**/*.css'], files: ['dist'] },
+  { dir: 'icons', name: '@montionugera/joy-icons', version: '0.3.1', sources: ['src'], license: 'SEE LICENSE IN PROVENANCE.md', sideEffects: false, files: ['dist', 'src/index.ts', 'src/index.d.ts', 'src/*.svelte', 'PROVENANCE.md'] },
+  { dir: 'brand', name: '@montionugera/joy-brand', version: '0.4.0', sources: ['src', 'assets', 'build.js'], license: 'SEE LICENSE IN PROVENANCE.md', sideEffects: false, files: ['src', 'assets', 'PROVENANCE.md'] },
+  { dir: 'react', name: '@montionugera/joy-react', version: '0.3.3', sources: ['src'], license: 'MIT', sideEffects: false, files: ['dist'] },
+  { dir: 'svelte', name: '@montionugera/joy-svelte', version: '0.3.3', sources: ['src/lib'], license: 'MIT', sideEffects: false, files: ['src/lib'] },
+  { dir: 'mascots', name: '@montionugera/joy-mascots', version: '0.3.2', sources: ['src', 'assets'], license: 'SEE LICENSE IN PROVENANCE.md', sideEffects: ['*.css'], files: ['assets', 'dist', 'src/index.ts', 'src/index.d.ts', 'src/data.js', 'src/data.d.ts', 'src/urls.js', 'src/assets.js', 'src/assets.d.ts', 'src/yoji-rig.js', 'src/yoji-rig.d.ts', 'src/yoji-motion.js', 'src/yoji-motion.d.ts', 'src/plush-urls.js', 'src/plush-urls.d.ts', 'src/plush-assets.js', 'src/plush-assets.d.ts', 'src/rig.js', 'src/rig.d.ts', 'src/mascot.css', 'src/*.svelte', 'PROVENANCE.md'] },
 ];
 
 /** Every string leaf of an `exports` value. */
@@ -127,6 +131,131 @@ test('@montionugera/joy-tokens exports theme.css and tailwind entry points', () 
   const pkg = readJson('packages/tokens/package.json');
   assert.strictEqual(pkg.exports['./theme.css'], './dist/theme.css');
   assert.strictEqual(pkg.exports['./tailwind'], './dist/tailwind-theme.css');
+});
+
+// ---- Version drift: a commit to a package's shipped sources must be released by a later version bump. ----
+// Caught late before: joy-icons 0.3.0 gained Waveform, Volume1 and Music in e4951cf3 with no bump.
+const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+// Test repos: no signing or hooks from the developer's global git config.
+const commitAll = (cwd, msg) => {
+  git(cwd, 'add', '-A');
+  git(cwd, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', 'commit', '-qm', msg);
+};
+const lines = (text) => text.split('\n').filter(Boolean);
+
+/** Throws on a shallow clone: the guard below would see a truncated history and pass for the wrong reason. */
+function assertFullHistory(cwd) {
+  if (git(cwd, 'rev-parse', '--is-shallow-repository') === 'true') {
+    throw new Error('the version-drift guard needs full git history, but this is a shallow clone: check out with fetch-depth: 0 (or run git fetch --unshallow)');
+  }
+}
+
+/** The parsed JSON "version" of `file` at `rev`, or undefined when the file does not exist there. */
+function versionAt(cwd, rev, file) {
+  if (!rev || !git(cwd, 'ls-tree', '--name-only', rev, '--', file)) return undefined;
+  return JSON.parse(git(cwd, 'show', `${rev}:${file}`)).version;
+}
+
+// shortcut: compares x.y.z numerically and ignores pre-release tags; upgrade if a package ever publishes one.
+const semverGreater = (a, b) => {
+  const [x, y] = [a, b].map((v) => v.split(/[-+]/)[0].split('.').map(Number));
+  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i];
+  return false;
+};
+
+/** The newest commit reachable from `ref` that raised the parsed "version" of `file`; -G only finds candidates. */
+function lastVersionBump(cwd, file, ref) {
+  const candidates = lines(git(cwd, 'log', '--full-history', '-G', '"version":', '--format=%H %P', ref, '--', file));
+  const raised = candidates.find((line) => {
+    const [sha, parent] = line.split(' ');
+    const [now, before] = [versionAt(cwd, sha, file), versionAt(cwd, parent, file)];
+    return now !== undefined && (before === undefined || semverGreater(now, before));
+  });
+  return raised?.split(' ')[0];
+}
+
+/** Fails when a commit reachable from `ref` but not from the package's last version bump touched its shipped sources. */
+function assertNoVersionDrift(cwd, { dir, sources }, ref = 'HEAD') {
+  assertFullHistory(cwd);
+  const file = `packages/${dir}/package.json`;
+  const bump = lastVersionBump(cwd, file, ref);
+  assert.ok(bump, `${file}: no commit sets its "version"`);
+  const paths = sources.map((s) => `packages/${dir}/${s}`);
+  const unreleased = lines(git(cwd, 'log', '--full-history', '--no-merges', '--format=%h %s', `${bump}..${ref}`, '--', ...paths));
+  const version = versionAt(cwd, ref, file);
+  const bumped = versionAt(cwd, bump, file);
+  assert.strictEqual(version, bumped, `${file} is ${version}, but its last bump (${bump.slice(0, 8)}) set ${bumped}: a revert or merge undid it, bump the version`);
+  assert.deepStrictEqual(unreleased, [], `${file} is still ${version} (set in ${bump.slice(0, 8)}), but ${paths.join(', ')} changed since: bump the version`);
+}
+
+for (const spec of PUBLISHED) {
+  test(`${spec.name}: every shipped-source commit is released by a version bump`, () => assertNoVersionDrift(root, spec));
+}
+
+test('the drift guard fails closed on a shallow clone', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'joy-drift-'));
+  try {
+    const origin = path.join(tmp, 'origin');
+    fs.mkdirSync(origin);
+    git(origin, 'init', '-q');
+    fs.writeFileSync(path.join(origin, 'a'), '1');
+    commitAll(origin, 'one');
+    fs.writeFileSync(path.join(origin, 'a'), '2');
+    commitAll(origin, 'two');
+    git(tmp, 'clone', '-q', '--depth', '1', `file://${origin}`, 'shallow');
+    assert.throws(() => assertFullHistory(path.join(tmp, 'shallow')), /shallow clone: check out with fetch-depth: 0/);
+    assert.doesNotThrow(() => assertFullHistory(origin));
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('the drift guard fails on an unbumped source change and passes once the version moves', () => {
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'joy-drift-'));
+  const spec = { dir: 'icons', sources: ['src'] };
+  const pkgFile = path.join(repo, 'packages/icons/package.json');
+  const write = (rel, text) => {
+    fs.mkdirSync(path.dirname(path.join(repo, rel)), { recursive: true });
+    fs.writeFileSync(path.join(repo, rel), text);
+  };
+  const commit = (msg) => commitAll(repo, msg);
+  try {
+    git(repo, 'init', '-q');
+    write('packages/icons/package.json', '{\n  "name": "x",\n  "version": "0.3.0"\n}\n');
+    write('packages/icons/src/index.ts', 'export {};\n');
+    commit('release 0.3.0');
+    assert.doesNotThrow(() => assertNoVersionDrift(repo, spec));
+
+    write('packages/icons/src/Waveform.ts', 'export const Waveform = 1;\n');
+    commit('add Waveform without a bump');
+    assert.throws(() => assertNoVersionDrift(repo, spec), /packages\/icons\/package\.json is still 0\.3\.0[\s\S]*add Waveform without a bump/);
+
+    // A "version": line that changes without changing the parsed version is not a bump.
+    fs.writeFileSync(pkgFile, '{\n  "name": "x",\n    "version":   "0.3.0"\n}\n');
+    commit('reformat package.json');
+    assert.throws(() => assertNoVersionDrift(repo, spec), /still 0\.3\.0/);
+
+    // Paths outside the shipped sources do not count; a dependency "version" key does not count as a bump.
+    write('packages/icons/README.md', 'docs\n');
+    write('packages/icons/test/x.json', '{ "version": "9.9.9" }\n');
+    commit('docs and tests');
+    assert.throws(() => assertNoVersionDrift(repo, spec), /still 0\.3\.0/);
+
+    fs.writeFileSync(pkgFile, '{\n  "name": "x",\n  "version": "0.3.1"\n}\n');
+    commit('release 0.3.1');
+    assert.doesNotThrow(() => assertNoVersionDrift(repo, spec));
+
+    // Reverting the bump puts the published 0.3.0 back: the revert is not a release.
+    git(repo, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', 'revert', '--no-edit', 'HEAD');
+    assert.throws(() => assertNoVersionDrift(repo, spec), /is 0\.3\.0, but its last bump \([0-9a-f]+\) set 0\.3\.1/);
+  } finally {
+    fs.rmSync(repo, { recursive: true, force: true });
+  }
+});
+
+test('the drift guard catches the real joy-icons 0.3.0 drift at e4951cf3', () => {
+  const icons = PUBLISHED.find((p) => p.dir === 'icons');
+  assert.throws(() => assertNoVersionDrift(root, icons, 'e4951cf3'), /packages\/icons\/package\.json is still 0\.3\.0[\s\S]*e4951cf3/);
 });
 
 // ---- The publish workflow. It is read as text: its shape is the behaviour under test. ----
