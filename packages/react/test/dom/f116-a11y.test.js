@@ -192,3 +192,18 @@ test('react Cascader: the panel is a group of per-level listboxes and arrows sti
   assert.deepStrictEqual(changes, [['th', 'cnx']]);
   await r.done();
 });
+
+test('react TreeSelect: the search input sits outside role="tree", which owns only treeitems', async () => {
+  const treeData = [
+    { key: 'fruit', title: 'Fruit', value: 'fruit', children: [{ key: 'banana', title: 'Banana', value: 'banana' }] }
+  ];
+  const r = await render(h(TreeSelect, { treeData, searchable: true }));
+  await press(r.target.querySelector('[role="combobox"]'), 'ArrowDown');
+  const tree = r.target.querySelector('[role="tree"]');
+  assert.ok(tree, 'tree rendered');
+  assert.strictEqual(tree.querySelector('input'), null);
+  assert.ok([...tree.children].every((c) => c.getAttribute('role') === 'treeitem'));
+  const controls = r.target.querySelector('[role="combobox"]').getAttribute('aria-controls');
+  assert.strictEqual(document.getElementById(controls), tree, 'aria-controls names the tree');
+  await r.done();
+});

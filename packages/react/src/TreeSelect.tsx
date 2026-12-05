@@ -448,9 +448,8 @@ export const TreeSelect = React.forwardRef<HTMLDivElement, TreeSelectProps>(
         {open && (
           <div
             ref={panelRef}
-            id={panelId}
-            role="tree"
-            aria-label="Tree selector options"
+            role="group"
+            aria-label="Tree selector"
             className="joy-treeselect__panel joy-overlay"
             tabIndex={-1}
             onKeyDown={handleKeyDown}
@@ -467,9 +466,10 @@ export const TreeSelect = React.forwardRef<HTMLDivElement, TreeSelectProps>(
                 />
               </div>
             )}
-            {displayTreeData.length > 0 ? (
-              renderTreeNodes(displayTreeData)
-            ) : (
+            <div id={panelId} role="tree" aria-label="Tree selector options">
+              {renderTreeNodes(displayTreeData)}
+            </div>
+            {displayTreeData.length === 0 && (
               <div className="joy-treeselect__empty" role="presentation">
                 {searchQuery.trim() ? 'No options found' : 'No options available'}
               </div>

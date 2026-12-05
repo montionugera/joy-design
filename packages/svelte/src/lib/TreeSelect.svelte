@@ -401,9 +401,8 @@
 	{#if open}
 		<div
 			bind:this={panelEl}
-			id={panelId}
-			role="tree"
-			aria-label="Tree selector options"
+			role="group"
+			aria-label="Tree selector"
 			class="joy-treeselect__panel joy-overlay"
 			tabindex="-1"
 			onkeydown={handleKeyDown}
@@ -481,9 +480,10 @@
 				{/each}
 			{/snippet}
 
-			{#if displayTreeData.length > 0}
+			<div id={panelId} role="tree" aria-label="Tree selector options">
 				{@render renderNodes(displayTreeData, 0)}
-			{:else}
+			</div>
+			{#if displayTreeData.length === 0}
 				<div class="joy-treeselect__empty" role="presentation">
 					{searchQuery.trim() ? 'No options found' : 'No options available'}
 				</div>

@@ -223,3 +223,15 @@ test('svelte Cascader: the panel is a group of per-level listboxes and arrows st
   assert.deepStrictEqual(changes, [['th', 'cnx']]);
   r.done();
 });
+
+test('svelte TreeSelect: the search input sits outside role="tree", which owns only treeitems', async () => {
+  const r = render(TreeSelect, { treeData: nested, searchable: true });
+  await press(r.target.querySelector('[role="combobox"]'), 'ArrowDown');
+  const tree = r.target.querySelector('[role="tree"]');
+  assert.ok(tree, 'tree rendered');
+  assert.strictEqual(tree.querySelector('input'), null);
+  assert.ok([...tree.children].every((c) => c.getAttribute('role') === 'treeitem'));
+  const controls = r.target.querySelector('[role="combobox"]').getAttribute('aria-controls');
+  assert.strictEqual(document.getElementById(controls), tree, 'aria-controls names the tree');
+  r.done();
+});
