@@ -222,6 +222,30 @@ return <div role="button" tabIndex={0} onKeyDown={onKey}>Open</div>;`;
     ['KEYBOARD_SPACE_PREVENT_DEFAULT'],
     "a '{' in a string must not pull the next function into the body"
   );
+  const commentApostrophe = `function onKey(e) {
+  // don't open twice
+  if (e.key === ' ') {
+    input.click();
+  }
+}
+function other(e) {
+  e.preventDefault();
+}
+return <div role="button" tabIndex={0} onKeyDown={onKey}>Open</div>;`;
+  assert.deepEqual(
+    rulesOf(auditReact(commentApostrophe)),
+    ['KEYBOARD_SPACE_PREVENT_DEFAULT'],
+    'an apostrophe in a comment'
+  );
+  const regexQuote = `const onKey = (e) => {
+  if (/'/.test(e.key)) return;
+  if (e.key === ' ') open();
+};
+const other = (e) => {
+  e.preventDefault();
+};
+return <div role="button" tabIndex={0} onKeyDown={onKey}>Open</div>;`;
+  assert.deepEqual(rulesOf(auditReact(regexQuote)), ['KEYBOARD_SPACE_PREVENT_DEFAULT'], 'a lone quote in a regex');
   assert.deepEqual(
     auditReact(
       openInString.replace("if (e.key === ' ') open(tpl);", "if (e.key === ' ') { e.preventDefault(); open(tpl); }")

@@ -136,6 +136,11 @@ test('@montionugera/joy-tokens exports theme.css and tailwind entry points', () 
 // ---- Version drift: a commit to a package's shipped sources must be released by a later version bump. ----
 // Caught late before: joy-icons 0.3.0 gained Waveform, Volume1 and Music in e4951cf3 with no bump.
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+// Test repos: no signing or hooks from the developer's global git config.
+const commitAll = (cwd, msg) => {
+  git(cwd, 'add', '-A');
+  git(cwd, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', 'commit', '-qm', msg);
+};
 const lines = (text) => text.split('\n').filter(Boolean);
 
 /** Throws on a shallow clone: the guard below would see a truncated history and pass for the wrong reason. */
@@ -147,19 +152,26 @@ function assertFullHistory(cwd) {
 
 /** The parsed JSON "version" of `file` at `rev`, or undefined when the file does not exist there. */
 function versionAt(cwd, rev, file) {
-  let text;
-  try {
-    text = git(cwd, 'show', `${rev}:${file}`);
-  } catch {
-    return undefined;
-  }
-  return JSON.parse(text).version;
+  if (!rev || !git(cwd, 'ls-tree', '--name-only', rev, '--', file)) return undefined;
+  return JSON.parse(git(cwd, 'show', `${rev}:${file}`)).version;
 }
 
-/** The newest commit reachable from `ref` that changed the parsed "version" of `file`; -G only finds candidates. */
+// shortcut: compares x.y.z numerically and ignores pre-release tags; upgrade if a package ever publishes one.
+const semverGreater = (a, b) => {
+  const [x, y] = [a, b].map((v) => v.split(/[-+]/)[0].split('.').map(Number));
+  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i];
+  return false;
+};
+
+/** The newest commit reachable from `ref` that raised the parsed "version" of `file`; -G only finds candidates. */
 function lastVersionBump(cwd, file, ref) {
-  const candidates = lines(git(cwd, 'log', '--full-history', '-G', '"version":', '--format=%H', ref, '--', file));
-  return candidates.find((sha) => versionAt(cwd, sha, file) !== versionAt(cwd, `${sha}^`, file));
+  const candidates = lines(git(cwd, 'log', '--full-history', '-G', '"version":', '--format=%H %P', ref, '--', file));
+  const raised = candidates.find((line) => {
+    const [sha, parent] = line.split(' ');
+    const [now, before] = [versionAt(cwd, sha, file), versionAt(cwd, parent, file)];
+    return now !== undefined && (before === undefined || semverGreater(now, before));
+  });
+  return raised?.split(' ')[0];
 }
 
 /** Fails when a commit reachable from `ref` but not from the package's last version bump touched its shipped sources. */
@@ -171,6 +183,8 @@ function assertNoVersionDrift(cwd, { dir, sources }, ref = 'HEAD') {
   const paths = sources.map((s) => `packages/${dir}/${s}`);
   const unreleased = lines(git(cwd, 'log', '--full-history', '--no-merges', '--format=%h %s', `${bump}..${ref}`, '--', ...paths));
   const version = versionAt(cwd, ref, file);
+  const bumped = versionAt(cwd, bump, file);
+  assert.strictEqual(version, bumped, `${file} is ${version}, but its last bump (${bump.slice(0, 8)}) set ${bumped}: a revert or merge undid it, bump the version`);
   assert.deepStrictEqual(unreleased, [], `${file} is still ${version} (set in ${bump.slice(0, 8)}), but ${paths.join(', ')} changed since: bump the version`);
 }
 
@@ -185,10 +199,9 @@ test('the drift guard fails closed on a shallow clone', () => {
     fs.mkdirSync(origin);
     git(origin, 'init', '-q');
     fs.writeFileSync(path.join(origin, 'a'), '1');
-    git(origin, 'add', '.');
-    git(origin, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'one');
+    commitAll(origin, 'one');
     fs.writeFileSync(path.join(origin, 'a'), '2');
-    git(origin, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qam', 'two');
+    commitAll(origin, 'two');
     git(tmp, 'clone', '-q', '--depth', '1', `file://${origin}`, 'shallow');
     assert.throws(() => assertFullHistory(path.join(tmp, 'shallow')), /shallow clone: check out with fetch-depth: 0/);
     assert.doesNotThrow(() => assertFullHistory(origin));
@@ -205,10 +218,7 @@ test('the drift guard fails on an unbumped source change and passes once the ver
     fs.mkdirSync(path.dirname(path.join(repo, rel)), { recursive: true });
     fs.writeFileSync(path.join(repo, rel), text);
   };
-  const commit = (msg) => {
-    git(repo, 'add', '-A');
-    git(repo, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', msg);
-  };
+  const commit = (msg) => commitAll(repo, msg);
   try {
     git(repo, 'init', '-q');
     write('packages/icons/package.json', '{\n  "name": "x",\n  "version": "0.3.0"\n}\n');
@@ -234,6 +244,10 @@ test('the drift guard fails on an unbumped source change and passes once the ver
     fs.writeFileSync(pkgFile, '{\n  "name": "x",\n  "version": "0.3.1"\n}\n');
     commit('release 0.3.1');
     assert.doesNotThrow(() => assertNoVersionDrift(repo, spec));
+
+    // Reverting the bump puts the published 0.3.0 back: the revert is not a release.
+    git(repo, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', 'revert', '--no-edit', 'HEAD');
+    assert.throws(() => assertNoVersionDrift(repo, spec), /is 0\.3\.0, but its last bump \([0-9a-f]+\) set 0\.3\.1/);
   } finally {
     fs.rmSync(repo, { recursive: true, force: true });
   }

@@ -890,7 +890,8 @@ export function ariaAttrExpr(attrs, names) {
 const hasAttr = (attrs, names) => names.some((n) => new RegExp(`\\b${escapeRe(n)}\\s*=`).test(attrs));
 
 // Body of a named function or arrow handler declared in the file ('' if not found).
-function namedBody(text, fn) {
+function namedBody(source, fn) {
+  const text = stripAriaComments(source);
   const name = escapeRe(fn);
   for (const pat of [
     new RegExp(`function\\s+${name}\\s*\\([^)]*\\)\\s*(?::[^{]+)?\\{`),
@@ -905,8 +906,12 @@ function namedBody(text, fn) {
     for (let k = start; k < text.length; ) {
       const ch = text[k];
       if (ch === '"' || ch === "'" || ch === '`') {
-        k = skipQuoted(text, k);
-        continue;
+        const end = skipQuoted(text, k);
+        // A '…' or "…" string never spans a line: a lone quote (regex /'/, JSX text "don't") is not a string.
+        if (ch === '`' || !text.slice(k, end).includes('\n')) {
+          k = end;
+          continue;
+        }
       }
       if (ch === '{') depth += 1;
       else if (ch === '}' && --depth === 0) return text.slice(start, k + 1);
