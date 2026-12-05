@@ -85,6 +85,14 @@ for pkg in "${packages[@]}"; do
   if grep -n 'workspace:' "$pkg_json"; then
     fail "$pkg tarball package.json still contains a workspace: range (listed above)"
   fi
+  # The components pin the icons and tokens they were built against: a stale pin ships missing icons.
+  if [ "$pkg" = react ] || [ "$pkg" = svelte ]; then
+    for dep in icons tokens; do
+      want="$(node -p 'require(process.argv[1]).version' "$repo_root/packages/$dep/package.json")"
+      got="$(node -p 'require(process.argv[1]).dependencies["@montionugera/joy-" + process.argv[2]] ?? "(none)"' "$pkg_json" "$dep")"
+      [ "$got" = "$want" ] || fail "$pkg tarball depends on @montionugera/joy-$dep $got, but packages/$dep is $want"
+    done
+  fi
 done
 
 echo "==> 4/7 Creating the consumer app in $work/app"
@@ -177,7 +185,8 @@ createRoot(document.getElementById('root')!).render(
 EOF
 
 cat > "$app/src/App.tsx" << 'EOF'
-import { Button, Tabs, BrandMark, type ButtonProps, type TabItem, type BrandMarkProps } from '@montionugera/joy-react';
+import * as JoyReact from '@montionugera/joy-react';
+import { Button, Tabs, BrandMark, SoundTile, SoundController, type ButtonProps, type TabItem, type BrandMarkProps } from '@montionugera/joy-react';
 import { Check, type IconProps } from '@montionugera/joy-icons/react';
 import { MARK } from '@montionugera/joy-brand';
 import { tokens } from '@montionugera/joy-tokens';
@@ -207,6 +216,9 @@ export const badBrandMarkVariant: BrandMarkProps['variant'] = 'not-a-variant';
 // @ts-expect-error SfxName is a closed union of 56 strings
 export const badSfx: SfxName = 'not-a-sfx';
 
+// joy-react has sideEffects: false, so a bare import * is tree-shaken; reading its keys keeps every export in the bundle.
+export const joyReactExports = Object.keys(JoyReact).length;
+
 export function App() {
   return (
     <main style={{ backgroundColor: tokens['surface-canvas'] }}>
@@ -217,6 +229,9 @@ export function App() {
       <Tabs items={items} />
       <Mascot name="rex" pose="cheer" size={96} label="Rex" />
       <p data-sfx-url={sfxUrl('win')}>{SFX_NAMES.length} sounds</p>
+      <SoundTile title="Win chime" category="SFX" duration="0:02" />
+      <SoundController sfxVolume={30} />
+      <p data-joy-react-exports={joyReactExports}>joy-react exports</p>
     </main>
   );
 }
@@ -230,7 +245,10 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { Button, Tabs, BrandMark } from '@montionugera/joy-react';
+import { build } from 'vite';
+import react from '@vitejs/plugin-react';
+import * as JoyReact from '@montionugera/joy-react';
+import { Button, Tabs, BrandMark, SoundTile, SoundController } from '@montionugera/joy-react';
 import { Check } from '@montionugera/joy-icons/react';
 import { MARK } from '@montionugera/joy-brand';
 import { Mascot } from '@montionugera/joy-mascots/react';
@@ -253,6 +271,8 @@ const html = renderToStaticMarkup(
         { key: 'usage', label: 'Usage', content: 'Usage panel' },
       ],
     }),
+    h(SoundTile, { title: 'Win chime', category: 'SFX', duration: '0:02' }),
+    h(SoundController, { sfxVolume: 30 }),
   ),
 );
 
@@ -267,11 +287,40 @@ const needles = [
   'alt="Rex"',
   'rex-cheer',
 ];
-const missing = needles.filter((needle) => !html.includes(needle));
+// SoundTile draws Waveform, SoundController at 30% draws Volume1 and Music: icons added in joy-icons 0.3.1.
+const soundNeedles = ['joy-sound-tile', '<path d="M10 3v18"', 'joy-sound-controller', '<path d="M15.54 8.46a5 5 0 0 1 0 7.07"', '<path d="M9 18V5l12-2v13"'];
+const missing = [...needles, ...soundNeedles].filter((needle) => !html.includes(needle));
 if (missing.length > 0) {
   console.error('ssr-check: rendered markup is missing:', missing);
   process.exit(1);
 }
+
+const joyReactKeys = Object.keys(JoyReact).length;
+if (joyReactKeys === 0) {
+  console.error('ssr-check: the joy-react barrel exports nothing');
+  process.exit(1);
+}
+// The consumer bundle: build App.tsx with every joy package bundled in, then render the bundled App.
+await build({
+  root: process.cwd(),
+  configFile: false,
+  logLevel: 'error',
+  plugins: [react()],
+  ssr: { noExternal: [/^@montionugera\//] },
+  build: { ssr: 'src/App.tsx', outDir: 'dist-ssr', emptyOutDir: true },
+});
+const bundled = await import(new URL('./dist-ssr/App.js', import.meta.url).href);
+if (bundled.joyReactExports !== joyReactKeys) {
+  console.error('ssr-check: the bundled joy-react barrel has', bundled.joyReactExports, 'exports, the package has', joyReactKeys);
+  process.exit(1);
+}
+const appHtml = renderToStaticMarkup(h(bundled.App));
+const appMissing = [...soundNeedles, `data-joy-react-exports="${joyReactKeys}"`].filter((needle) => !appHtml.includes(needle));
+if (appMissing.length > 0) {
+  console.error('ssr-check: the bundled App markup is missing:', appMissing);
+  process.exit(1);
+}
+console.log('ssr-check: bundled App keeps all', joyReactKeys, 'joy-react exports');
 
 const themeCss = fs.readFileSync(fileURLToPath(import.meta.resolve('@montionugera/joy-tokens/theme.css')), 'utf8');
 if (!themeCss.includes('--joy-surface-canvas')) {
@@ -311,6 +360,20 @@ const checkPlushHtml = (where, html, urlPattern) => {
   }
   console.log(`ssr-svelte-check: ${where} plush YojiRig href:`, href);
 };
+// SoundTile draws Waveform, SoundController at 30% draws Volume1 and Music: icons added in joy-icons 0.3.1.
+const soundMarkup = (render, lib) =>
+  render(lib.SoundTile, { props: { title: 'Win chime', category: 'SFX', duration: '0:02' } }).body +
+  render(lib.SoundController, { props: { sfxVolume: 30 } }).body;
+const checkSoundHtml = (where, html) => {
+  const needles = ['joy-sound-tile', '<path d="M10 3v18"', 'joy-sound-controller', '<path d="M15.54 8.46a5 5 0 0 1 0 7.07"', '<path d="M9 18V5l12-2v13"'];
+  const missing = needles.filter((needle) => !html.includes(needle));
+  if (missing.length > 0) {
+    console.error(`ssr-svelte-check: ${where} SoundTile/SoundController markup is missing`, missing, 'in', html);
+    process.exit(1);
+  }
+  console.log(`ssr-svelte-check: ${where} rendered SoundTile and SoundController`);
+};
+let joySvelteKeys = 0;
 const ssrConfig = {
   root: process.cwd(),
   configFile: false,
@@ -347,6 +410,12 @@ try {
     }
   }
   console.log('ssr-svelte-check: rendered Badge:', body);
+  joySvelteKeys = Object.keys(mod).length;
+  if (joySvelteKeys === 0) {
+    console.error('ssr-svelte-check: the joy-svelte barrel exports nothing');
+    process.exit(1);
+  }
+  checkSoundHtml('Vite dev SSR', soundMarkup(render, mod));
   const mascots = await server.ssrLoadModule('@montionugera/joy-mascots');
   const mascotHtml = render(mascots.Mascot, { props: { name: 'rex', pose: 'cheer', label: 'Rex' } }).body;
   if (!mascotHtml.includes('rex-cheer')) {
@@ -382,15 +451,27 @@ try {
 
 // Production SSR: vite build --ssr, then run the built server bundle.
 await build({ ...ssrConfig, build: { ssr: 'yoji-ssr-entry.js', outDir: 'dist-ssr', emptyOutDir: true } });
-const { html: builtHtml } = await import(new URL('./dist-ssr/yoji-ssr-entry.js', import.meta.url).href);
+const { html: builtHtml, joySvelteExports, soundHtml } = await import(new URL('./dist-ssr/yoji-ssr-entry.js', import.meta.url).href);
 checkPlushHtml('vite build --ssr', builtHtml, /^\/assets\/yoji-fluffy-octopus-[\w-]+\.webp$/);
+if (joySvelteExports !== joySvelteKeys) {
+  console.error('ssr-svelte-check: the bundled joy-svelte barrel has', joySvelteExports, 'exports, the package has', joySvelteKeys);
+  process.exit(1);
+}
+checkSoundHtml('vite build --ssr', soundHtml);
+console.log('ssr-svelte-check: bundled entry keeps all', joySvelteKeys, 'joy-svelte exports');
 EOF
 
 cat > "$app/yoji-ssr-entry.js" << 'EOF'
 import { render } from 'svelte/server';
 import { YojiRig } from '@montionugera/joy-mascots';
+import * as JoySvelte from '@montionugera/joy-svelte';
 
 export const html = render(YojiRig, { props: { finish: 'plush', shape: 'octopus', label: 'Yoji' } }).body;
+// joy-svelte has sideEffects: false, so a bare import * is tree-shaken; reading its keys keeps every export in the bundle.
+export const joySvelteExports = Object.keys(JoySvelte).length;
+export const soundHtml =
+  render(JoySvelte.SoundTile, { props: { title: 'Win chime', category: 'SFX', duration: '0:02' } }).body +
+  render(JoySvelte.SoundController, { props: { sfxVolume: 30 } }).body;
 EOF
 
 echo "==> 5/7 Installing the tarballs"
@@ -421,7 +502,7 @@ echo "==> 6/7 Type-checking and building the consumer app"
 ls "$app"/dist/assets/rex-cheer*.webp >/dev/null || fail "the built app has no rex-cheer picture"
 grep -rq -e '--joy-surface-canvas' "$app/dist/assets" || fail "the built CSS does not contain the joy-tokens theme"
 
-echo "==> 7/7 Rendering Button, Tabs, the Check icon and BrandMark"
+echo "==> 7/7 Rendering Button, Tabs, the Check icon, BrandMark, SoundTile and SoundController, unbundled and bundled"
 (cd "$app" && node ssr-check.mjs)
 
 echo "==> 7b/7 Server-rendering joy-svelte through Vite"
