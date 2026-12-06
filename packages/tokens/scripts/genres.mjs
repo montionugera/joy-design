@@ -5,7 +5,13 @@
 
 // Pure monochrome SVG masks (applied via CSS mask / -webkit-mask with background-color: var(--joy-*))
 // so every ornament 100% aligns with the active Joy design tokens in both Light and Dark modes.
-import { withSelectChevron } from "./color.mjs";
+import { withSelectChevron as chevron } from "./color.mjs";
+
+const withFocusRingOutline = (entries) => ({
+  ...entries,
+  "focus-ring": `2px solid ${entries["focus-ring"]}`,
+});
+const withSelectChevron = (entries) => chevron(withFocusRingOutline(entries));
 
 export const SVG_ORNAMENTS = {
   // 1. Ragnarok Origin "Videos" Asymmetric Double-Rhombus Watermark Mask
@@ -489,8 +495,7 @@ export const genrePresets = {
     axes: {
       "font-family-heading":
         "'Baloo 2', 'Mali', 'Fredoka', var(--joy-font-family-sans)",
-      "font-family-sans":
-        "'Nunito', 'Anuphan', system-ui, sans-serif",
+      "font-family-sans": "'Nunito', 'Anuphan', system-ui, sans-serif",
       "letter-spacing-heading": "0",
       "text-transform-heading": "none",
       "radius-card": "22px",

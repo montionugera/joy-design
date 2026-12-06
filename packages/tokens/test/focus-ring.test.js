@@ -69,3 +69,35 @@ test("every outline: none rule has a 2px focus ring on the control or its focus-
   }
   assert.deepEqual(missing, []);
 });
+
+const OUTLINE_SHORTHAND =
+  /^(\d+(?:\.\d+)?)px\s+(solid|dashed|dotted|double|groove|ridge|inset|outset)\s+(#[0-9a-fA-F]{3,8}|rgba?\([^)]*\)|hsla?\([^)]*\)|var\([^)]*\))$/;
+const declarationsIn = (file) =>
+  [
+    ...fs
+      .readFileSync(path.resolve("dist", file), "utf8")
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .matchAll(/--joy-focus-ring:\s*([^;}]+)[;}]/g),
+  ].map((m) => m[1].trim());
+
+for (const file of ["tokens.css", "presets.css", "theme.css", "genres.css"]) {
+  test(`every --joy-focus-ring in ${file} is a >=2px outline shorthand, never a bare color`, () => {
+    const values = declarationsIn(file);
+    assert.ok(values.length > 0, `${file} has no --joy-focus-ring`);
+    for (const v of values) {
+      const m = OUTLINE_SHORTHAND.exec(v);
+      assert.ok(
+        m,
+        `${file}: --joy-focus-ring "${v}" is not '<width>px <style> <color>'`,
+      );
+      assert.ok(
+        Number(m[1]) >= 2,
+        `${file}: --joy-focus-ring "${v}" is under 2px`,
+      );
+    }
+  });
+}
+
+test("genres.css emits at least 21 valid --joy-focus-ring declarations", () => {
+  assert.ok(declarationsIn("genres.css").length >= 21);
+});
