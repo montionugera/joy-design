@@ -20,10 +20,10 @@ const REPO_URL = 'git+https://github.com/montionugera/joy-design.git';
 // F-107 + F-108: joy-tokens 0.3.1 (F-107 polish, F-108 mascot color ramps), joy-react/svelte 0.3.1 (F-107), joy-mascots 0.2.0 (F-108 YojiRig).
 // F-110: joy-brand 0.4.0 (56 SFX cues), joy-mascots 0.3.0 (plush, 16 shapes, ./rig); F-112: joy-mascots 0.3.1 (eyeTone); F-113: joy-mascots 0.3.2 (bubble thinking dots --joy-text-secondary).
 // F-115: joy-react/svelte 0.3.2 (WAI-ARIA 1.2 fixes: Cascader, TreeSelect, TimePicker, DateRangePicker, Tag, Upload).
-// F-116 + F-117: joy-tokens 0.3.2 (select chevron), joy-react/svelte 0.3.3 (picker a11y), joy-icons 0.3.1 (Waveform, Volume1, Music shipped unbumped in e4951cf3).
+// F-118: joy-tokens 0.3.3 (genre --joy-focus-ring outline shorthand). F-116 + F-117: joy-tokens 0.3.2 (select chevron), joy-react/svelte 0.3.3 (picker a11y), joy-icons 0.3.1 (Waveform, Volume1, Music shipped unbumped in e4951cf3).
 // `sources` are the package-relative paths whose commits must be released by a version bump (see the drift guard below).
 const PUBLISHED = [
-  { dir: 'tokens', name: '@montionugera/joy-tokens', version: '0.3.2', sources: ['build.js', 'src', 'scripts'], license: 'MIT', sideEffects: ['**/*.css'], files: ['dist'] },
+  { dir: 'tokens', name: '@montionugera/joy-tokens', version: '0.3.3', sources: ['build.js', 'src', 'scripts'], license: 'MIT', sideEffects: ['**/*.css'], files: ['dist'] },
   { dir: 'icons', name: '@montionugera/joy-icons', version: '0.3.1', sources: ['src'], license: 'SEE LICENSE IN PROVENANCE.md', sideEffects: false, files: ['dist', 'src/index.ts', 'src/index.d.ts', 'src/*.svelte', 'PROVENANCE.md'] },
   { dir: 'brand', name: '@montionugera/joy-brand', version: '0.4.0', sources: ['src', 'assets', 'build.js'], license: 'SEE LICENSE IN PROVENANCE.md', sideEffects: false, files: ['src', 'assets', 'PROVENANCE.md'] },
   { dir: 'react', name: '@montionugera/joy-react', version: '0.3.3', sources: ['src'], license: 'MIT', sideEffects: false, files: ['dist'] },

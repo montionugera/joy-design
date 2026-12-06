@@ -136,8 +136,8 @@ test("package exports expose tokens.css, presets.css and components/*", () => {
   const pkg = JSON.parse(
     fs.readFileSync(path.resolve(__dirname, "../package.json"), "utf8"),
   );
-  // F-116 (theme-aware select chevron) ships in joy-tokens 0.3.2.
-  assert.strictEqual(pkg.version, "0.3.2");
+  // F-118 (genre focus-ring outline shorthand) ships in joy-tokens 0.3.3.
+  assert.strictEqual(pkg.version, "0.3.3");
   assert.strictEqual(pkg.exports["./theme.css"], "./dist/theme.css");
   assert.strictEqual(pkg.exports["./tokens.css"], "./dist/tokens.css");
   assert.strictEqual(pkg.exports["./presets.css"], "./dist/presets.css");
