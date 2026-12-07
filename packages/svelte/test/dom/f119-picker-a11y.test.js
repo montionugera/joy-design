@@ -153,6 +153,15 @@ for (const key of ['Enter', ' ']) {
   });
 }
 
+test('svelte TreeSelect multiple: clicking a tag label or the field padding opens the popup', async () => {
+  const r = render(TreeSelect, { treeData: tree, multiple: true, value: ['a'] });
+  const tag = r.target.querySelector('.joy-treeselect__tag > span');
+  tag.click();
+  await settle();
+  assert.strictEqual(r.cb().getAttribute('aria-expanded'), 'true');
+  r.done();
+});
+
 test('svelte TimePicker: id, aria-label and aria-labelledby land on the combobox, not the wrapper', () => {
   let r = render(TimePicker, { id: 'tp', 'aria-label': 'Start time' });
   assert.strictEqual(r.cb().id, 'tp');

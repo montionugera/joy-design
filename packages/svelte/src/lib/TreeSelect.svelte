@@ -342,7 +342,12 @@
 	{...rest}
 >
 	<!-- Trigger Input -->
-	<div class="joy-treeselect__field {multiple ? 'joy-treeselect__field--multiple' : ''}">
+	<!-- Clicks on tags or field padding open the popup too; keyboard users reach the combobox itself. -->
+	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+	<div
+		class="joy-treeselect__field {multiple ? 'joy-treeselect__field--multiple' : ''}"
+		onclick={() => !disabled && (open = !open)}
+	>
 		{#if multiple && selectedArray.length > 0}
 			<span class="joy-treeselect__tags">
 				{#each selectedArray as val}
@@ -373,7 +378,6 @@
 			aria-haspopup="tree"
 			tabindex={disabled ? -1 : 0}
 			class="joy-treeselect__control"
-			onclick={() => !disabled && (open = !open)}
 			onkeydown={handleKeyDown}
 		>
 			{#if !multiple && selectedValue}

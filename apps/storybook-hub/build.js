@@ -938,12 +938,12 @@ const hubCascaderInteractive = (id = "demo-cascader") => {
 
 const hubTreeSelectInteractive = (id = "demo-treeselect") => {
   return `<div class="joy-treeselect" id="${id}" style="position: relative; width: 100%;">
-    <div class="joy-treeselect__field joy-treeselect__field--multiple">
+    <div class="joy-treeselect__field joy-treeselect__field--multiple" onclick="toggleHubTreeSelect('${id}')">
       <span class="joy-treeselect__tags" id="${id}-tags">
         <span class="joy-treeselect__tag" data-val="research">Research<button type="button" class="joy-treeselect__tag-remove" aria-label="Remove Research" onclick="removeHubTreeTag(event, '${id}', 'research')">${closeIcon}</button></span>
         <span class="joy-treeselect__tag" data-val="quant">Quant Core<button type="button" class="joy-treeselect__tag-remove" aria-label="Remove Quant Core" onclick="removeHubTreeTag(event, '${id}', 'quant')">${closeIcon}</button></span>
       </span>
-      <div class="joy-treeselect__control" role="combobox" aria-label="Markets" aria-haspopup="tree" aria-controls="${id}-panel" aria-expanded="false" tabindex="0" onclick="toggleHubTreeSelect('${id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleHubTreeSelect('${id}');}">
+      <div class="joy-treeselect__control" role="combobox" aria-label="Markets" aria-haspopup="tree" aria-controls="${id}-panel" aria-expanded="false" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleHubTreeSelect('${id}');}">
         <span class="joy-treeselect__arrow" aria-hidden="true">${chevronDown}</span>
       </div>
       <button type="button" class="joy-treeselect__clear" aria-label="Clear selection" onclick="clearHubTreeSelect(event, '${id}')">${closeIcon}</button>
@@ -5789,10 +5789,10 @@ ${navigationHtml}
         <button type="button" class="joy-button joy-button--outline joy-button--sm" id="fin-mode-toggle" aria-pressed="false" onclick="toggleFinMode(this)"><span class="joy-button__label">Colorblind mode: off</span></button>
         <div id="fin-showcase" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--joy-space-2); margin-top: var(--joy-space-3);">
             <div style="display: flex; align-items: center; justify-content: space-between; gap: var(--joy-space-2); padding: var(--joy-space-2) var(--joy-space-3); border-radius: var(--joy-radius-sm); background: var(--joy-fin-up-bg); color: var(--joy-fin-up);"><code>--joy-fin-up</code><strong>UP +1.24%</strong></div>
-            <div style="display: flex; align-items: center; justify-content: space-between; gap: var(--joy-space-2); padding: var(--joy-space-2) var(--joy-space-3); border-radius: var(--joy-radius-sm); background: var(--joy-fin-down-bg); color: var(--joy-fin-down);"><code>--joy-fin-down</code><strong>DOWN +1.24%</strong></div>
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: var(--joy-space-2); padding: var(--joy-space-2) var(--joy-space-3); border-radius: var(--joy-radius-sm); background: var(--joy-fin-down-bg); color: var(--joy-fin-down);"><code>--joy-fin-down</code><strong>DOWN -1.24%</strong></div>
             <div style="display: flex; align-items: center; justify-content: space-between; gap: var(--joy-space-2); padding: var(--joy-space-2) var(--joy-space-3); border-radius: var(--joy-radius-sm); background: var(--joy-fin-long-bg); color: var(--joy-fin-long);"><code>--joy-fin-long</code><strong>LONG +1.24%</strong></div>
-            <div style="display: flex; align-items: center; justify-content: space-between; gap: var(--joy-space-2); padding: var(--joy-space-2) var(--joy-space-3); border-radius: var(--joy-radius-sm); background: var(--joy-fin-short-bg); color: var(--joy-fin-short);"><code>--joy-fin-short</code><strong>SHORT +1.24%</strong></div>
-            <div style="display: flex; align-items: center; justify-content: space-between; gap: var(--joy-space-2); padding: var(--joy-space-2) var(--joy-space-3); border-radius: var(--joy-radius-sm); background: var(--joy-fin-flat-bg); color: var(--joy-fin-flat);"><code>--joy-fin-flat</code><strong>FLAT +1.24%</strong></div>
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: var(--joy-space-2); padding: var(--joy-space-2) var(--joy-space-3); border-radius: var(--joy-radius-sm); background: var(--joy-fin-short-bg); color: var(--joy-fin-short);"><code>--joy-fin-short</code><strong>SHORT -1.24%</strong></div>
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: var(--joy-space-2); padding: var(--joy-space-2) var(--joy-space-3); border-radius: var(--joy-radius-sm); background: var(--joy-fin-flat-bg); color: var(--joy-fin-flat);"><code>--joy-fin-flat</code><strong>FLAT 0.00%</strong></div>
         </div>
 
         <h3 style="margin-top: 24px;" id="tokens-border-alpha-heading">Border Alpha</h3>

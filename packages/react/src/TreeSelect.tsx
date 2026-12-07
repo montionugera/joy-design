@@ -393,7 +393,10 @@ export const TreeSelect = React.forwardRef<HTMLDivElement, TreeSelectProps>(
         {...rest}
       >
         {/* Selector Input Trigger */}
-        <div className={cx('joy-treeselect__field', multiple && 'joy-treeselect__field--multiple')}>
+        <div
+          className={cx('joy-treeselect__field', multiple && 'joy-treeselect__field--multiple')}
+          onClick={() => !disabled && setOpen((o) => !o)}
+        >
           {multiple && Array.isArray(selectedValue) && selectedValue.length > 0 && (
             <span className="joy-treeselect__tags">
               {selectedValue.map((val) => (
@@ -424,7 +427,6 @@ export const TreeSelect = React.forwardRef<HTMLDivElement, TreeSelectProps>(
             aria-haspopup="tree"
             tabIndex={disabled ? -1 : 0}
             className="joy-treeselect__control"
-            onClick={() => !disabled && setOpen((o) => !o)}
             onKeyDown={handleKeyDown}
           >
             {!multiple && selectedValue ? (

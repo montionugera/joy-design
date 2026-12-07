@@ -5338,6 +5338,7 @@ h1, h2, h3, .joy-display {
 }
 .joy-time-picker__trigger {
   cursor: pointer;
+  border-radius: var(--joy-radius-control);
 }
 .joy-time-picker__trigger:focus-visible {
   outline: var(--joy-focus-ring);
@@ -6233,9 +6234,9 @@ h1, h2, h3, .joy-display {
   border-color: var(--joy-border-focus);
 }
 .joy-treeselect__field--multiple .joy-treeselect__control {
-  flex: 1;
+  flex: 1 1 var(--joy-space-4);
   width: auto;
-  min-width: var(--joy-space-10);
+  min-width: var(--joy-space-4);
   min-height: 28px;
   padding: 0;
   background: transparent;
@@ -6247,6 +6248,17 @@ h1, h2, h3, .joy-display {
 }
 .joy-treeselect--disabled .joy-treeselect__field--multiple .joy-treeselect__control {
   background: transparent;
+}
+.joy-cascader__field:has(> .joy-cascader__clear) .joy-cascader__control,
+.joy-treeselect__field:has(> .joy-treeselect__clear) .joy-treeselect__control,
+.joy-treeselect__field--multiple:has(> .joy-treeselect__clear) {
+  padding-right: calc(var(--joy-space-8) + var(--joy-space-6) + var(--joy-space-1));
+}
+.joy-treeselect__field--multiple:has(> .joy-treeselect__clear) .joy-treeselect__control {
+  padding-right: 0;
+}
+.joy-treeselect__field--multiple > .joy-treeselect__tags {
+  display: contents;
 }
 .joy-treeselect__clear:hover,
 .joy-cascader__clear:hover {

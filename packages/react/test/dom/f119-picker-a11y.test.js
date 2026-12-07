@@ -147,6 +147,14 @@ for (const key of ['Enter', ' ']) {
   });
 }
 
+test('react TreeSelect multiple: clicking a tag label or the field padding opens the popup', async () => {
+  const r = await render(TreeSelect, { treeData: tree, multiple: true, value: ['a'] });
+  const tag = r.target.querySelector('.joy-treeselect__tag > span');
+  await act(async () => tag.click());
+  assert.strictEqual(r.cb().getAttribute('aria-expanded'), 'true');
+  await r.done();
+});
+
 test('react TimePicker: id, aria-label and aria-labelledby land on the combobox, not the wrapper', async () => {
   let r = await render(TimePicker, { id: 'tp', 'aria-label': 'Start time' });
   assert.strictEqual(r.cb().id, 'tp');

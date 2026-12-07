@@ -46,6 +46,8 @@ Design references: **`DESIGN.md`** holds the visual system in the Google Stitch 
 
 Import the stylesheet once: `import '@montionugera/joy-tokens/theme.css'`. Light is the default. `data-theme="dark"` or `data-theme="light"` on `<html>` always wins. Without the attribute, `@media (prefers-color-scheme: dark)` applies dark through `:root:not([data-theme="light"])`. Set the attribute before first paint to avoid a flash. Components and charts repaint when it changes; charts also listen for the `joy-theme-change` event.
 
+Each theme block also declares `color-scheme`, so native controls and scrollbars follow it. 0.3.4 adds `--joy-border-alpha-{subtle,default,strong}` translucent hairlines (decorative separators only), FinUI price-polarity tokens `--joy-fin-{up,down,long,short,flat}` with matching `-bg` surfaces (independent of `--joy-status-*`; set `data-fin-mode="colorblind"` on the same element as `data-theme` or a descendant for an Okabe-Ito blue/orange pair), and the warm-neutral `data-palette="linear"` preset.
+
 Lighter alternative (0.3.0): `@montionugera/joy-tokens/tokens.css` (variables + light/dark only, under 24 KB), `presets.css` (the `data-palette` presets) and `components/<block>.css` (one file per `.joy-<block>`). Load them in this order: `tokens.css`, `presets.css` if used, `components/base.css` (keyframes and utilities), `components/overlay.css` before any popover/dropdown/popconfirm file (they share specificity with `.joy-overlay` and must come after it), then the components you render. `theme.css` stays the full bundle with every 0.2.x selector.
 
 ### Tailwind v4
