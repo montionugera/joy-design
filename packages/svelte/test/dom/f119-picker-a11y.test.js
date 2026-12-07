@@ -183,6 +183,30 @@ test('svelte TimePicker: id, aria-label and aria-labelledby land on the combobox
   r.done();
 });
 
+test('svelte TimePicker: trigger is a native button that a label[for] resolves to', async () => {
+  const lab = document.createElement('label');
+  lab.htmlFor = 'tp';
+  document.body.append(lab);
+  const r = render(TimePicker, { id: 'tp', value: '10:20:30' });
+  const t = r.cb();
+  assert.strictEqual(t.tagName, 'BUTTON');
+  assert.strictEqual(t.getAttribute('type'), 'button');
+  assert.strictEqual(document.getElementById(lab.htmlFor), t);
+  assert.strictEqual(lab.control, t, 'label for resolves natively to the labelable button trigger');
+  await press(t, 'Enter');
+  assert.strictEqual(t.getAttribute('aria-expanded'), 'true');
+  await press(t, 'Enter');
+  assert.strictEqual(t.getAttribute('aria-expanded'), 'false');
+  await press(t, ' ');
+  assert.strictEqual(t.getAttribute('aria-expanded'), 'true');
+  r.done();
+  lab.remove();
+  const d = render(TimePicker, { disabled: true });
+  assert.strictEqual(d.cb().disabled, true);
+  assert.strictEqual(d.cb().hasAttribute('tabindex'), false);
+  d.done();
+});
+
 test('svelte TreeSelect: plain mount raises no effect_update_depth_exceeded', async () => {
   const seen = [];
   const original = console.error;

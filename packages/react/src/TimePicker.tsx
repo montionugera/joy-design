@@ -37,7 +37,7 @@ export const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
     const [isOpen, setIsOpen] = React.useState(false);
     const [activeCol, setActiveCol] = React.useState<number>(0);
 
-    const triggerRef = React.useRef<HTMLDivElement>(null);
+    const triggerRef = React.useRef<HTMLButtonElement>(null);
     const panelRef = React.useRef<HTMLDivElement>(null);
     const panelId = `${React.useId()}-panel`;
 
@@ -116,11 +116,12 @@ export const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
         className={cx('joy-time-picker', disabled && 'joy-time-picker--disabled', className)}
         {...rest}
       >
-        <div
+        <button
+          type="button"
           ref={triggerRef}
           id={id}
           className={cx('joy-input-wrapper', 'joy-time-picker__trigger', disabled && 'joy-input-wrapper--disabled')}
-          aria-disabled={disabled || undefined}
+          disabled={disabled}
           onClick={() => {
             if (!disabled) setIsOpen((prev) => !prev);
           }}
@@ -130,7 +131,9 @@ export const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
               setIsOpen(true);
             }
           }}
-          tabIndex={disabled ? -1 : 0}
+          onKeyUp={(e) => {
+            if (e.key === ' ') e.preventDefault();
+          }}
           role="combobox"
           aria-label={ariaLabel ?? (ariaLabelledby ? undefined : 'Select time')}
           aria-labelledby={ariaLabelledby}
@@ -146,7 +149,7 @@ export const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
           <span className="joy-input-wrapper__suffix" aria-hidden="true">
             <Clock />
           </span>
-        </div>
+        </button>
 
         {isOpen && (
           <div

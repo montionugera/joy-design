@@ -91,26 +91,9 @@ test('F-108 YojiRig body ramps: 500 is the exact launch hex, 300 lighter and 700
   }
 });
 
-// F-119 keys are hand-authored hex in tokens.json (user guardrail: no ramps.mjs edits); everything else stays generated.
-// shortcut: re-running ramps.mjs drops these keys, port them into ramps.mjs when the guardrail lifts.
-const handAuthored = (t) => {
-  const c = structuredClone(t);
-  for (const mode of ['light', 'dark']) {
-    delete c.semantic[mode]['border-alpha'];
-    delete c.semantic[mode].fin;
-  }
-  delete c['fin-colorblind'];
-  delete c.preset.linear;
-  return c;
-};
-
 test('src/tokens.json equals the generator output (it is GENERATED: edit scripts/ramps.mjs, never the JSON)', () => {
   const committed = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../src/tokens.json'), 'utf8'));
-  for (const mode of ['light', 'dark']) {
-    assert.ok(committed.semantic[mode]['border-alpha'] && committed.semantic[mode].fin, `F-119 ${mode} groups present`);
-  }
-  assert.ok(committed['fin-colorblind'] && committed.preset.linear, 'F-119 fin-colorblind and preset.linear present');
-  assert.deepStrictEqual(handAuthored(committed), generateAllTokens(), 'run `node packages/tokens/scripts/ramps.mjs` and commit the result; hand edits and generator drift both fail here');
+  assert.deepStrictEqual(committed, generateAllTokens(), 'run `node packages/tokens/scripts/ramps.mjs` and commit the result; hand edits and generator drift both fail here');
 });
 
 test('F-038 D2b: generator defines the dark hairline and status fills (survive regeneration)', () => {

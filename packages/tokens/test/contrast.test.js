@@ -864,7 +864,7 @@ test("F-103 overlay surface: dark overlay is navy.500 (not the card), and overla
   assert.deepStrictEqual(failures, []);
 });
 
-test("F-119 FinUI polarity: every fg >= 4.5:1 on its own -bg and on card/canvas/sunken, default and colorblind, light and dark (+ linear dark)", () => {
+test("F-119/F-120 FinUI polarity: every fg >= 4.5:1 on its own -bg and on canvas/card/sunken of all 8 presets, default and colorblind, light and dark", () => {
   const css = fs.readFileSync(path.resolve(__dirname, "../dist/theme.css"), "utf8");
   const tokensJson = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../src/tokens.json"), "utf8"));
   const { light, dark } = parseCssTokens(css);
@@ -873,11 +873,14 @@ test("F-119 FinUI polarity: every fg >= 4.5:1 on its own -bg and on card/canvas/
     assert.ok(m, `missing block ${re}`);
     return Object.fromEntries([...m[1].matchAll(/(--joy-[\w-]+)\s*:\s*([^;]+);/g)].map((d) => [d[1], d[2].trim()]));
   };
-  const cbLight = block(/\[data-fin-mode="colorblind"\]\s*\{([^}]+)\}/);
-  const cbDark = block(/\[data-theme="dark"\] \[data-fin-mode="colorblind"\], \[data-theme="dark"\]\[data-fin-mode="colorblind"\]\s*\{([^}]+)\}/);
+  const cbLight = block(/(?:^|\n)\[data-fin-mode="colorblind"\]\s*\{([^}]+)\}/);
+  const cbDark = block(/\[data-theme="dark"\] \[data-fin-mode="colorblind"\], \[data-theme="dark"\]\[data-fin-mode="colorblind"\], \[data-fin-mode="colorblind"\] \[data-theme="dark"\]\s*\{([^}]+)\}/);
   const cbMedia = block(/:root:not\(\[data-theme="light"\]\) \[data-fin-mode="colorblind"\], :root:not\(\[data-theme="light"\]\)\[data-fin-mode="colorblind"\]\s*\{([^}]+)\}/);
   assert.deepStrictEqual(cbMedia, cbDark, "media-dark colorblind block mirrors [data-theme=dark]");
-  const linearDark = tokensJson.preset.linear.dark;
+  assert.ok(!css.includes('[data-fin-mode="colorblind"] [data-theme="light"]'), "no colorblind light reset: a nested light region keeps dark surfaces");
+  assert.strictEqual(cbLight["--joy-fin-down"], "#a63a00", "light colorblind fin-down is Umi-locked #a63a00");
+  const presetKeys = ["classic", "bauhaus-primary", "clay-court", "nordic-slate", "verdant-lawn", "outdoor", "modern", "linear"];
+  assert.deepStrictEqual(Object.keys(tokensJson.preset), presetKeys, "all 8 presets covered");
 
   const failures = [];
   const check = (label, fg, bg) => {
@@ -892,9 +895,11 @@ test("F-119 FinUI polarity: every fg >= 4.5:1 on its own -bg and on card/canvas/
         const fg = v[`--joy-fin-${s}`];
         check(`${mode}/${variant} fin-${s} on fin-${s}-bg`, fg, v[`--joy-fin-${s}-bg`]);
         for (const surf of ["card", "canvas", "sunken"]) check(`${mode}/${variant} fin-${s} on surface-${surf}`, fg, t[`--joy-surface-${surf}`]);
-        if (mode === "dark") {
-          for (const surf of ["sunken", "canvas", "card", "raised"]) check(`linear dark/${variant} fin-${s} on surface-${surf}`, fg, linearDark[`surface-${surf}`]);
+        for (const key of presetKeys) {
+          const p = tokensJson.preset[key][mode] ?? {};
+          for (const surf of ["canvas", "card", "sunken"]) check(`${key} ${mode}/${variant} fin-${s} on surface-${surf}`, fg, p[`surface-${surf}`] ?? t[`--joy-surface-${surf}`]);
         }
+        if (mode === "dark") check(`linear dark/${variant} fin-${s} on surface-raised`, fg, tokensJson.preset.linear.dark["surface-raised"]);
       }
     }
   }
