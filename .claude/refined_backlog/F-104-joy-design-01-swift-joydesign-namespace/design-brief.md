@@ -1,7 +1,0 @@
-# Design Brief: F-104 JOY-DESIGN-01 Swift JoyDesign namespace from tokens.json + F-102 WCAG gap-fill (`I-115`)
-
-- **Source:** the approved Ultracode brief from Umi (UX/UI), `OpenBot/Shared/platform/brief-joy-design-wcag-swift-ultracode.md`, restated in `spec.md`.
-- **Direction:** no new visual language. The Swift `JoyDesign` namespace (a dark navy surface for the macOS/iOS tools) drops the off-brand web gold `#FFD700` in favour of the canonical brand gold from `tokens.json`. Accent, hover, pressed and focus colours come from `semantic.dark.accent.*` / `border.focus` (gold.300 `#DAB362`). Surfaces, text and borders come from `semantic.dark.*`, and ramp steps from `color.navy` / `color.gold`.
-- **Swift components:** the `JoyBadge` `.gold` tone uses `Colors.primary`; `.bronze` uses `Palette.gold400`. Gold stays the brighter, primary tone, and every badge tone keeps text contrast of at least 4.5:1 on `background` and `surface`. `bronze*` / `sand*` stay as deprecated aliases so consumers keep compiling.
-- **Behaviour:** the Popconfirm popover (`role="alertdialog"`) traps Tab / Shift+Tab inside itself in Svelte and React. The first action gets initial focus with `preventScroll`. Escape, confirm, cancel and an outside click all return focus to the trigger. Nothing changes visually: the existing `--joy-focus-ring` (2px, contrast-tested) is used throughout.
-- **Parity:** the Svelte 5 and React 19 twins change together, and `scripts/parity-check.mjs` passes.
