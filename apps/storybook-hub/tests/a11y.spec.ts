@@ -153,6 +153,31 @@ for (const surface of surfaces) {
   }
 }
 
+// F-119: picker demos mirror contract C2 (Clear / tag-remove are siblings of the combobox, which is named).
+const pickerDemos = [
+  { name: "Cascader", view: "select", scope: "#demo-cascader" },
+  { name: "TreeSelect", view: "select", scope: "#demo-treeselect" },
+  { name: "TimePicker", view: "forms", scope: "#view-forms .joy-time-picker" },
+];
+
+for (const demo of pickerDemos) {
+  for (const theme of themes) {
+    test(`F-119: ${demo.name} demo has no nested-interactive or unnamed combobox (${theme})`, async ({
+      page,
+    }) => {
+      await page.goto(`/#${demo.view}`);
+      await expect(page.locator(`#view-${demo.view}`)).toHaveClass(/active/);
+      await setTheme(page, theme);
+      await settle(page);
+      const { violations } = await new AxeBuilder({ page })
+        .include(demo.scope)
+        .withRules(["nested-interactive", "aria-input-field-name"])
+        .analyze();
+      expect(violations.map((v) => v.id)).toEqual([]);
+    });
+  }
+}
+
 test("CommandPalette demo: Tab stays inside, Escape closes and returns focus to the opener", async ({
   page,
 }) => {

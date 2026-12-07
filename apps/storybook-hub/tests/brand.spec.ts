@@ -89,6 +89,28 @@ test("F-043: brand asset downloads are real images", async ({
   }
 });
 
+test("F-094: /design/#brand downloads resolve to real image payloads", async ({
+  page,
+}) => {
+  await page.goto("/design/#brand");
+  const hrefs = await page
+    .locator("#view-brand a[download]")
+    .evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).href));
+  expect(hrefs.length).toBeGreaterThanOrEqual(10);
+  for (const href of hrefs) {
+    const res = await page.request.get(href);
+    expect(res.status(), href).toBe(200);
+    expect(res.headers()["content-type"], href).toMatch(
+      /image\/(svg\+xml|png|x-icon|vnd\.microsoft\.icon)/,
+    );
+    const body = await res.body();
+    expect(body.length, href).toBeGreaterThan(0);
+    expect(body.subarray(0, 64).toString().toLowerCase(), href).not.toContain(
+      "<!doctype html",
+    );
+  }
+});
+
 // Fix round (final review Important #1): the shared .joy-button--outline sets its own `color`,
 // which used to win over the banner's `color: var(--joy-brand-ink-on-tile)`, so the secondary CTA
 // rendered dark ink (1.11:1 text, 1.91:1 border) on the navy tile in light theme. Both a

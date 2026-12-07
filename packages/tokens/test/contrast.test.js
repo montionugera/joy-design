@@ -3,7 +3,7 @@ import assert from "node:assert";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { contrastRatio, hexToOklch } from "../scripts/color.mjs";
+import { contrastRatio, hexToOklch, relativeLuminance } from "../scripts/color.mjs";
 import { parseCssTokens } from "./helpers/css-tokens.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -560,7 +560,7 @@ test("WCAG 2.2 AA Contrast Gate for Semantic Tokens", () => {
   );
 });
 
-test("WCAG 2.2 AA Contrast Gate across all 6 Palette Presets (Light & Dark) - 132 Pairs", () => {
+test("WCAG 2.2 AA Contrast Gate across 7 Palette Presets (Light & Dark) - 154 Pairs", () => {
   const cssPath = path.resolve(__dirname, "../dist/theme.css");
   const css = fs.readFileSync(cssPath, "utf8");
   const { light, dark } = parseCssTokens(css);
@@ -572,6 +572,7 @@ test("WCAG 2.2 AA Contrast Gate across all 6 Palette Presets (Light & Dark) - 13
     "nordic-slate",
     "verdant-lawn",
     "outdoor",
+    "linear",
   ];
   const failures = [];
   let totalChecked = 0;
@@ -701,8 +702,8 @@ test("WCAG 2.2 AA Contrast Gate across all 6 Palette Presets (Light & Dark) - 13
 
   assert.strictEqual(
     totalChecked,
-    132,
-    `Expected 132 contrast pairs checked, got ${totalChecked}`,
+    154,
+    `Expected 154 contrast pairs checked, got ${totalChecked}`,
   );
   assert.strictEqual(
     failures.length,
@@ -711,7 +712,7 @@ test("WCAG 2.2 AA Contrast Gate across all 6 Palette Presets (Light & Dark) - 13
   );
 });
 
-test("WCAG 2.2 AA Contrast & OKLCH Gate for modern preset (Light & Dark)", () => {
+for (const preset of ["modern", "linear"]) test(`WCAG 2.2 AA Contrast & OKLCH Gate for ${preset} preset (Light & Dark)`, () => {
   const cssPath = path.resolve(__dirname, "../dist/theme.css");
   const css = fs.readFileSync(cssPath, "utf8");
   const { light, dark } = parseCssTokens(css);
@@ -725,11 +726,11 @@ test("WCAG 2.2 AA Contrast & OKLCH Gate for modern preset (Light & Dark)", () =>
     return res;
   };
 
-  const lightMatch = /\[data-palette="modern"\],\s*:root\[data-palette="modern"\]\s*\{([^}]+)\}/.exec(css);
-  const darkMatch = /\[data-theme="dark"\]\[data-palette="modern"\],\s*\[data-theme="dark"\]\s*\[data-palette="modern"\]\s*\{([^}]+)\}/.exec(css);
+  const lightMatch = new RegExp(`\\[data-palette="${preset}"\\],\\s*:root\\[data-palette="${preset}"\\]\\s*\\{([^}]+)\\}`).exec(css);
+  const darkMatch = new RegExp(`\\[data-theme="dark"\\]\\[data-palette="${preset}"\\],\\s*\\[data-theme="dark"\\]\\s*\\[data-palette="${preset}"\\]\\s*\\{([^}]+)\\}`).exec(css);
 
-  assert.ok(lightMatch, "modern preset must have a light block in theme.css");
-  assert.ok(darkMatch, "modern preset must have a dark block in theme.css");
+  assert.ok(lightMatch, `${preset} preset must have a light block in theme.css`);
+  assert.ok(darkMatch, `${preset} preset must have a dark block in theme.css`);
 
   const pLight = { ...light, ...parseDecls(lightMatch[1]) };
   const pDark = { ...dark, ...parseDecls(darkMatch[1]) };
@@ -738,10 +739,10 @@ test("WCAG 2.2 AA Contrast & OKLCH Gate for modern preset (Light & Dark)", () =>
   const check = (modeName, t, fgKey, bgKey, min, label) => {
     const fg = t[fgKey];
     const bg = t[bgKey];
-    assert.ok(fg && bg, `[modern/${modeName}] missing ${fgKey} (${fg}) or ${bgKey} (${bg})`);
+    assert.ok(fg && bg, `[${preset}/${modeName}] missing ${fgKey} (${fg}) or ${bgKey} (${bg})`);
     const ratio = contrastRatio(fg, bg);
     if (ratio < min) {
-      failures.push(`[modern/${modeName}] ${label}: ${fgKey} (${fg}) on ${bgKey} (${bg}) = ${ratio.toFixed(2)}:1 < ${min}:1`);
+      failures.push(`[${preset}/${modeName}] ${label}: ${fgKey} (${fg}) on ${bgKey} (${bg}) = ${ratio.toFixed(2)}:1 < ${min}:1`);
     }
   };
 
@@ -816,19 +817,19 @@ test("WCAG 2.2 AA Contrast & OKLCH Gate for modern preset (Light & Dark)", () =>
     ]) {
       const gap = hueGap(warnHex, t[gKey]);
       if (gap < 25) {
-        failures.push(`[modern/${modeName}] warning (${warnHex}) hue gap vs ${gKey} (${t[gKey]}) = ${gap.toFixed(1)} deg < 25`);
+        failures.push(`[${preset}/${modeName}] warning (${warnHex}) hue gap vs ${gKey} (${t[gKey]}) = ${gap.toFixed(1)} deg < 25`);
       }
     }
     const redGap = hueGap(warnHex, t["--joy-status-danger-fg"]);
     if (redGap < 20) {
-      failures.push(`[modern/${modeName}] warning (${warnHex}) hue gap vs danger (${t["--joy-status-danger-fg"]}) = ${redGap.toFixed(1)} deg < 20`);
+      failures.push(`[${preset}/${modeName}] warning (${warnHex}) hue gap vs danger (${t["--joy-status-danger-fg"]}) = ${redGap.toFixed(1)} deg < 20`);
     }
 
     // Kintsugi seams must read as saturated gold in OKLCH (C >= 0.10, 70 <= H <= 95)
     for (const sKey of ["--joy-seam-a", "--joy-seam-b"]) {
       const { C, H } = hexToOklch(t[sKey]);
       if (C < 0.10 || H < 70 || H > 95) {
-        failures.push(`[modern/${modeName}] ${sKey} (${t[sKey]}) chroma=${C.toFixed(3)} hue=${H.toFixed(1)} outside gold band`);
+        failures.push(`[${preset}/${modeName}] ${sKey} (${t[sKey]}) chroma=${C.toFixed(3)} hue=${H.toFixed(1)} outside gold band`);
       }
     }
   }
@@ -836,7 +837,7 @@ test("WCAG 2.2 AA Contrast & OKLCH Gate for modern preset (Light & Dark)", () =>
   assert.strictEqual(
     failures.length,
     0,
-    `Modern preset contrast/OKLCH failures:\n${failures.join("\n")}`,
+    `${preset} preset contrast/OKLCH failures:\n${failures.join("\n")}`,
   );
 });
 
@@ -861,4 +862,66 @@ test("F-103 overlay surface: dark overlay is navy.500 (not the card), and overla
     }
   }
   assert.deepStrictEqual(failures, []);
+});
+
+test("F-119 FinUI polarity: every fg >= 4.5:1 on its own -bg and on card/canvas/sunken, default and colorblind, light and dark (+ linear dark)", () => {
+  const css = fs.readFileSync(path.resolve(__dirname, "../dist/theme.css"), "utf8");
+  const tokensJson = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../src/tokens.json"), "utf8"));
+  const { light, dark } = parseCssTokens(css);
+  const block = (re) => {
+    const m = re.exec(css);
+    assert.ok(m, `missing block ${re}`);
+    return Object.fromEntries([...m[1].matchAll(/(--joy-[\w-]+)\s*:\s*([^;]+);/g)].map((d) => [d[1], d[2].trim()]));
+  };
+  const cbLight = block(/\[data-fin-mode="colorblind"\]\s*\{([^}]+)\}/);
+  const cbDark = block(/\[data-theme="dark"\] \[data-fin-mode="colorblind"\], \[data-theme="dark"\]\[data-fin-mode="colorblind"\]\s*\{([^}]+)\}/);
+  const cbMedia = block(/:root:not\(\[data-theme="light"\]\) \[data-fin-mode="colorblind"\], :root:not\(\[data-theme="light"\]\)\[data-fin-mode="colorblind"\]\s*\{([^}]+)\}/);
+  assert.deepStrictEqual(cbMedia, cbDark, "media-dark colorblind block mirrors [data-theme=dark]");
+  const linearDark = tokensJson.preset.linear.dark;
+
+  const failures = [];
+  const check = (label, fg, bg) => {
+    assert.ok(/^#[0-9a-f]{6}$/i.test(fg) && /^#[0-9a-f]{6}$/i.test(bg), `${label}: non-hex ${fg} / ${bg}`);
+    const r = contrastRatio(fg, bg);
+    if (r < 4.5) failures.push(`${label}: ${fg} on ${bg} = ${r.toFixed(2)}:1 < 4.5:1`);
+  };
+  const sides = ["up", "down", "long", "short", "flat"];
+  for (const [mode, t, cb] of [["light", light, cbLight], ["dark", dark, cbDark]]) {
+    for (const [variant, v] of [["default", t], ["colorblind", { ...t, ...cb }]]) {
+      for (const s of sides) {
+        const fg = v[`--joy-fin-${s}`];
+        check(`${mode}/${variant} fin-${s} on fin-${s}-bg`, fg, v[`--joy-fin-${s}-bg`]);
+        for (const surf of ["card", "canvas", "sunken"]) check(`${mode}/${variant} fin-${s} on surface-${surf}`, fg, t[`--joy-surface-${surf}`]);
+        if (mode === "dark") {
+          for (const surf of ["sunken", "canvas", "card", "raised"]) check(`linear dark/${variant} fin-${s} on surface-${surf}`, fg, linearDark[`surface-${surf}`]);
+        }
+      }
+    }
+  }
+  assert.deepStrictEqual(Object.keys(cbLight).sort(), ["up", "down", "long", "short"].flatMap((s) => [`--joy-fin-${s}`, `--joy-fin-${s}-bg`]).sort(), "colorblind overrides up/down/long/short only; flat inherited");
+  assert.strictEqual(failures.length, 0, `FinUI contrast failures:\n${failures.join("\n")}`);
+});
+
+test("F-119 linear preset: warm ladder sunken < canvas < card <= raised, no #000, muted >= 4.5:1 on raised, accent >= 4.5:1 on canvas", () => {
+  const { linear, modern } = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../src/tokens.json"), "utf8")).preset;
+  for (const mode of ["light", "dark"]) {
+    assert.deepStrictEqual(Object.keys(linear[mode]), Object.keys(modern[mode]), `linear ${mode} key set equals modern`);
+    for (const [k, v] of Object.entries(linear[mode])) {
+      assert.doesNotMatch(String(v), /#000(000)?\b|oklch\(/i, `linear ${mode} ${k} must not use #000 or oklch()`);
+    }
+  }
+  const d = linear.dark;
+  assert.deepStrictEqual(
+    ["surface-sunken", "surface-canvas", "surface-card", "surface-raised", "surface-overlay", "text-primary", "text-secondary", "text-muted", "accent-default"].map((k) => d[k].toLowerCase()),
+    ["#101114", "#15161a", "#1c1e24", "#24272f", "#24272f", "#f4f2ec", "#b4b2ac", "#94938e", "#dab362"],
+    "locked linear dark values",
+  );
+  const L = (k) => relativeLuminance(d[k]);
+  assert.ok(L("surface-sunken") < L("surface-canvas") && L("surface-canvas") < L("surface-card") && L("surface-card") <= L("surface-raised"), "dark ladder luminance order");
+  for (const mode of ["light", "dark"]) {
+    const p = linear[mode];
+    assert.ok(contrastRatio(p["text-muted"], p["surface-raised"]) >= 4.5, `${mode} text-muted on raised`);
+    assert.ok(contrastRatio(p["text-muted"], p["surface-sunken"]) >= 4.5, `${mode} text-muted on sunken`);
+  }
+  assert.ok(contrastRatio(d["accent-default"], d["surface-canvas"]) >= 4.5, "dark accent on canvas");
 });

@@ -121,6 +121,7 @@ export const Cascader = React.forwardRef<HTMLDivElement, CascaderProps>(
       }
       setActivePath([]);
       onChange?.([], []);
+      controlRef.current?.focus();
     };
 
     const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -202,24 +203,30 @@ export const Cascader = React.forwardRef<HTMLDivElement, CascaderProps>(
         {...rest}
       >
         {/* Selector Input Trigger */}
-        <div
-          ref={controlRef}
-          role="combobox"
-          aria-label={ariaLabel ?? (ariaLabelledby ? undefined : 'Select option')}
-          aria-labelledby={ariaLabelledby}
-          aria-expanded={open}
-          aria-controls={open ? panelId : undefined}
-          aria-haspopup="listbox"
-          tabIndex={disabled ? -1 : 0}
-          className="joy-cascader__control"
-          onClick={() => !disabled && setOpen((o) => !o)}
-          onKeyDown={handleKeyDown}
-        >
-          {displayLabel ? (
-            <span className="joy-cascader__value">{displayLabel}</span>
-          ) : (
-            <span className="joy-cascader__placeholder">{placeholder}</span>
-          )}
+        <div className="joy-cascader__field">
+          <div
+            ref={controlRef}
+            role="combobox"
+            aria-label={ariaLabel ?? (ariaLabelledby ? undefined : 'Select option')}
+            aria-labelledby={ariaLabelledby}
+            aria-expanded={open}
+            aria-controls={open ? panelId : undefined}
+            aria-haspopup="listbox"
+            tabIndex={disabled ? -1 : 0}
+            className="joy-cascader__control"
+            onClick={() => !disabled && setOpen((o) => !o)}
+            onKeyDown={handleKeyDown}
+          >
+            {displayLabel ? (
+              <span className="joy-cascader__value">{displayLabel}</span>
+            ) : (
+              <span className="joy-cascader__placeholder">{placeholder}</span>
+            )}
+
+            <span className="joy-cascader__arrow" aria-hidden="true">
+              <ChevronDown width={14} height={14} />
+            </span>
+          </div>
 
           {allowClear && selectedValue.length > 0 && !disabled && (
             <button
@@ -231,10 +238,6 @@ export const Cascader = React.forwardRef<HTMLDivElement, CascaderProps>(
               <Close width={14} height={14} />
             </button>
           )}
-
-          <span className="joy-cascader__arrow" aria-hidden="true">
-            <ChevronDown width={14} height={14} />
-          </span>
         </div>
 
         {/* Multi-column Cascader Panels */}

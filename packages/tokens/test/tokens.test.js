@@ -211,3 +211,32 @@ test('I-108 modern preset emits non-breaking CSS and typed JS/CJS/d.ts exports',
 
 
 
+
+test('F-119 color-scheme, border-alpha, fin tokens and linear preset reach tokens.css and theme.css', () => {
+  for (const file of ['tokens.css', 'theme.css']) {
+    const css = fs.readFileSync(path.resolve('./dist', file), 'utf8');
+    assert.match(css, /:root \{\n  color-scheme: light;/, `${file} :root declares color-scheme: light`);
+    assert.match(css, /\[data-theme="light"\] \{\n  color-scheme: light;\n\}/, `${file} [data-theme=light] declares color-scheme: light`);
+    assert.match(css, /\[data-theme="dark"\] \{\n  color-scheme: dark;/, `${file} [data-theme=dark] declares color-scheme: dark`);
+    assert.match(css, /@media \(prefers-color-scheme: dark\) \{\n  :root:not\(\[data-theme="light"\]\) \{\n    color-scheme: dark;/, `${file} media-dark declares color-scheme: dark`);
+
+    const lightRoot = /:root \{([^}]+)\}/.exec(css)[1];
+    const darkRoot = /\[data-theme="dark"\] \{([^}]+)\}/.exec(css)[1];
+    for (const [body, rgb] of [[lightRoot, '20, 37, 62'], [darkRoot, '255, 255, 255']]) {
+      for (const [k, a] of [['subtle', '0.08'], ['default', '0.14'], ['strong', '0.24']]) {
+        assert.ok(body.includes(`--joy-border-alpha-${k}: rgba(${rgb}, ${a});`), `${file} --joy-border-alpha-${k} rgba(${rgb}, ${a})`);
+      }
+      for (const s of ['up', 'down', 'long', 'short', 'flat']) {
+        assert.match(body, new RegExp(`--joy-fin-${s}: #[0-9a-f]{6};`), `${file} --joy-fin-${s}`);
+        assert.match(body, new RegExp(`--joy-fin-${s}-bg: #[0-9a-f]{6};`), `${file} --joy-fin-${s}-bg`);
+      }
+    }
+    assert.ok(lightRoot.includes('--joy-fin-up: #0d7140;') && darkRoot.includes('--joy-fin-up: #34d399;'), `${file} locked fin-up values`);
+    assert.doesNotMatch(css, /--joy-fin-colorblind/, `${file} emits no stray --joy-fin-colorblind-* vars`);
+  }
+  const presetsCss = fs.readFileSync(path.resolve('./dist/presets.css'), 'utf8');
+  assert.ok(presetsCss.includes('[data-palette="linear"], :root[data-palette="linear"] {'), 'linear light block');
+  assert.ok(presetsCss.includes('[data-theme="dark"][data-palette="linear"], [data-theme="dark"] [data-palette="linear"] {'), 'linear dark block');
+  assert.ok(presetsCss.includes(':root:not([data-theme="light"])[data-palette="linear"]'), 'linear prefers-color-scheme dark block');
+  assert.ok(fs.readFileSync(path.resolve('./dist/index.d.ts'), 'utf8').includes("'linear': JoyPresetLinear;"), 'typed linear preset');
+});

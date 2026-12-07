@@ -131,6 +131,7 @@
 		activePath = [];
 		focusedVal = null;
 		onchange?.([], []);
+		controlEl?.focus();
 	}
 
 	function handleKeyDown(e: KeyboardEvent) {
@@ -219,24 +220,30 @@
 	{...rest}
 >
 	<!-- Selector Input Trigger -->
-	<div
-		bind:this={controlEl}
-		role="combobox"
-		aria-label={ariaLabel ?? (ariaLabelledby ? undefined : 'Select option')}
-		aria-labelledby={ariaLabelledby}
-		aria-expanded={open}
-		aria-controls={open ? panelId : undefined}
-		aria-haspopup="listbox"
-		tabindex={disabled ? -1 : 0}
-		class="joy-cascader__control"
-		onclick={() => !disabled && (open = !open)}
-		onkeydown={handleKeyDown}
-	>
-		{#if displayLabel}
-			<span class="joy-cascader__value">{displayLabel}</span>
-		{:else}
-			<span class="joy-cascader__placeholder">{placeholder}</span>
-		{/if}
+	<div class="joy-cascader__field">
+		<div
+			bind:this={controlEl}
+			role="combobox"
+			aria-label={ariaLabel ?? (ariaLabelledby ? undefined : 'Select option')}
+			aria-labelledby={ariaLabelledby}
+			aria-expanded={open}
+			aria-controls={open ? panelId : undefined}
+			aria-haspopup="listbox"
+			tabindex={disabled ? -1 : 0}
+			class="joy-cascader__control"
+			onclick={() => !disabled && (open = !open)}
+			onkeydown={handleKeyDown}
+		>
+			{#if displayLabel}
+				<span class="joy-cascader__value">{displayLabel}</span>
+			{:else}
+				<span class="joy-cascader__placeholder">{placeholder}</span>
+			{/if}
+
+			<span class="joy-cascader__arrow" aria-hidden="true">
+				<ChevronDown />
+			</span>
+		</div>
 
 		{#if allowClear && selectedValue.length > 0 && !disabled}
 			<button
@@ -248,10 +255,6 @@
 				<Close />
 			</button>
 		{/if}
-
-		<span class="joy-cascader__arrow">
-			<ChevronDown />
-		</span>
 	</div>
 
 	<!-- Multi-column Cascader Panels -->
