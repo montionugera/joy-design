@@ -557,16 +557,6 @@
   --joy-fin-short-bg: #382010;
   }
 }
-[data-fin-mode="colorblind"] [data-theme="light"] {
-  --joy-fin-up: #005fa3;
-  --joy-fin-up-bg: #e5f1fb;
-  --joy-fin-down: #a63a00;
-  --joy-fin-down-bg: #fdf0e6;
-  --joy-fin-long: #0b6682;
-  --joy-fin-long-bg: #e5f3f7;
-  --joy-fin-short: #9d3800;
-  --joy-fin-short-bg: #fbece2;
-}
 
 
 @media (prefers-reduced-motion: reduce) {

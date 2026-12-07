@@ -36,3 +36,5 @@
 - [2026-12-07] F-119 falsifier deferral (Minor): Swift/Kotlin generators only emit `modern`, so `linear` exists in CSS and Dart only.
 - [2026-12-07] F-119 visual-falsifier (LOW): a 1px vertical mark renders just below the Hub `#demo-treeselect` demo (390 light/dark, seen before and after the F-119 CSS fix round); find the stray element.
 - [2026-12-07] F-120 visual check (LOW, pre-existing): Hub Mentions Autocomplete textarea placeholder reads low-contrast on the dark theme at 390 (forms view); check its placeholder token.
+- [2026-12-07] F-120 falsifier (Minor, pre-existing): TimePicker twins diverge on Enter/Space while open (React only opens, Svelte toggles); the f119 tests codify each twin's current behaviour. Align them.
+- [2026-12-07] F-120 (Minor, pre-existing): nested `[data-theme="light"]` regions only set color-scheme and keep a dark ancestor's surfaces, so neither default nor colorblind fin (nor any semantic var) is re-themed there; a colorblind light reset was dropped for this reason. A real nested light theme must redeclare the light semantic vars (own feature, visual baselines).

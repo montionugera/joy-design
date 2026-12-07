@@ -9435,7 +9435,7 @@ const darkBlock = `[data-theme="dark"] {\n  color-scheme: dark;\n${darkVars.join
 const mediaDarkBlock = `@media (prefers-color-scheme: dark) {\n  :root:not([data-theme="light"]) {\n    color-scheme: dark;\n${darkVars.join('\n')}\n${darkChevron}\n${darkLegacyRemap}\n  }\n}\n`;
 
 const finVars = (mode) => Object.entries(tokens['fin-colorblind'][mode]).map(([k, t]) => `  --joy-fin-${k}: ${resolveRef(t.value, tokens)};`).join('\n');
-const finColorblindCss = `[data-fin-mode="colorblind"] {\n${finVars('light')}\n}\n[data-theme="dark"] [data-fin-mode="colorblind"], [data-theme="dark"][data-fin-mode="colorblind"], [data-fin-mode="colorblind"] [data-theme="dark"] {\n${finVars('dark')}\n}\n@media (prefers-color-scheme: dark) {\n  :root:not([data-theme="light"]) [data-fin-mode="colorblind"], :root:not([data-theme="light"])[data-fin-mode="colorblind"] {\n${finVars('dark')}\n  }\n}\n[data-fin-mode="colorblind"] [data-theme="light"] {\n${finVars('light')}\n}\n`;
+const finColorblindCss = `[data-fin-mode="colorblind"] {\n${finVars('light')}\n}\n[data-theme="dark"] [data-fin-mode="colorblind"], [data-theme="dark"][data-fin-mode="colorblind"], [data-fin-mode="colorblind"] [data-theme="dark"] {\n${finVars('dark')}\n}\n@media (prefers-color-scheme: dark) {\n  :root:not([data-theme="light"]) [data-fin-mode="colorblind"], :root:not([data-theme="light"])[data-fin-mode="colorblind"] {\n${finVars('dark')}\n  }\n}\n`;
 
 const tokensCss = `${rootBlock}\n${darkBlock}\n${mediaDarkBlock}\n${finColorblindCss}\n${mediaReducedMotion}\n${mediaCoarsePointer}`;
 const themeCss = `${tokensCss}\n${presetBlocks}\n\n${componentStyles}`;

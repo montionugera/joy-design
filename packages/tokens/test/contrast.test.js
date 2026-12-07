@@ -876,9 +876,8 @@ test("F-119/F-120 FinUI polarity: every fg >= 4.5:1 on its own -bg and on canvas
   const cbLight = block(/(?:^|\n)\[data-fin-mode="colorblind"\]\s*\{([^}]+)\}/);
   const cbDark = block(/\[data-theme="dark"\] \[data-fin-mode="colorblind"\], \[data-theme="dark"\]\[data-fin-mode="colorblind"\], \[data-fin-mode="colorblind"\] \[data-theme="dark"\]\s*\{([^}]+)\}/);
   const cbMedia = block(/:root:not\(\[data-theme="light"\]\) \[data-fin-mode="colorblind"\], :root:not\(\[data-theme="light"\]\)\[data-fin-mode="colorblind"\]\s*\{([^}]+)\}/);
-  const cbLightReset = block(/(?:^|\n)\[data-fin-mode="colorblind"\] \[data-theme="light"\]\s*\{([^}]+)\}/);
   assert.deepStrictEqual(cbMedia, cbDark, "media-dark colorblind block mirrors [data-theme=dark]");
-  assert.deepStrictEqual(cbLightReset, cbLight, "colorblind ancestor + [data-theme=light] resets to the light colorblind values");
+  assert.ok(!css.includes('[data-fin-mode="colorblind"] [data-theme="light"]'), "no colorblind light reset: a nested light region keeps dark surfaces");
   assert.strictEqual(cbLight["--joy-fin-down"], "#a63a00", "light colorblind fin-down is Umi-locked #a63a00");
   const presetKeys = ["classic", "bauhaus-primary", "clay-court", "nordic-slate", "verdant-lawn", "outdoor", "modern", "linear"];
   assert.deepStrictEqual(Object.keys(tokensJson.preset), presetKeys, "all 8 presets covered");

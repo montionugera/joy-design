@@ -185,7 +185,7 @@ test('react TimePicker: trigger is a native button that a label[for] resolves to
   assert.strictEqual(t.tagName, 'BUTTON');
   assert.strictEqual(t.getAttribute('type'), 'button');
   assert.strictEqual(document.getElementById(lab.htmlFor), t);
-  if ('control' in lab) assert.strictEqual(lab.control, t);
+  assert.strictEqual(lab.control, t, 'label for resolves natively to the labelable button trigger');
   await press(t, 'Enter');
   assert.strictEqual(t.getAttribute('aria-expanded'), 'true');
   await press(t, ' ');
