@@ -72,9 +72,10 @@ test(".joy-tabular-nums utility is exported in theme.css and components/base.css
   }
 });
 
-test("dist/tokens.css is variables only and under 20 KB; presets live in presets.css", () => {
+test("dist/tokens.css is variables only and under 24 KB; presets live in presets.css", () => {
   const size = Buffer.byteLength(tokensCss);
-  assert.ok(size < 20 * 1024, `tokens.css is ${size} bytes`);
+  // F-119 (fin polarity, border-alpha, color-scheme) added ~2.6 KB to a file that sat at ~20 KB.
+  assert.ok(size < 24 * 1024, `tokens.css is ${size} bytes`);
   assert.doesNotMatch(
     strip(tokensCss),
     /\.joy-/,
@@ -136,8 +137,8 @@ test("package exports expose tokens.css, presets.css and components/*", () => {
   const pkg = JSON.parse(
     fs.readFileSync(path.resolve(__dirname, "../package.json"), "utf8"),
   );
-  // F-118 (genre focus-ring outline shorthand) ships in joy-tokens 0.3.3.
-  assert.strictEqual(pkg.version, "0.3.3");
+  // F-119 (linear preset, border-alpha, fin polarity, color-scheme) ships in joy-tokens 0.3.4.
+  assert.strictEqual(pkg.version, "0.3.4");
   assert.strictEqual(pkg.exports["./theme.css"], "./dist/theme.css");
   assert.strictEqual(pkg.exports["./tokens.css"], "./dist/tokens.css");
   assert.strictEqual(pkg.exports["./presets.css"], "./dist/presets.css");

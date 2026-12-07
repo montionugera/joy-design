@@ -37,7 +37,7 @@ export const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
     const [isOpen, setIsOpen] = React.useState(false);
     const [activeCol, setActiveCol] = React.useState<number>(0);
 
-    const triggerRef = React.useRef<HTMLDivElement>(null);
+    const triggerRef = React.useRef<HTMLButtonElement>(null);
     const panelRef = React.useRef<HTMLDivElement>(null);
     const panelId = `${React.useId()}-panel`;
 
@@ -113,13 +113,15 @@ export const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
     return (
       <div
         ref={ref}
-        id={id}
         className={cx('joy-time-picker', disabled && 'joy-time-picker--disabled', className)}
         {...rest}
       >
-        <div
+        <button
+          type="button"
           ref={triggerRef}
-          className={cx('joy-input-wrapper', disabled && 'joy-input-wrapper--disabled')}
+          id={id}
+          className={cx('joy-input-wrapper', 'joy-time-picker__trigger', disabled && 'joy-input-wrapper--disabled')}
+          disabled={disabled}
           onClick={() => {
             if (!disabled) setIsOpen((prev) => !prev);
           }}
@@ -129,7 +131,9 @@ export const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
               setIsOpen(true);
             }
           }}
-          tabIndex={disabled ? -1 : 0}
+          onKeyUp={(e) => {
+            if (e.key === ' ') e.preventDefault();
+          }}
           role="combobox"
           aria-label={ariaLabel ?? (ariaLabelledby ? undefined : 'Select time')}
           aria-labelledby={ariaLabelledby}
@@ -137,19 +141,15 @@ export const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
           aria-expanded={isOpen}
           aria-controls={isOpen ? panelId : undefined}
         >
-          <input
-            type="text"
-            className="joy-input"
-            readOnly
-            disabled={disabled}
-            placeholder={placeholder}
-            value={currentVal}
-            tabIndex={-1}
-          />
-          <span className="joy-input-wrapper__suffix">
+          {currentVal ? (
+            <span className="joy-time-picker__value">{currentVal}</span>
+          ) : (
+            <span className="joy-time-picker__placeholder">{placeholder}</span>
+          )}
+          <span className="joy-input-wrapper__suffix" aria-hidden="true">
             <Clock />
           </span>
-        </div>
+        </button>
 
         {isOpen && (
           <div

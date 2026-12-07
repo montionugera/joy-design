@@ -71,6 +71,16 @@ colors:
   result-lost-bg: "#fee9e6"
   result-retired: "#643600"
   result-title: "#c49a3a"
+  fin-up: "#0d7140"
+  fin-up-bg: "#e4f5ec"
+  fin-down: "#b91c1c"
+  fin-down-bg: "#fdecec"
+  fin-long: "#0d6b73"
+  fin-long-bg: "#e4f4f6"
+  fin-short: "#a61d4d"
+  fin-short-bg: "#fbeaf0"
+  fin-flat: "#52504a"
+  fin-flat-bg: "#ece9e2"
   surface-canvas-dark: "#0d1624"
   surface-card-dark: "#111b2b"
   surface-raised-dark: "#14253e"
@@ -136,6 +146,16 @@ colors:
   result-lost-bg-dark: "#2d0606"
   result-retired-dark: "#dfae68"
   result-title-dark: "#e9cd94"
+  fin-up-dark: "#34d399"
+  fin-up-bg-dark: "#102e26"
+  fin-down-dark: "#f87171"
+  fin-down-bg-dark: "#35181d"
+  fin-long-dark: "#2dd4bf"
+  fin-long-bg-dark: "#0e2d2d"
+  fin-short-dark: "#fb7185"
+  fin-short-bg-dark: "#361722"
+  fin-flat-dark: "#a3a8b5"
+  fin-flat-bg-dark: "#252932"
 typography:
   display:
     fontFamily: "'Plus Jakarta Sans', 'Inter', 'Anuphan', 'Noto Sans Thai', -apple-system, BlinkMacSystemFont, sans-serif"
@@ -375,6 +395,19 @@ The contract. Light and dark values for every role.
 | `--joy-result-lost-bg` | `#fee9e6` | `#2d0606` |
 | `--joy-result-retired` | `#643600` | `#dfae68` |
 | `--joy-result-title` | `#c49a3a` | `#e9cd94` |
+| `--joy-border-alpha-subtle` | `rgba(20, 37, 62, 0.08)` | `rgba(255, 255, 255, 0.08)` |
+| `--joy-border-alpha-default` | `rgba(20, 37, 62, 0.14)` | `rgba(255, 255, 255, 0.14)` |
+| `--joy-border-alpha-strong` | `rgba(20, 37, 62, 0.24)` | `rgba(255, 255, 255, 0.24)` |
+| `--joy-fin-up` | `#0d7140` | `#34d399` |
+| `--joy-fin-up-bg` | `#e4f5ec` | `#102e26` |
+| `--joy-fin-down` | `#b91c1c` | `#f87171` |
+| `--joy-fin-down-bg` | `#fdecec` | `#35181d` |
+| `--joy-fin-long` | `#0d6b73` | `#2dd4bf` |
+| `--joy-fin-long-bg` | `#e4f4f6` | `#0e2d2d` |
+| `--joy-fin-short` | `#a61d4d` | `#fb7185` |
+| `--joy-fin-short-bg` | `#fbeaf0` | `#361722` |
+| `--joy-fin-flat` | `#52504a` | `#a3a8b5` |
+| `--joy-fin-flat-bg` | `#ece9e2` | `#252932` |
 
 ### Measured contrast
 

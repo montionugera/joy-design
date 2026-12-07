@@ -361,7 +361,7 @@ ${elevationFields}
 }
 
 // Preset enum & helpers
-const presets = ['classic', 'bauhaus-primary', 'clay-court', 'nordic-slate', 'verdant-lawn', 'outdoor', 'modern'];
+const presets = ['classic', 'bauhaus-primary', 'clay-court', 'nordic-slate', 'verdant-lawn', 'outdoor', 'modern', 'linear'];
 
 const modernPreset = tokens.preset?.modern;
 if (!modernPreset?.light || !modernPreset?.dark) {
@@ -967,7 +967,8 @@ enum JoyPalettePreset {
   nordicSlate,
   verdantLawn,
   outdoor,
-  modern;
+  modern,
+  linear;
 
   String get id {
     switch (this) {
@@ -978,6 +979,7 @@ enum JoyPalettePreset {
       case JoyPalettePreset.verdantLawn: return 'verdant-lawn';
       case JoyPalettePreset.outdoor: return 'outdoor';
       case JoyPalettePreset.modern: return 'modern';
+      case JoyPalettePreset.linear: return 'linear';
     }
   }
 
@@ -1085,6 +1087,8 @@ ${presetInstances.join('\n\n')}
       isDark ? outdoorDark : outdoorLight;
   static JoyThemeTokens modern({bool isDark = false}) =>
       isDark ? modernDark : modernLight;
+  static JoyThemeTokens linear({bool isDark = false}) =>
+      isDark ? linearDark : linearLight;
 
   static JoyThemeTokens preset(dynamic preset, {bool isDark = false}) {
     if (preset is JoyPalettePreset) {
@@ -1096,6 +1100,7 @@ ${presetInstances.join('\n\n')}
         case JoyPalettePreset.verdantLawn: return verdantLawn(isDark: isDark);
         case JoyPalettePreset.outdoor: return outdoor(isDark: isDark);
         case JoyPalettePreset.modern: return modern(isDark: isDark);
+        case JoyPalettePreset.linear: return linear(isDark: isDark);
       }
     }
     final key = preset.toString().toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
@@ -1105,6 +1110,7 @@ ${presetInstances.join('\n\n')}
     if (key.contains('verdant')) return verdantLawn(isDark: isDark);
     if (key.contains('outdoor')) return outdoor(isDark: isDark);
     if (key.contains('modern')) return modern(isDark: isDark);
+    if (key.contains('linear')) return linear(isDark: isDark);
     return classic(isDark: isDark);
   }
 

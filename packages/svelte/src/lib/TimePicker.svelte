@@ -39,7 +39,7 @@
   const panelId = `${uid}-panel`;
   let activeCol = $state<0 | 1 | 2>(0);
 
-  let anchorEl = $state<HTMLDivElement | null>(null);
+  let anchorEl = $state<HTMLButtonElement | null>(null);
   let panelEl = $state<HTMLDivElement | null>(null);
 
   let showSeconds = $derived(format.includes('ss'));
@@ -139,10 +139,12 @@
   {style}
   {...rest}
 >
-  <div
+  <button
+    type="button"
     bind:this={anchorEl}
-    class="joy-input-wrapper {disabled ? 'joy-input-wrapper--disabled' : ''}"
-    tabindex={disabled ? -1 : 0}
+    {id}
+    class="joy-input-wrapper joy-time-picker__trigger {disabled ? 'joy-input-wrapper--disabled' : ''}"
+    {disabled}
     role="combobox"
     aria-label={ariaLabel ?? (ariaLabelledby ? undefined : 'Select time')}
     aria-labelledby={ariaLabelledby}
@@ -158,21 +160,19 @@
         isOpen = !isOpen;
       }
     }}
+    onkeyup={(e) => {
+      if (e.key === ' ') e.preventDefault();
+    }}
   >
-    <input
-      type="text"
-      class="joy-input"
-      readonly
-      {disabled}
-      {placeholder}
-      {id}
-      value={value}
-      tabindex="-1"
-    />
-    <span class="joy-input-wrapper__suffix">
+    {#if value}
+      <span class="joy-time-picker__value">{value}</span>
+    {:else}
+      <span class="joy-time-picker__placeholder">{placeholder}</span>
+    {/if}
+    <span class="joy-input-wrapper__suffix" aria-hidden="true">
       <Clock />
     </span>
-  </div>
+  </button>
 
   {#if isOpen}
     <div

@@ -211,3 +211,49 @@ test('I-108 modern preset emits non-breaking CSS and typed JS/CJS/d.ts exports',
 
 
 
+
+test('F-119 color-scheme, border-alpha, fin tokens and linear preset reach tokens.css and theme.css', () => {
+  for (const file of ['tokens.css', 'theme.css']) {
+    const css = fs.readFileSync(path.resolve('./dist', file), 'utf8');
+    assert.match(css, /:root \{\n  color-scheme: light;/, `${file} :root declares color-scheme: light`);
+    assert.match(css, /\[data-theme="light"\] \{\n  color-scheme: light;\n\}/, `${file} [data-theme=light] declares color-scheme: light`);
+    assert.match(css, /\[data-theme="dark"\] \{\n  color-scheme: dark;/, `${file} [data-theme=dark] declares color-scheme: dark`);
+    assert.match(css, /@media \(prefers-color-scheme: dark\) \{\n  :root:not\(\[data-theme="light"\]\) \{\n    color-scheme: dark;/, `${file} media-dark declares color-scheme: dark`);
+
+    const lightRoot = /:root \{([^}]+)\}/.exec(css)[1];
+    const darkRoot = /\[data-theme="dark"\] \{([^}]+)\}/.exec(css)[1];
+    for (const [body, rgb] of [[lightRoot, '20, 37, 62'], [darkRoot, '255, 255, 255']]) {
+      for (const [k, a] of [['subtle', '0.08'], ['default', '0.14'], ['strong', '0.24']]) {
+        assert.ok(body.includes(`--joy-border-alpha-${k}: rgba(${rgb}, ${a});`), `${file} --joy-border-alpha-${k} rgba(${rgb}, ${a})`);
+      }
+      for (const s of ['up', 'down', 'long', 'short', 'flat']) {
+        assert.match(body, new RegExp(`--joy-fin-${s}: #[0-9a-f]{6};`), `${file} --joy-fin-${s}`);
+        assert.match(body, new RegExp(`--joy-fin-${s}-bg: #[0-9a-f]{6};`), `${file} --joy-fin-${s}-bg`);
+      }
+    }
+    assert.ok(lightRoot.includes('--joy-fin-up: #0d7140;') && darkRoot.includes('--joy-fin-up: #34d399;'), `${file} locked fin-up values`);
+    assert.doesNotMatch(css, /--joy-fin-colorblind/, `${file} emits no stray --joy-fin-colorblind-* vars`);
+  }
+  const presetsCss = fs.readFileSync(path.resolve('./dist/presets.css'), 'utf8');
+  assert.ok(presetsCss.includes('[data-palette="linear"], :root[data-palette="linear"] {'), 'linear light block');
+  assert.ok(presetsCss.includes('[data-theme="dark"][data-palette="linear"], [data-theme="dark"] [data-palette="linear"] {'), 'linear dark block');
+  assert.ok(presetsCss.includes(':root:not([data-theme="light"])[data-palette="linear"]'), 'linear prefers-color-scheme dark block');
+  assert.ok(fs.readFileSync(path.resolve('./dist/index.d.ts'), 'utf8').includes("'linear': JoyPresetLinear;"), 'typed linear preset');
+});
+
+test('F-120 colorblind fin-mode on an ancestor reaches nested [data-theme="dark"] regions; no light reset', () => {
+  const tokens = JSON.parse(fs.readFileSync(path.resolve('./src/tokens.json'), 'utf8'));
+  const decls = (mode) => Object.entries(tokens['fin-colorblind'][mode]).map(([k, t]) => `--joy-fin-${k}: ${t.value};`);
+  for (const file of ['theme.css', 'tokens.css']) {
+    const css = fs.readFileSync(path.resolve('./dist', file), 'utf8');
+    // A nested [data-theme="light"] keeps its dark ancestor's surfaces, so light fin values there would fail contrast.
+    assert.ok(!css.includes('[data-fin-mode="colorblind"] [data-theme="light"]'), `${file} has no colorblind light reset`);
+    for (const [sel, mode] of [['[data-fin-mode="colorblind"] [data-theme="dark"]', 'dark']]) {
+      const at = css.indexOf(sel);
+      assert.ok(at >= 0, `${file} has ${sel.trim()}`);
+      const body = css.slice(css.indexOf('{', at), css.indexOf('}', at));
+      for (const d of decls(mode)) assert.ok(body.includes(d), `${file} ${sel.trim()} declares ${d}`);
+    }
+  }
+  assert.strictEqual(tokens['fin-colorblind'].light.down.value, '#a63a00');
+});

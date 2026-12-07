@@ -5336,6 +5336,65 @@ h1, h2, h3, .joy-display {
   opacity: 0.5;
   cursor: not-allowed;
 }
+.joy-time-picker__trigger {
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  width: 100%;
+  cursor: pointer;
+  border-radius: var(--joy-radius-control);
+}
+.joy-time-picker__trigger:focus-visible {
+  outline: var(--joy-focus-ring);
+  outline-offset: 2px;
+}
+.joy-time-picker__trigger:focus:not(:focus-visible) {
+  outline: none;
+}
+.joy-time-picker__value,
+.joy-time-picker__placeholder {
+  box-sizing: border-box;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: var(--joy-control-height-md);
+  padding: 0 var(--joy-space-8) 0 var(--joy-space-3);
+  font-family: var(--joy-font-family-sans);
+  font-size: var(--joy-font-size-md);
+  color: var(--joy-text-primary);
+  background: var(--joy-surface-card);
+  border: 1px solid var(--joy-border-default);
+  border-radius: var(--joy-radius-control);
+  text-align: left;
+  transition: border-color var(--joy-duration-fast) var(--joy-ease-out), background-color var(--joy-duration-fast) var(--joy-ease-out);
+}
+.joy-time-picker__placeholder {
+  color: var(--joy-text-muted);
+}
+.joy-time-picker__trigger:hover .joy-time-picker__value,
+.joy-time-picker__trigger:hover .joy-time-picker__placeholder {
+  border-color: var(--joy-border-strong);
+}
+.joy-time-picker__trigger:focus .joy-time-picker__value,
+.joy-time-picker__trigger:focus .joy-time-picker__placeholder {
+  border-color: var(--joy-border-focus);
+}
+.joy-time-picker--disabled .joy-time-picker__trigger,
+.joy-time-picker__trigger:disabled {
+  cursor: not-allowed;
+}
+.joy-time-picker--disabled .joy-time-picker__value,
+.joy-time-picker--disabled .joy-time-picker__placeholder {
+  background: var(--joy-surface-sunken);
+  color: var(--joy-text-disabled);
+  border-color: var(--joy-border-subtle);
+}
 .joy-time-picker__panel {
   display: flex;
   padding: var(--joy-space-1);
@@ -6047,6 +6106,10 @@ h1, h2, h3, .joy-display {
   opacity: 0.5;
   pointer-events: none;
 }
+.joy-treeselect__field,
+.joy-cascader__field {
+  position: relative;
+}
 .joy-treeselect__control,
 .joy-cascader__control {
   box-sizing: border-box;
@@ -6157,6 +6220,55 @@ h1, h2, h3, .joy-display {
 .joy-cascader:hover .joy-cascader__clear,
 .joy-cascader:focus-within .joy-cascader__clear {
   opacity: 1;
+}
+
+/* C2 multiple mode: the field is the visual box; tags, borderless control and clear sit inline. */
+.joy-treeselect__field--multiple {
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--joy-space-1);
+  min-height: var(--joy-control-height-md);
+  padding: var(--joy-space-1) var(--joy-space-10) var(--joy-space-1) var(--joy-space-3);
+  background: var(--joy-surface-card);
+  border: 1px solid var(--joy-border-default);
+  border-radius: var(--joy-radius-control);
+  transition: border-color var(--joy-duration-fast) var(--joy-ease-out), background-color var(--joy-duration-fast) var(--joy-ease-out);
+}
+.joy-treeselect__field--multiple:where(${overlayControlScope}),
+.joy-treeselect__field--multiple:hover {
+  border-color: var(--joy-border-strong);
+}
+.joy-treeselect__field--multiple:focus-within {
+  border-color: var(--joy-border-focus);
+}
+.joy-treeselect__field--multiple .joy-treeselect__control {
+  flex: 1 1 var(--joy-space-4);
+  width: auto;
+  min-width: var(--joy-space-4);
+  min-height: 28px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+.joy-treeselect--disabled .joy-treeselect__field--multiple {
+  background: var(--joy-surface-sunken);
+  cursor: not-allowed;
+}
+.joy-treeselect--disabled .joy-treeselect__field--multiple .joy-treeselect__control {
+  background: transparent;
+}
+.joy-cascader__field:has(> .joy-cascader__clear) .joy-cascader__control,
+.joy-treeselect__field:has(> .joy-treeselect__clear) .joy-treeselect__control,
+.joy-treeselect__field--multiple:has(> .joy-treeselect__clear) {
+  padding-right: calc(var(--joy-space-8) + var(--joy-space-6) + var(--joy-space-1));
+}
+.joy-treeselect__field--multiple:has(> .joy-treeselect__clear) .joy-treeselect__control {
+  padding-right: 0;
+}
+.joy-treeselect__field--multiple > .joy-treeselect__tags {
+  display: contents;
 }
 .joy-treeselect__clear:hover,
 .joy-cascader__clear:hover {
@@ -9318,11 +9430,14 @@ if (tokens.preset) {
 const semanticColors = (mode) => Object.fromEntries(['surface-card', 'text-muted', 'text-secondary'].map((k) => { const [group, name] = [k.slice(0, k.indexOf('-')), k.slice(k.indexOf('-') + 1)]; return [k, resolveRef(tokens.semantic[mode][group][name].value, tokens)]; }));
 const lightChevron = selectChevronDecl(semanticColors('light'));
 const darkChevron = selectChevronDecl(semanticColors('dark'));
-const rootBlock = `:root {\n${primitiveVars.join('\n')}\n${lightVars.join('\n')}\n${lightChevron}\n${canonicalVars}\n${legacyAliases}\n}\n`;
-const darkBlock = `[data-theme="dark"] {\n${darkVars.join('\n')}\n${darkChevron}\n${darkLegacyRemap}\n}\n`;
-const mediaDarkBlock = `@media (prefers-color-scheme: dark) {\n  :root:not([data-theme="light"]) {\n${darkVars.join('\n')}\n${darkChevron}\n${darkLegacyRemap}\n  }\n}\n`;
+const rootBlock = `:root {\n  color-scheme: light;\n${primitiveVars.join('\n')}\n${lightVars.join('\n')}\n${lightChevron}\n${canonicalVars}\n${legacyAliases}\n}\n[data-theme="light"] {\n  color-scheme: light;\n}\n`;
+const darkBlock = `[data-theme="dark"] {\n  color-scheme: dark;\n${darkVars.join('\n')}\n${darkChevron}\n${darkLegacyRemap}\n}\n`;
+const mediaDarkBlock = `@media (prefers-color-scheme: dark) {\n  :root:not([data-theme="light"]) {\n    color-scheme: dark;\n${darkVars.join('\n')}\n${darkChevron}\n${darkLegacyRemap}\n  }\n}\n`;
 
-const tokensCss = `${rootBlock}\n${darkBlock}\n${mediaDarkBlock}\n${mediaReducedMotion}\n${mediaCoarsePointer}`;
+const finVars = (mode) => Object.entries(tokens['fin-colorblind'][mode]).map(([k, t]) => `  --joy-fin-${k}: ${resolveRef(t.value, tokens)};`).join('\n');
+const finColorblindCss = `[data-fin-mode="colorblind"] {\n${finVars('light')}\n}\n[data-theme="dark"] [data-fin-mode="colorblind"], [data-theme="dark"][data-fin-mode="colorblind"], [data-fin-mode="colorblind"] [data-theme="dark"] {\n${finVars('dark')}\n}\n@media (prefers-color-scheme: dark) {\n  :root:not([data-theme="light"]) [data-fin-mode="colorblind"], :root:not([data-theme="light"])[data-fin-mode="colorblind"] {\n${finVars('dark')}\n  }\n}\n`;
+
+const tokensCss = `${rootBlock}\n${darkBlock}\n${mediaDarkBlock}\n${finColorblindCss}\n${mediaReducedMotion}\n${mediaCoarsePointer}`;
 const themeCss = `${tokensCss}\n${presetBlocks}\n\n${componentStyles}`;
 // Atomic write: parallel test runners import this module (which regenerates dist at load),
 // so readers must never observe a truncated file. Write to a same-dir temp, then rename.
