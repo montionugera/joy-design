@@ -34,7 +34,7 @@ test.describe("Storybook Hub Palette Preset Switcher & Bauhaus Showcase (F-049)"
     await expect(dropdown).toBeVisible();
 
     const items = dropdown.locator(".hub-palette-item");
-    await expect(items).toHaveCount(14);
+    await expect(items).toHaveCount(15);
 
     const palettes = await items.evaluateAll((els) =>
       els.map((el) => el.getAttribute("data-palette")),
@@ -54,6 +54,7 @@ test.describe("Storybook Hub Palette Preset Switcher & Bauhaus Showcase (F-049)"
       "titanium",
       "honey",
       "studio",
+      "linear",
     ]);
   });
 
@@ -253,6 +254,7 @@ test.describe("Storybook Hub Palette Preset Switcher & Bauhaus Showcase (F-049)"
       "titanium",
       "honey",
       "studio",
+      "linear",
     ];
     const themes = ["light", "dark"];
 

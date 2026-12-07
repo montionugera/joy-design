@@ -46,7 +46,7 @@ Design references: **`DESIGN.md`** holds the visual system in the Google Stitch 
 
 Import the stylesheet once: `import '@montionugera/joy-tokens/theme.css'`. Light is the default. `data-theme="dark"` or `data-theme="light"` on `<html>` always wins. Without the attribute, `@media (prefers-color-scheme: dark)` applies dark through `:root:not([data-theme="light"])`. Set the attribute before first paint to avoid a flash. Components and charts repaint when it changes; charts also listen for the `joy-theme-change` event.
 
-Lighter alternative (0.3.0): `@montionugera/joy-tokens/tokens.css` (variables + light/dark only, under 20 KB), `presets.css` (the `data-palette` presets) and `components/<block>.css` (one file per `.joy-<block>`). Load them in this order: `tokens.css`, `presets.css` if used, `components/base.css` (keyframes and utilities), `components/overlay.css` before any popover/dropdown/popconfirm file (they share specificity with `.joy-overlay` and must come after it), then the components you render. `theme.css` stays the full bundle with every 0.2.x selector.
+Lighter alternative (0.3.0): `@montionugera/joy-tokens/tokens.css` (variables + light/dark only, under 24 KB), `presets.css` (the `data-palette` presets) and `components/<block>.css` (one file per `.joy-<block>`). Load them in this order: `tokens.css`, `presets.css` if used, `components/base.css` (keyframes and utilities), `components/overlay.css` before any popover/dropdown/popconfirm file (they share specificity with `.joy-overlay` and must come after it), then the components you render. `theme.css` stays the full bundle with every 0.2.x selector.
 
 ### Tailwind v4
 
