@@ -1526,8 +1526,9 @@
     "title": "v3.35 pre-promote polish: ramps parity, fin-down lock, colorblind ancestor, TimePicker button, hub labels",
     "from_idea": "I-131",
     "created_at": "2026-12-07T14:15:34.741459+00:00",
-    "claimed_by": null,
-    "status": "open",
-    "release_version": null
+    "claimed_by": "claude-a6c35399",
+    "status": "claimed",
+    "release_version": null,
+    "claimed_at": "2026-12-07T14:15:37.117400+00:00"
   }
 ]
