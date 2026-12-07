@@ -24,7 +24,7 @@ export function parseCssTokens(css) {
   }
 
   // 2. Extract and parse ALL [data-theme="dark"] blocks in document order (last wins)
-  const darkBlockRegex = /\[data-theme="dark"\]\s*\{([^}]+)\}/g;
+  const darkBlockRegex = /(?:^|\n)\[data-theme="dark"\]\s*\{([^}]+)\}/g; // standalone blocks only: compound fin-mode selectors are asserted separately
   let darkMatch;
   let darkBlockCount = 0;
   while ((darkMatch = darkBlockRegex.exec(css)) !== null) {

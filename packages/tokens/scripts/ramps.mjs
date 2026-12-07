@@ -339,6 +339,62 @@ export function generateAllTokens() {
       retired: { value: "{color.status.warning.700}", type: "color" },
       title: { value: "{color.gold.400}", type: "color" },
     },
+    "border-alpha": {
+      subtle: {
+        value: "rgba(20, 37, 62, 0.08)",
+        type: "color",
+      },
+      default: {
+        value: "rgba(20, 37, 62, 0.14)",
+        type: "color",
+      },
+      strong: {
+        value: "rgba(20, 37, 62, 0.24)",
+        type: "color",
+      },
+    },
+    fin: {
+      up: {
+        value: "#0d7140",
+        type: "color",
+      },
+      "up-bg": {
+        value: "#e4f5ec",
+        type: "color",
+      },
+      down: {
+        value: "#b91c1c",
+        type: "color",
+      },
+      "down-bg": {
+        value: "#fdecec",
+        type: "color",
+      },
+      long: {
+        value: "#0d6b73",
+        type: "color",
+      },
+      "long-bg": {
+        value: "#e4f4f6",
+        type: "color",
+      },
+      short: {
+        value: "#a61d4d",
+        type: "color",
+      },
+      "short-bg": {
+        value: "#fbeaf0",
+        type: "color",
+      },
+      flat: {
+        value: "#52504a",
+        type: "color",
+      },
+      "flat-bg": {
+        value: "#ece9e2",
+        type: "color",
+      },
+    },
   };
 
   const semanticDark = {
@@ -477,6 +533,62 @@ export function generateAllTokens() {
       "lost-bg": { value: "{color.status.danger.900}", type: "color" },
       retired: { value: "{color.status.warning.300}", type: "color" },
       title: { value: "{color.gold.200}", type: "color" },
+    },
+    "border-alpha": {
+      subtle: {
+        value: "rgba(255, 255, 255, 0.08)",
+        type: "color",
+      },
+      default: {
+        value: "rgba(255, 255, 255, 0.14)",
+        type: "color",
+      },
+      strong: {
+        value: "rgba(255, 255, 255, 0.24)",
+        type: "color",
+      },
+    },
+    fin: {
+      up: {
+        value: "#34d399",
+        type: "color",
+      },
+      "up-bg": {
+        value: "#102e26",
+        type: "color",
+      },
+      down: {
+        value: "#f87171",
+        type: "color",
+      },
+      "down-bg": {
+        value: "#35181d",
+        type: "color",
+      },
+      long: {
+        value: "#2dd4bf",
+        type: "color",
+      },
+      "long-bg": {
+        value: "#0e2d2d",
+        type: "color",
+      },
+      short: {
+        value: "#fb7185",
+        type: "color",
+      },
+      "short-bg": {
+        value: "#361722",
+        type: "color",
+      },
+      flat: {
+        value: "#a3a8b5",
+        type: "color",
+      },
+      "flat-bg": {
+        value: "#252932",
+        type: "color",
+      },
     },
   };
 
@@ -1116,6 +1228,252 @@ export function generateAllTokens() {
           "linear-gradient(172deg, #0B1226 0%, #101B38 52%, #2A2014 61%, #4A2A14 68%, #C7743F 86%, #F2C078 100%)",
       },
     },
+    linear: {
+      name: "Linear (Warm Graphite)",
+      description:
+        "Warm-neutral graphite ladder (never pure black) with porcelain text, a single brass-gold accent, and translucent hairline borders; light mode mirrors it on warm paper",
+      light: {
+        "brand-navy": "#14253E",
+        "brand-gold": "#DAB362",
+        "brand-cream": "#F4F3EF",
+        "brand-ink": "#1C1E24",
+        "color-brand-primary": "#DAB362",
+        "accent-default": "#DAB362",
+        "accent-hover": "#F4E6CA",
+        "accent-active": "#B8892B",
+        "accent-subtle": "#F4E6CA",
+        "accent-text": "#7D5E12",
+        "accent-gradient-end": "#C49A3A",
+        "accent-highlight": "#F4E6CA",
+        "surface-canvas": "#F4F3EF",
+        "surface-card": "#FFFFFF",
+        "surface-raised": "#FFFFFF",
+        "surface-sunken": "#ECEBE6",
+        "surface-hover": "#ECEBE6",
+        "surface-disabled": "#ECEBE6",
+        "surface-overlay": "#FFFFFF",
+        "surface-inverse": "#1C1E24",
+        "surface-thumb": "#FFFFFF",
+        "text-primary": "#1C1E24",
+        "text-secondary": "#3D3F45",
+        "text-muted": "#5E5D58",
+        "text-disabled": "#5E5D58",
+        "text-inverse": "#F4F2EC",
+        "text-link": "#7D5E12",
+        "text-on-accent": "#150B00",
+        "border-subtle": "#DCDAD3",
+        "border-default": "#77766F",
+        "border-strong": "#1C1E24",
+        "border-focus": "#1C1E24",
+        "border-disabled": "#DCDAD3",
+        "focus-ring": "2px solid #1C1E24",
+        "status-success-fg": "#306D35",
+        "status-warning-fg": "#AD4A00",
+        "status-danger-fg": "#9F3331",
+        "status-danger-solid-bg": "#9F3331",
+        "status-danger-solid-fg": "#FFFFFF",
+        "status-danger-solid-border": "#9F3331",
+        "status-info-fg": "#2C6193",
+        "brand-tile": "#1C1E24",
+        "brand-mark": "#AE7D0E",
+        "brand-mark-on-tile": "#DAB362",
+        "brand-mark-contrast": "#FBF3E9",
+        "brand-ink-on-tile": "#F4F2EC",
+        "radius-control": "3px",
+        "radius-card": "4px",
+        "font-family-sans":
+          '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+        "font-family-ui":
+          '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+        mast: "#1C1E24",
+        "mast-hover": "#2C2F37",
+        "mast-text": "#F4F2EC",
+        "mast-ctl": "#94938E",
+        "action-edge": "#A5802B",
+        solid: "#1C1E24",
+        "solid-hover": "#2C2F37",
+        "solid-fg": "#F4F2EC",
+        live: "#AE7D0E",
+        "tile-edge": "#A5802B",
+        pill: "#DAB362",
+        "pill-fg": "#150B00",
+        sun: "#DAB362",
+        "seam-a": "#E0B03A",
+        "seam-b": "#AE7D0E",
+        "seam-width": "6px",
+        "seam-gradient": "linear-gradient(#E0B03A 50%, #AE7D0E 0)",
+        "sky-1": "#0B1226",
+        "sky-2": "#101B38",
+        "sky-3": "#2A2014",
+        "sky-4": "#4A2A14",
+        "sky-5": "#C7743F",
+        "sky-6": "#F2C078",
+        "sky-text": "#FBF3E9",
+        "sky-angle": "172deg",
+        "sky-stops":
+          "#0B1226 0%, #101B38 46%, #2A2014 56%, #4A2A14 63%, #C7743F 80%, #F2C078 100%",
+        "gradient-first-light":
+          "linear-gradient(172deg in oklab, #0B1226 0%, #101B38 46%, #2A2014 56%, #4A2A14 63%, #C7743F 80%, #F2C078 100%)",
+        "gradient-first-light-srgb":
+          "linear-gradient(172deg, #0B1226 0%, #101B38 46%, #2A2014 56%, #4A2A14 63%, #C7743F 80%, #F2C078 100%)",
+      },
+      dark: {
+        "brand-navy": "#14253E",
+        "brand-gold": "#DAB362",
+        "brand-cream": "#F4F2EC",
+        "brand-ink": "#101114",
+        "color-brand-primary": "#DAB362",
+        "accent-default": "#DAB362",
+        "accent-hover": "#F4E6CA",
+        "accent-active": "#B8892B",
+        "accent-subtle": "#2A2418",
+        "accent-text": "#DAB362",
+        "accent-gradient-end": "#C49A3A",
+        "accent-highlight": "#F4E6CA",
+        "surface-canvas": "#15161A",
+        "surface-card": "#1C1E24",
+        "surface-raised": "#24272F",
+        "surface-sunken": "#101114",
+        "surface-hover": "#24272F",
+        "surface-disabled": "#1C1E24",
+        "surface-overlay": "#24272F",
+        "surface-inverse": "#F4F2EC",
+        "surface-thumb": "#F4F2EC",
+        "text-primary": "#F4F2EC",
+        "text-secondary": "#B4B2AC",
+        "text-muted": "#94938E",
+        "text-disabled": "#94938E",
+        "text-inverse": "#15161A",
+        "text-link": "#DAB362",
+        "text-on-accent": "#150B00",
+        "border-subtle": "#2C2F37",
+        "border-default": "#7A7973",
+        "border-strong": "#C9C7C0",
+        "border-focus": "#DAB362",
+        "border-disabled": "#2C2F37",
+        "focus-ring": "2px solid #DAB362",
+        "status-success-fg": "#93C794",
+        "status-warning-fg": "#F2884A",
+        "status-danger-fg": "#FB9890",
+        "status-danger-solid-bg": "#9F3331",
+        "status-danger-solid-fg": "#FFFFFF",
+        "status-danger-solid-border": "#FB9890",
+        "status-info-fg": "#8FBCEB",
+        "brand-tile": "#1C1E24",
+        "brand-mark": "#DAB362",
+        "brand-mark-on-tile": "#DAB362",
+        "brand-mark-contrast": "#FBF3E9",
+        "brand-ink-on-tile": "#F4F2EC",
+        "radius-control": "3px",
+        "radius-card": "4px",
+        "font-family-sans":
+          '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+        "font-family-ui":
+          '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+        mast: "#101114",
+        "mast-hover": "#1C1E24",
+        "mast-text": "#F4F2EC",
+        "mast-ctl": "#94938E",
+        "action-edge": "#DAB362",
+        solid: "#F4F2EC",
+        "solid-hover": "#D9D6CE",
+        "solid-fg": "#15161A",
+        live: "#DAB362",
+        "tile-edge": "#A5802B",
+        pill: "#DAB362",
+        "pill-fg": "#150B00",
+        sun: "#DAB362",
+        "seam-a": "#F0CC7A",
+        "seam-b": "#B8892B",
+        "seam-width": "6px",
+        "seam-gradient": "linear-gradient(#F0CC7A 50%, #B8892B 0)",
+        "sky-1": "#0B1226",
+        "sky-2": "#101B38",
+        "sky-3": "#2A2014",
+        "sky-4": "#4A2A14",
+        "sky-5": "#C7743F",
+        "sky-6": "#F2C078",
+        "sky-text": "#FBF3E9",
+        "sky-angle": "172deg",
+        "sky-stops":
+          "#0B1226 0%, #101B38 52%, #2A2014 61%, #4A2A14 68%, #C7743F 86%, #F2C078 100%",
+        "gradient-first-light":
+          "linear-gradient(172deg in oklab, #0B1226 0%, #101B38 52%, #2A2014 61%, #4A2A14 68%, #C7743F 86%, #F2C078 100%)",
+        "gradient-first-light-srgb":
+          "linear-gradient(172deg, #0B1226 0%, #101B38 52%, #2A2014 61%, #4A2A14 68%, #C7743F 86%, #F2C078 100%)",
+      },
+    },
+  };
+
+  const finColorblind = {
+    light: {
+      up: {
+        value: "#005fa3",
+        type: "color",
+      },
+      "up-bg": {
+        value: "#e5f1fb",
+        type: "color",
+      },
+      down: {
+        value: "#a63a00",
+        type: "color",
+      },
+      "down-bg": {
+        value: "#fdf0e6",
+        type: "color",
+      },
+      long: {
+        value: "#0b6682",
+        type: "color",
+      },
+      "long-bg": {
+        value: "#e5f3f7",
+        type: "color",
+      },
+      short: {
+        value: "#9d3800",
+        type: "color",
+      },
+      "short-bg": {
+        value: "#fbece2",
+        type: "color",
+      },
+    },
+    dark: {
+      up: {
+        value: "#56b4e9",
+        type: "color",
+      },
+      "up-bg": {
+        value: "#112a3b",
+        type: "color",
+      },
+      down: {
+        value: "#f59342",
+        type: "color",
+      },
+      "down-bg": {
+        value: "#362211",
+        type: "color",
+      },
+      long: {
+        value: "#7cc4f5",
+        type: "color",
+      },
+      "long-bg": {
+        value: "#132d40",
+        type: "color",
+      },
+      short: {
+        value: "#fb923c",
+        type: "color",
+      },
+      "short-bg": {
+        value: "#382010",
+        type: "color",
+      },
+    },
   };
 
   return {
@@ -1133,6 +1491,7 @@ export function generateAllTokens() {
       light: semanticLight,
       dark: semanticDark,
     },
+    "fin-colorblind": finColorblind,
     preset: presets,
     z: zScale,
     "font-size": fontScale["size"],

@@ -175,3 +175,25 @@ test('react TimePicker: id, aria-label and aria-labelledby land on the combobox,
   assert.strictEqual(r.cb().getAttribute('aria-label'), 'Select time');
   await r.done();
 });
+
+test('react TimePicker: trigger is a native button that a label[for] resolves to', async () => {
+  const lab = document.createElement('label');
+  lab.htmlFor = 'tp';
+  document.body.append(lab);
+  const r = await render(TimePicker, { id: 'tp', value: '10:20:30' });
+  const t = r.cb();
+  assert.strictEqual(t.tagName, 'BUTTON');
+  assert.strictEqual(t.getAttribute('type'), 'button');
+  assert.strictEqual(document.getElementById(lab.htmlFor), t);
+  if ('control' in lab) assert.strictEqual(lab.control, t);
+  await press(t, 'Enter');
+  assert.strictEqual(t.getAttribute('aria-expanded'), 'true');
+  await press(t, ' ');
+  assert.strictEqual(t.getAttribute('aria-expanded'), 'true');
+  await r.done();
+  lab.remove();
+  const d = await render(TimePicker, { disabled: true });
+  assert.strictEqual(d.cb().disabled, true);
+  assert.strictEqual(d.cb().hasAttribute('tabindex'), false);
+  await d.done();
+});
