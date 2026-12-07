@@ -141,7 +141,9 @@
 >
   <div
     bind:this={anchorEl}
-    class="joy-input-wrapper {disabled ? 'joy-input-wrapper--disabled' : ''}"
+    {id}
+    class="joy-input-wrapper joy-time-picker__trigger {disabled ? 'joy-input-wrapper--disabled' : ''}"
+    aria-disabled={disabled || undefined}
     tabindex={disabled ? -1 : 0}
     role="combobox"
     aria-label={ariaLabel ?? (ariaLabelledby ? undefined : 'Select time')}
@@ -159,17 +161,12 @@
       }
     }}
   >
-    <input
-      type="text"
-      class="joy-input"
-      readonly
-      {disabled}
-      {placeholder}
-      {id}
-      value={value}
-      tabindex="-1"
-    />
-    <span class="joy-input-wrapper__suffix">
+    {#if value}
+      <span class="joy-time-picker__value">{value}</span>
+    {:else}
+      <span class="joy-time-picker__placeholder">{placeholder}</span>
+    {/if}
+    <span class="joy-input-wrapper__suffix" aria-hidden="true">
       <Clock />
     </span>
   </div>

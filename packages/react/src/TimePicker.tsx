@@ -113,13 +113,14 @@ export const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
     return (
       <div
         ref={ref}
-        id={id}
         className={cx('joy-time-picker', disabled && 'joy-time-picker--disabled', className)}
         {...rest}
       >
         <div
           ref={triggerRef}
-          className={cx('joy-input-wrapper', disabled && 'joy-input-wrapper--disabled')}
+          id={id}
+          className={cx('joy-input-wrapper', 'joy-time-picker__trigger', disabled && 'joy-input-wrapper--disabled')}
+          aria-disabled={disabled || undefined}
           onClick={() => {
             if (!disabled) setIsOpen((prev) => !prev);
           }}
@@ -137,16 +138,12 @@ export const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
           aria-expanded={isOpen}
           aria-controls={isOpen ? panelId : undefined}
         >
-          <input
-            type="text"
-            className="joy-input"
-            readOnly
-            disabled={disabled}
-            placeholder={placeholder}
-            value={currentVal}
-            tabIndex={-1}
-          />
-          <span className="joy-input-wrapper__suffix">
+          {currentVal ? (
+            <span className="joy-time-picker__value">{currentVal}</span>
+          ) : (
+            <span className="joy-time-picker__placeholder">{placeholder}</span>
+          )}
+          <span className="joy-input-wrapper__suffix" aria-hidden="true">
             <Clock />
           </span>
         </div>

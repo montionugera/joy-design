@@ -249,6 +249,7 @@
 			value = '';
 			onchange?.('', null);
 		}
+		controlEl?.focus();
 	}
 
 	function handleClear(e: MouseEvent) {
@@ -258,6 +259,7 @@
 		internalValue = empty;
 		value = empty;
 		onchange?.(empty, null);
+		controlEl?.focus();
 	}
 
 	function toggleExpand(e: MouseEvent | KeyboardEvent, key: string) {
@@ -340,19 +342,7 @@
 	{...rest}
 >
 	<!-- Trigger Input -->
-	<div
-		bind:this={controlEl}
-		role="combobox"
-		aria-label={ariaLabel ?? (ariaLabelledby ? undefined : 'Select tree node')}
-		aria-labelledby={ariaLabelledby}
-		aria-expanded={open}
-		aria-controls={open ? panelId : undefined}
-		aria-haspopup="tree"
-		tabindex={disabled ? -1 : 0}
-		class="joy-treeselect__control"
-		onclick={() => !disabled && (open = !open)}
-		onkeydown={handleKeyDown}
-	>
+	<div class="joy-treeselect__field {multiple ? 'joy-treeselect__field--multiple' : ''}">
 		{#if multiple && selectedArray.length > 0}
 			<span class="joy-treeselect__tags">
 				{#each selectedArray as val}
@@ -371,15 +361,35 @@
 					</span>
 				{/each}
 			</span>
-		{:else if !multiple && selectedValue}
-			<span class="joy-treeselect__tags">
-				<span class="joy-treeselect__tag">
-					<span>{findTitle(selectedValue as string, treeData) || selectedValue}</span>
-				</span>
-			</span>
-		{:else}
-			<span class="joy-treeselect__placeholder">{placeholder}</span>
 		{/if}
+
+		<div
+			bind:this={controlEl}
+			role="combobox"
+			aria-label={ariaLabel ?? (ariaLabelledby ? undefined : 'Select tree node')}
+			aria-labelledby={ariaLabelledby}
+			aria-expanded={open}
+			aria-controls={open ? panelId : undefined}
+			aria-haspopup="tree"
+			tabindex={disabled ? -1 : 0}
+			class="joy-treeselect__control"
+			onclick={() => !disabled && (open = !open)}
+			onkeydown={handleKeyDown}
+		>
+			{#if !multiple && selectedValue}
+				<span class="joy-treeselect__tags">
+					<span class="joy-treeselect__tag">
+						<span>{findTitle(selectedValue as string, treeData) || selectedValue}</span>
+					</span>
+				</span>
+			{:else if !hasValue}
+				<span class="joy-treeselect__placeholder">{placeholder}</span>
+			{/if}
+
+			<span class="joy-treeselect__arrow" aria-hidden="true">
+				<ChevronDown />
+			</span>
+		</div>
 
 		{#if allowClear && hasValue && !disabled}
 			<button
@@ -391,10 +401,6 @@
 				<Close />
 			</button>
 		{/if}
-
-		<span class="joy-treeselect__arrow">
-			<ChevronDown />
-		</span>
 	</div>
 
 	<!-- Dropdown Panel -->

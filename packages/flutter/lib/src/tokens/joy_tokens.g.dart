@@ -697,7 +697,8 @@ enum JoyPalettePreset {
   nordicSlate,
   verdantLawn,
   outdoor,
-  modern;
+  modern,
+  linear;
 
   String get id {
     switch (this) {
@@ -708,6 +709,7 @@ enum JoyPalettePreset {
       case JoyPalettePreset.verdantLawn: return 'verdant-lawn';
       case JoyPalettePreset.outdoor: return 'outdoor';
       case JoyPalettePreset.modern: return 'modern';
+      case JoyPalettePreset.linear: return 'linear';
     }
   }
 
@@ -2311,6 +2313,222 @@ class JoyThemeTokens extends ThemeExtension<JoyThemeTokens> {
     ),
   );
 
+  static const JoyThemeTokens linearLight = JoyThemeTokens(
+    isDark: false,
+    palette: 'linear',
+    surface: JoySurfaceTokens(
+    canvas: Color(0xFFF4F3EF),
+    card: Color(0xFFFFFFFF),
+    raised: Color(0xFFFFFFFF),
+    sunken: Color(0xFFECEBE6),
+    disabled: Color(0xFFECEBE6),
+    overlay: Color(0xFFFFFFFF),
+    inverse: Color(0xFF1C1E24),
+    thumb: Color(0xFFFFFFFF),
+    clayBg: Color(0xFFF0D8C9),
+    clayFg: Color(0xFF8A4526),
+    hardBg: Color(0xFFE2E8EF),
+    hardFg: Color(0xFF14253E),
+    grassBg: Color(0xFFE4EADA),
+    grassFg: Color(0xFF4E5F36),
+    indoorBg: Color(0xFFE3DCCC),
+    indoorFg: Color(0xFF566A87),
+    ),
+    text: JoyTextTokens(
+    primary: Color(0xFF1C1E24),
+    secondary: Color(0xFF3D3F45),
+    muted: Color(0xFF5E5D58),
+    disabled: Color(0xFF5E5D58),
+    inverse: Color(0xFFF4F2EC),
+    link: Color(0xFF7D5E12),
+    onAccent: Color(0xFF150B00),
+    ),
+    border: JoyBorderTokens(
+    subtle: Color(0xFFDCDAD3),
+    base: Color(0xFF77766F),
+    strong: Color(0xFF1C1E24),
+    focus: Color(0xFF1C1E24),
+    disabled: Color(0xFFDCDAD3),
+    bevel: Color(0xB3FFFFFF),
+    ),
+    accent: JoyAccentTokens(
+    base: Color(0xFFDAB362),
+    hover: Color(0xFFF4E6CA),
+    active: Color(0xFFB8892B),
+    subtle: Color(0xFFF4E6CA),
+    text: Color(0xFF7D5E12),
+    gradientEnd: Color(0xFFC49A3A),
+    highlight: Color(0xFFF4E6CA),
+    ),
+    status: JoyStatusTokens(
+    success: JoyStatusLevelTokens(
+      fg: Color(0xFF306D35),
+      bg: Color(0xFFE7F2E7),
+      border: Color(0xFF93C794),
+    ),
+    warning: JoyStatusLevelTokens(
+      fg: Color(0xFFAD4A00),
+      bg: Color(0xFFF7EDDF),
+      border: Color(0xFFDFAE68),
+    ),
+    danger: JoyStatusDangerTokens(
+      fg: Color(0xFF9F3331),
+      bg: Color(0xFFFEE9E6),
+      border: Color(0xFFFB9890),
+      solidBg: Color(0xFF9F3331),
+      solidFg: Color(0xFFFFFFFF),
+      solidBorder: Color(0xFF9F3331),
+    ),
+    info: JoyStatusLevelTokens(
+      fg: Color(0xFF2C6193),
+      bg: Color(0xFFE6F0F9),
+      border: Color(0xFF8FBCEB),
+    ),
+    ),
+    elevation: JoyElevationTokens(
+    level0: <BoxShadow>[],
+    level1: <BoxShadow>[
+      BoxShadow(color: Color(0x1414253E), offset: Offset(0, 1), blurRadius: 3, spreadRadius: 0),
+      BoxShadow(color: Color(0x0A14253E), offset: Offset(0, 1), blurRadius: 2, spreadRadius: 0),
+    ],
+    level2: <BoxShadow>[
+      BoxShadow(color: Color(0x1A14253E), offset: Offset(0, 4), blurRadius: 8, spreadRadius: -2),
+      BoxShadow(color: Color(0x0F14253E), offset: Offset(0, 2), blurRadius: 4, spreadRadius: -2),
+    ],
+    level3: <BoxShadow>[
+      BoxShadow(color: Color(0x1F14253E), offset: Offset(0, 12), blurRadius: 20, spreadRadius: -4),
+      BoxShadow(color: Color(0x0A14253E), offset: Offset(0, 4), blurRadius: 6, spreadRadius: -2),
+    ],
+    accent1: <BoxShadow>[
+      BoxShadow(color: Color(0x47C49A3A), offset: Offset(0, 1), blurRadius: 2, spreadRadius: 0),
+      BoxShadow(color: Color(0x1414253E), offset: Offset(0, 1), blurRadius: 3, spreadRadius: 0),
+    ],
+    accent2: <BoxShadow>[
+      BoxShadow(color: Color(0x6BC49A3A), offset: Offset(0, 6), blurRadius: 16, spreadRadius: -2),
+      BoxShadow(color: Color(0x1F14253E), offset: Offset(0, 2), blurRadius: 6, spreadRadius: -1),
+    ],
+    accentInset: <BoxShadow>[
+      BoxShadow(color: Color(0x59856515), offset: Offset(0, 2), blurRadius: 4, spreadRadius: 0),
+    ],
+    bevel: <BoxShadow>[
+      BoxShadow(color: Color(0xB3FFFFFF), offset: Offset(0, 1), blurRadius: 0, spreadRadius: 0),
+    ],
+    ),
+    focusRing: JoyFocusRingTokens(
+      color: Color(0xFF1C1E24),
+      width: 2.0,
+      style: 'solid',
+    ),
+  );
+
+  static const JoyThemeTokens linearDark = JoyThemeTokens(
+    isDark: true,
+    palette: 'linear',
+    surface: JoySurfaceTokens(
+    canvas: Color(0xFF15161A),
+    card: Color(0xFF1C1E24),
+    raised: Color(0xFF24272F),
+    sunken: Color(0xFF101114),
+    disabled: Color(0xFF1C1E24),
+    overlay: Color(0xFF24272F),
+    inverse: Color(0xFFF4F2EC),
+    thumb: Color(0xFFF4F2EC),
+    clayBg: Color(0xFF63311B),
+    clayFg: Color(0xFFDFB093),
+    hardBg: Color(0xFF111B2B),
+    hardFg: Color(0xFFA2B2CB),
+    grassBg: Color(0xFF1A2C17),
+    grassFg: Color(0xFF8FB382),
+    indoorBg: Color(0xFF132033),
+    indoorFg: Color(0xFFA2B2CB),
+    ),
+    text: JoyTextTokens(
+    primary: Color(0xFFF4F2EC),
+    secondary: Color(0xFFB4B2AC),
+    muted: Color(0xFF94938E),
+    disabled: Color(0xFF94938E),
+    inverse: Color(0xFF15161A),
+    link: Color(0xFFDAB362),
+    onAccent: Color(0xFF150B00),
+    ),
+    border: JoyBorderTokens(
+    subtle: Color(0xFF2C2F37),
+    base: Color(0xFF7A7973),
+    strong: Color(0xFFC9C7C0),
+    focus: Color(0xFFDAB362),
+    disabled: Color(0xFF2C2F37),
+    bevel: Color(0x24FFFFFF),
+    ),
+    accent: JoyAccentTokens(
+    base: Color(0xFFDAB362),
+    hover: Color(0xFFF4E6CA),
+    active: Color(0xFFB8892B),
+    subtle: Color(0xFF2A2418),
+    text: Color(0xFFDAB362),
+    gradientEnd: Color(0xFFC49A3A),
+    highlight: Color(0xFFF4E6CA),
+    ),
+    status: JoyStatusTokens(
+    success: JoyStatusLevelTokens(
+      fg: Color(0xFF93C794),
+      bg: Color(0xFF0D2D0F),
+      border: Color(0xFF478D4B),
+    ),
+    warning: JoyStatusLevelTokens(
+      fg: Color(0xFFF2884A),
+      bg: Color(0xFF3A1E00),
+      border: Color(0xFFA96B00),
+    ),
+    danger: JoyStatusDangerTokens(
+      fg: Color(0xFFFB9890),
+      bg: Color(0xFF470D0E),
+      border: Color(0xFFC74B47),
+      solidBg: Color(0xFF9F3331),
+      solidFg: Color(0xFFFFFFFF),
+      solidBorder: Color(0xFFFB9890),
+    ),
+    info: JoyStatusLevelTokens(
+      fg: Color(0xFF8FBCEB),
+      bg: Color(0xFF0B2741),
+      border: Color(0xFF437EB9),
+    ),
+    ),
+    elevation: JoyElevationTokens(
+    level0: <BoxShadow>[],
+    level1: <BoxShadow>[
+      BoxShadow(color: Color(0x404D607D), offset: Offset(0, 0), blurRadius: 0, spreadRadius: 1),
+      BoxShadow(color: Color(0x66000000), offset: Offset(0, 1), blurRadius: 3, spreadRadius: 0),
+    ],
+    level2: <BoxShadow>[
+      BoxShadow(color: Color(0x594D607D), offset: Offset(0, 0), blurRadius: 0, spreadRadius: 1),
+      BoxShadow(color: Color(0x80000000), offset: Offset(0, 4), blurRadius: 12, spreadRadius: 0),
+    ],
+    level3: <BoxShadow>[
+      BoxShadow(color: Color(0x734D607D), offset: Offset(0, 0), blurRadius: 0, spreadRadius: 1),
+      BoxShadow(color: Color(0x99000000), offset: Offset(0, 12), blurRadius: 24, spreadRadius: -4),
+    ],
+    accent1: <BoxShadow>[
+      BoxShadow(color: Color(0x59DAB362), offset: Offset(0, 0), blurRadius: 0, spreadRadius: 1),
+      BoxShadow(color: Color(0x66000000), offset: Offset(0, 1), blurRadius: 3, spreadRadius: 0),
+    ],
+    accent2: <BoxShadow>[
+      BoxShadow(color: Color(0x80DAB362), offset: Offset(0, 0), blurRadius: 0, spreadRadius: 1),
+      BoxShadow(color: Color(0x99000000), offset: Offset(0, 6), blurRadius: 18, spreadRadius: 0),
+    ],
+    accentInset: <BoxShadow>[
+      BoxShadow(color: Color(0x73000000), offset: Offset(0, 2), blurRadius: 4, spreadRadius: 0),
+    ],
+    bevel: <BoxShadow>[
+      BoxShadow(color: Color(0x14FFFFFF), offset: Offset(0, 1), blurRadius: 0, spreadRadius: 0),
+    ],
+    ),
+    focusRing: JoyFocusRingTokens(
+      color: Color(0xFFDAB362),
+      width: 2.0,
+      style: 'solid',
+    ),
+  );
+
   static JoyThemeTokens classic({bool isDark = false}) =>
       isDark ? classicDark : classicLight;
   static JoyThemeTokens bauhausPrimary({bool isDark = false}) =>
@@ -2325,6 +2543,8 @@ class JoyThemeTokens extends ThemeExtension<JoyThemeTokens> {
       isDark ? outdoorDark : outdoorLight;
   static JoyThemeTokens modern({bool isDark = false}) =>
       isDark ? modernDark : modernLight;
+  static JoyThemeTokens linear({bool isDark = false}) =>
+      isDark ? linearDark : linearLight;
 
   static JoyThemeTokens preset(dynamic preset, {bool isDark = false}) {
     if (preset is JoyPalettePreset) {
@@ -2336,6 +2556,7 @@ class JoyThemeTokens extends ThemeExtension<JoyThemeTokens> {
         case JoyPalettePreset.verdantLawn: return verdantLawn(isDark: isDark);
         case JoyPalettePreset.outdoor: return outdoor(isDark: isDark);
         case JoyPalettePreset.modern: return modern(isDark: isDark);
+        case JoyPalettePreset.linear: return linear(isDark: isDark);
       }
     }
     final key = preset.toString().toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
@@ -2345,6 +2566,7 @@ class JoyThemeTokens extends ThemeExtension<JoyThemeTokens> {
     if (key.contains('verdant')) return verdantLawn(isDark: isDark);
     if (key.contains('outdoor')) return outdoor(isDark: isDark);
     if (key.contains('modern')) return modern(isDark: isDark);
+    if (key.contains('linear')) return linear(isDark: isDark);
     return classic(isDark: isDark);
   }
 

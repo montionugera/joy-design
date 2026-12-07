@@ -239,6 +239,7 @@ export const TreeSelect = React.forwardRef<HTMLDivElement, TreeSelectProps>(
         setInternalValue(empty);
       }
       onChange?.(empty, null);
+      controlRef.current?.focus();
     };
 
     const handleRemoveTag = (e: React.MouseEvent, val: string) => {
@@ -250,6 +251,7 @@ export const TreeSelect = React.forwardRef<HTMLDivElement, TreeSelectProps>(
         setInternalValue(next);
       }
       onChange?.(next, null);
+      controlRef.current?.focus();
     };
 
     const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -391,20 +393,8 @@ export const TreeSelect = React.forwardRef<HTMLDivElement, TreeSelectProps>(
         {...rest}
       >
         {/* Selector Input Trigger */}
-        <div
-          ref={controlRef}
-          role="combobox"
-          aria-label={ariaLabel ?? (ariaLabelledby ? undefined : 'Select tree node')}
-          aria-labelledby={ariaLabelledby}
-          aria-expanded={open}
-          aria-controls={open ? panelId : undefined}
-          aria-haspopup="tree"
-          tabIndex={disabled ? -1 : 0}
-          className="joy-treeselect__control"
-          onClick={() => !disabled && setOpen((o) => !o)}
-          onKeyDown={handleKeyDown}
-        >
-          {multiple && Array.isArray(selectedValue) && selectedValue.length > 0 ? (
+        <div className={cx('joy-treeselect__field', multiple && 'joy-treeselect__field--multiple')}>
+          {multiple && Array.isArray(selectedValue) && selectedValue.length > 0 && (
             <span className="joy-treeselect__tags">
               {selectedValue.map((val) => (
                 <span key={val} className="joy-treeselect__tag">
@@ -422,11 +412,31 @@ export const TreeSelect = React.forwardRef<HTMLDivElement, TreeSelectProps>(
                 </span>
               ))}
             </span>
-          ) : !multiple && selectedValue ? (
-            <span>{findTitleByValue(selectedValue as string, treeData) || selectedValue}</span>
-          ) : (
-            <span className="joy-treeselect__placeholder">{placeholder}</span>
           )}
+
+          <div
+            ref={controlRef}
+            role="combobox"
+            aria-label={ariaLabel ?? (ariaLabelledby ? undefined : 'Select tree node')}
+            aria-labelledby={ariaLabelledby}
+            aria-expanded={open}
+            aria-controls={open ? panelId : undefined}
+            aria-haspopup="tree"
+            tabIndex={disabled ? -1 : 0}
+            className="joy-treeselect__control"
+            onClick={() => !disabled && setOpen((o) => !o)}
+            onKeyDown={handleKeyDown}
+          >
+            {!multiple && selectedValue ? (
+              <span>{findTitleByValue(selectedValue as string, treeData) || selectedValue}</span>
+            ) : !hasValue ? (
+              <span className="joy-treeselect__placeholder">{placeholder}</span>
+            ) : null}
+
+            <span className="joy-treeselect__arrow" aria-hidden="true">
+              <ChevronDown width={14} height={14} />
+            </span>
+          </div>
 
           {allowClear && hasValue && !disabled && (
             <button
@@ -438,10 +448,6 @@ export const TreeSelect = React.forwardRef<HTMLDivElement, TreeSelectProps>(
               <Close width={14} height={14} />
             </button>
           )}
-
-          <span className="joy-treeselect__arrow" aria-hidden="true">
-            <ChevronDown width={14} height={14} />
-          </span>
         </div>
 
         {/* Tree Dropdown Panel */}

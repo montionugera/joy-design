@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light;
   --joy-color-navy-50: #ecf2fc;
   --joy-color-navy-100: #ced8e8;
   --joy-color-navy-200: #a2b2cb;
@@ -222,6 +223,20 @@
   --joy-result-lost-bg: #fee9e6;
   --joy-result-retired: #643600;
   --joy-result-title: #c49a3a;
+  --joy-border-alpha-subtle: rgba(20, 37, 62, 0.08);
+  --joy-border-alpha-default: rgba(20, 37, 62, 0.14);
+  --joy-border-alpha: rgba(20, 37, 62, 0.14);
+  --joy-border-alpha-strong: rgba(20, 37, 62, 0.24);
+  --joy-fin-up: #0d7140;
+  --joy-fin-up-bg: #e4f5ec;
+  --joy-fin-down: #b91c1c;
+  --joy-fin-down-bg: #fdecec;
+  --joy-fin-long: #0d6b73;
+  --joy-fin-long-bg: #e4f4f6;
+  --joy-fin-short: #a61d4d;
+  --joy-fin-short-bg: #fbeaf0;
+  --joy-fin-flat: #52504a;
+  --joy-fin-flat-bg: #ece9e2;
   --joy-select-chevron-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23686660' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   /* ── Canonical Brand Invariants ── */
   --navy-500: #14253e;
@@ -296,8 +311,12 @@
   --joy-danger-solid-fg: var(--joy-status-danger-solid-fg);
   --joy-danger-solid-border: var(--joy-status-danger-solid-border);
 }
+[data-theme="light"] {
+  color-scheme: light;
+}
 
 [data-theme="dark"] {
+  color-scheme: dark;
   --joy-surface-canvas: #0d1624;
   --joy-surface-card: #111b2b;
   --joy-surface-raised: #14253e;
@@ -376,6 +395,20 @@
   --joy-result-lost-bg: #2d0606;
   --joy-result-retired: #dfae68;
   --joy-result-title: #e9cd94;
+  --joy-border-alpha-subtle: rgba(255, 255, 255, 0.08);
+  --joy-border-alpha-default: rgba(255, 255, 255, 0.14);
+  --joy-border-alpha: rgba(255, 255, 255, 0.14);
+  --joy-border-alpha-strong: rgba(255, 255, 255, 0.24);
+  --joy-fin-up: #34d399;
+  --joy-fin-up-bg: #102e26;
+  --joy-fin-down: #f87171;
+  --joy-fin-down-bg: #35181d;
+  --joy-fin-long: #2dd4bf;
+  --joy-fin-long-bg: #0e2d2d;
+  --joy-fin-short: #fb7185;
+  --joy-fin-short-bg: #361722;
+  --joy-fin-flat: #a3a8b5;
+  --joy-fin-flat-bg: #252932;
   --joy-select-chevron-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a2b2cb' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   --joy-color-surface-canvas: var(--joy-surface-canvas);
   --joy-color-surface-card: var(--joy-surface-card);
@@ -388,6 +421,7 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
+    color-scheme: dark;
   --joy-surface-canvas: #0d1624;
   --joy-surface-card: #111b2b;
   --joy-surface-raised: #14253e;
@@ -466,6 +500,20 @@
   --joy-result-lost-bg: #2d0606;
   --joy-result-retired: #dfae68;
   --joy-result-title: #e9cd94;
+  --joy-border-alpha-subtle: rgba(255, 255, 255, 0.08);
+  --joy-border-alpha-default: rgba(255, 255, 255, 0.14);
+  --joy-border-alpha: rgba(255, 255, 255, 0.14);
+  --joy-border-alpha-strong: rgba(255, 255, 255, 0.24);
+  --joy-fin-up: #34d399;
+  --joy-fin-up-bg: #102e26;
+  --joy-fin-down: #f87171;
+  --joy-fin-down-bg: #35181d;
+  --joy-fin-long: #2dd4bf;
+  --joy-fin-long-bg: #0e2d2d;
+  --joy-fin-short: #fb7185;
+  --joy-fin-short-bg: #361722;
+  --joy-fin-flat: #a3a8b5;
+  --joy-fin-flat-bg: #252932;
   --joy-select-chevron-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a2b2cb' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   --joy-color-surface-canvas: var(--joy-surface-canvas);
   --joy-color-surface-card: var(--joy-surface-card);
@@ -474,6 +522,39 @@
   --joy-color-text-primary: var(--joy-text-primary);
   --joy-color-text-secondary: var(--joy-text-secondary);
   --joy-color-text-muted: var(--joy-text-muted);
+  }
+}
+
+[data-fin-mode="colorblind"] {
+  --joy-fin-up: #005fa3;
+  --joy-fin-up-bg: #e5f1fb;
+  --joy-fin-down: #b84200;
+  --joy-fin-down-bg: #fdf0e6;
+  --joy-fin-long: #0b6682;
+  --joy-fin-long-bg: #e5f3f7;
+  --joy-fin-short: #9d3800;
+  --joy-fin-short-bg: #fbece2;
+}
+[data-theme="dark"] [data-fin-mode="colorblind"], [data-theme="dark"][data-fin-mode="colorblind"] {
+  --joy-fin-up: #56b4e9;
+  --joy-fin-up-bg: #112a3b;
+  --joy-fin-down: #f59342;
+  --joy-fin-down-bg: #362211;
+  --joy-fin-long: #7cc4f5;
+  --joy-fin-long-bg: #132d40;
+  --joy-fin-short: #fb923c;
+  --joy-fin-short-bg: #382010;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) [data-fin-mode="colorblind"], :root:not([data-theme="light"])[data-fin-mode="colorblind"] {
+  --joy-fin-up: #56b4e9;
+  --joy-fin-up-bg: #112a3b;
+  --joy-fin-down: #f59342;
+  --joy-fin-down-bg: #362211;
+  --joy-fin-long: #7cc4f5;
+  --joy-fin-long-bg: #132d40;
+  --joy-fin-short: #fb923c;
+  --joy-fin-short-bg: #382010;
   }
 }
 
@@ -1364,6 +1445,255 @@
   --joy-gradient-first-light: linear-gradient(172deg in oklab, #0B1226 0%, #101B38 52%, #2A2014 61%, #4A2A14 68%, #C7743F 86%, #F2C078 100%);
   --joy-gradient-first-light-srgb: linear-gradient(172deg, #0B1226 0%, #101B38 52%, #2A2014 61%, #4A2A14 68%, #C7743F 86%, #F2C078 100%);
   --joy-select-chevron-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23A9B4C6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+}
+
+/* ── Palette Preset: Linear (Warm Graphite) (Light) ── */
+[data-palette="linear"], :root[data-palette="linear"] {
+  --joy-brand-navy: #14253E;
+  --joy-brand-gold: #DAB362;
+  --joy-brand-cream: #F4F3EF;
+  --joy-brand-ink: #1C1E24;
+  --joy-color-brand-primary: #DAB362;
+  --joy-accent-default: #DAB362;
+  --joy-accent-hover: #F4E6CA;
+  --joy-accent-active: #B8892B;
+  --joy-accent-subtle: #F4E6CA;
+  --joy-accent-text: #7D5E12;
+  --joy-accent-gradient-end: #C49A3A;
+  --joy-accent-highlight: #F4E6CA;
+  --joy-surface-canvas: #F4F3EF;
+  --joy-surface-card: #FFFFFF;
+  --joy-surface-raised: #FFFFFF;
+  --joy-surface-sunken: #ECEBE6;
+  --joy-surface-hover: #ECEBE6;
+  --joy-surface-disabled: #ECEBE6;
+  --joy-surface-overlay: #FFFFFF;
+  --joy-surface-inverse: #1C1E24;
+  --joy-surface-thumb: #FFFFFF;
+  --joy-text-primary: #1C1E24;
+  --joy-text-secondary: #3D3F45;
+  --joy-text-muted: #5E5D58;
+  --joy-text-disabled: #5E5D58;
+  --joy-text-inverse: #F4F2EC;
+  --joy-text-link: #7D5E12;
+  --joy-text-on-accent: #150B00;
+  --joy-border-subtle: #DCDAD3;
+  --joy-border-default: #77766F;
+  --joy-border-strong: #1C1E24;
+  --joy-border-focus: #1C1E24;
+  --joy-border-disabled: #DCDAD3;
+  --joy-focus-ring: 2px solid #1C1E24;
+  --joy-status-success-fg: #306D35;
+  --joy-status-warning-fg: #AD4A00;
+  --joy-status-danger-fg: #9F3331;
+  --joy-status-danger-solid-bg: #9F3331;
+  --joy-status-danger-solid-fg: #FFFFFF;
+  --joy-status-danger-solid-border: #9F3331;
+  --joy-status-info-fg: #2C6193;
+  --joy-brand-tile: #1C1E24;
+  --joy-brand-mark: #AE7D0E;
+  --joy-brand-mark-on-tile: #DAB362;
+  --joy-brand-mark-contrast: #FBF3E9;
+  --joy-brand-ink-on-tile: #F4F2EC;
+  --joy-radius-control: 3px;
+  --joy-radius-card: 4px;
+  --joy-font-family-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --joy-font-family-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --joy-mast: #1C1E24;
+  --joy-mast-hover: #2C2F37;
+  --joy-mast-text: #F4F2EC;
+  --joy-mast-ctl: #94938E;
+  --joy-action-edge: #A5802B;
+  --joy-solid: #1C1E24;
+  --joy-solid-hover: #2C2F37;
+  --joy-solid-fg: #F4F2EC;
+  --joy-live: #AE7D0E;
+  --joy-tile-edge: #A5802B;
+  --joy-pill: #DAB362;
+  --joy-pill-fg: #150B00;
+  --joy-sun: #DAB362;
+  --joy-seam-a: #E0B03A;
+  --joy-seam-b: #AE7D0E;
+  --joy-seam-width: 6px;
+  --joy-seam-gradient: linear-gradient(#E0B03A 50%, #AE7D0E 0);
+  --joy-sky-1: #0B1226;
+  --joy-sky-2: #101B38;
+  --joy-sky-3: #2A2014;
+  --joy-sky-4: #4A2A14;
+  --joy-sky-5: #C7743F;
+  --joy-sky-6: #F2C078;
+  --joy-sky-text: #FBF3E9;
+  --joy-sky-angle: 172deg;
+  --joy-sky-stops: #0B1226 0%, #101B38 46%, #2A2014 56%, #4A2A14 63%, #C7743F 80%, #F2C078 100%;
+  --joy-gradient-first-light: linear-gradient(172deg in oklab, #0B1226 0%, #101B38 46%, #2A2014 56%, #4A2A14 63%, #C7743F 80%, #F2C078 100%);
+  --joy-gradient-first-light-srgb: linear-gradient(172deg, #0B1226 0%, #101B38 46%, #2A2014 56%, #4A2A14 63%, #C7743F 80%, #F2C078 100%);
+  --joy-select-chevron-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235E5D58' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+/* ── Palette Preset: Linear (Warm Graphite) (Dark) ── */
+[data-theme="dark"][data-palette="linear"], [data-theme="dark"] [data-palette="linear"] {
+  --joy-brand-navy: #14253E;
+  --joy-brand-gold: #DAB362;
+  --joy-brand-cream: #F4F2EC;
+  --joy-brand-ink: #101114;
+  --joy-color-brand-primary: #DAB362;
+  --joy-accent-default: #DAB362;
+  --joy-accent-hover: #F4E6CA;
+  --joy-accent-active: #B8892B;
+  --joy-accent-subtle: #2A2418;
+  --joy-accent-text: #DAB362;
+  --joy-accent-gradient-end: #C49A3A;
+  --joy-accent-highlight: #F4E6CA;
+  --joy-surface-canvas: #15161A;
+  --joy-surface-card: #1C1E24;
+  --joy-surface-raised: #24272F;
+  --joy-surface-sunken: #101114;
+  --joy-surface-hover: #24272F;
+  --joy-surface-disabled: #1C1E24;
+  --joy-surface-overlay: #24272F;
+  --joy-surface-inverse: #F4F2EC;
+  --joy-surface-thumb: #F4F2EC;
+  --joy-text-primary: #F4F2EC;
+  --joy-text-secondary: #B4B2AC;
+  --joy-text-muted: #94938E;
+  --joy-text-disabled: #94938E;
+  --joy-text-inverse: #15161A;
+  --joy-text-link: #DAB362;
+  --joy-text-on-accent: #150B00;
+  --joy-border-subtle: #2C2F37;
+  --joy-border-default: #7A7973;
+  --joy-border-strong: #C9C7C0;
+  --joy-border-focus: #DAB362;
+  --joy-border-disabled: #2C2F37;
+  --joy-focus-ring: 2px solid #DAB362;
+  --joy-status-success-fg: #93C794;
+  --joy-status-warning-fg: #F2884A;
+  --joy-status-danger-fg: #FB9890;
+  --joy-status-danger-solid-bg: #9F3331;
+  --joy-status-danger-solid-fg: #FFFFFF;
+  --joy-status-danger-solid-border: #FB9890;
+  --joy-status-info-fg: #8FBCEB;
+  --joy-brand-tile: #1C1E24;
+  --joy-brand-mark: #DAB362;
+  --joy-brand-mark-on-tile: #DAB362;
+  --joy-brand-mark-contrast: #FBF3E9;
+  --joy-brand-ink-on-tile: #F4F2EC;
+  --joy-radius-control: 3px;
+  --joy-radius-card: 4px;
+  --joy-font-family-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --joy-font-family-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --joy-mast: #101114;
+  --joy-mast-hover: #1C1E24;
+  --joy-mast-text: #F4F2EC;
+  --joy-mast-ctl: #94938E;
+  --joy-action-edge: #DAB362;
+  --joy-solid: #F4F2EC;
+  --joy-solid-hover: #D9D6CE;
+  --joy-solid-fg: #15161A;
+  --joy-live: #DAB362;
+  --joy-tile-edge: #A5802B;
+  --joy-pill: #DAB362;
+  --joy-pill-fg: #150B00;
+  --joy-sun: #DAB362;
+  --joy-seam-a: #F0CC7A;
+  --joy-seam-b: #B8892B;
+  --joy-seam-width: 6px;
+  --joy-seam-gradient: linear-gradient(#F0CC7A 50%, #B8892B 0);
+  --joy-sky-1: #0B1226;
+  --joy-sky-2: #101B38;
+  --joy-sky-3: #2A2014;
+  --joy-sky-4: #4A2A14;
+  --joy-sky-5: #C7743F;
+  --joy-sky-6: #F2C078;
+  --joy-sky-text: #FBF3E9;
+  --joy-sky-angle: 172deg;
+  --joy-sky-stops: #0B1226 0%, #101B38 52%, #2A2014 61%, #4A2A14 68%, #C7743F 86%, #F2C078 100%;
+  --joy-gradient-first-light: linear-gradient(172deg in oklab, #0B1226 0%, #101B38 52%, #2A2014 61%, #4A2A14 68%, #C7743F 86%, #F2C078 100%);
+  --joy-gradient-first-light-srgb: linear-gradient(172deg, #0B1226 0%, #101B38 52%, #2A2014 61%, #4A2A14 68%, #C7743F 86%, #F2C078 100%);
+  --joy-select-chevron-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394938E' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-palette="linear"] {
+  --joy-brand-navy: #14253E;
+  --joy-brand-gold: #DAB362;
+  --joy-brand-cream: #F4F2EC;
+  --joy-brand-ink: #101114;
+  --joy-color-brand-primary: #DAB362;
+  --joy-accent-default: #DAB362;
+  --joy-accent-hover: #F4E6CA;
+  --joy-accent-active: #B8892B;
+  --joy-accent-subtle: #2A2418;
+  --joy-accent-text: #DAB362;
+  --joy-accent-gradient-end: #C49A3A;
+  --joy-accent-highlight: #F4E6CA;
+  --joy-surface-canvas: #15161A;
+  --joy-surface-card: #1C1E24;
+  --joy-surface-raised: #24272F;
+  --joy-surface-sunken: #101114;
+  --joy-surface-hover: #24272F;
+  --joy-surface-disabled: #1C1E24;
+  --joy-surface-overlay: #24272F;
+  --joy-surface-inverse: #F4F2EC;
+  --joy-surface-thumb: #F4F2EC;
+  --joy-text-primary: #F4F2EC;
+  --joy-text-secondary: #B4B2AC;
+  --joy-text-muted: #94938E;
+  --joy-text-disabled: #94938E;
+  --joy-text-inverse: #15161A;
+  --joy-text-link: #DAB362;
+  --joy-text-on-accent: #150B00;
+  --joy-border-subtle: #2C2F37;
+  --joy-border-default: #7A7973;
+  --joy-border-strong: #C9C7C0;
+  --joy-border-focus: #DAB362;
+  --joy-border-disabled: #2C2F37;
+  --joy-focus-ring: 2px solid #DAB362;
+  --joy-status-success-fg: #93C794;
+  --joy-status-warning-fg: #F2884A;
+  --joy-status-danger-fg: #FB9890;
+  --joy-status-danger-solid-bg: #9F3331;
+  --joy-status-danger-solid-fg: #FFFFFF;
+  --joy-status-danger-solid-border: #FB9890;
+  --joy-status-info-fg: #8FBCEB;
+  --joy-brand-tile: #1C1E24;
+  --joy-brand-mark: #DAB362;
+  --joy-brand-mark-on-tile: #DAB362;
+  --joy-brand-mark-contrast: #FBF3E9;
+  --joy-brand-ink-on-tile: #F4F2EC;
+  --joy-radius-control: 3px;
+  --joy-radius-card: 4px;
+  --joy-font-family-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --joy-font-family-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --joy-mast: #101114;
+  --joy-mast-hover: #1C1E24;
+  --joy-mast-text: #F4F2EC;
+  --joy-mast-ctl: #94938E;
+  --joy-action-edge: #DAB362;
+  --joy-solid: #F4F2EC;
+  --joy-solid-hover: #D9D6CE;
+  --joy-solid-fg: #15161A;
+  --joy-live: #DAB362;
+  --joy-tile-edge: #A5802B;
+  --joy-pill: #DAB362;
+  --joy-pill-fg: #150B00;
+  --joy-sun: #DAB362;
+  --joy-seam-a: #F0CC7A;
+  --joy-seam-b: #B8892B;
+  --joy-seam-width: 6px;
+  --joy-seam-gradient: linear-gradient(#F0CC7A 50%, #B8892B 0);
+  --joy-sky-1: #0B1226;
+  --joy-sky-2: #101B38;
+  --joy-sky-3: #2A2014;
+  --joy-sky-4: #4A2A14;
+  --joy-sky-5: #C7743F;
+  --joy-sky-6: #F2C078;
+  --joy-sky-text: #FBF3E9;
+  --joy-sky-angle: 172deg;
+  --joy-sky-stops: #0B1226 0%, #101B38 52%, #2A2014 61%, #4A2A14 68%, #C7743F 86%, #F2C078 100%;
+  --joy-gradient-first-light: linear-gradient(172deg in oklab, #0B1226 0%, #101B38 52%, #2A2014 61%, #4A2A14 68%, #C7743F 86%, #F2C078 100%);
+  --joy-gradient-first-light-srgb: linear-gradient(172deg, #0B1226 0%, #101B38 52%, #2A2014 61%, #4A2A14 68%, #C7743F 86%, #F2C078 100%);
+  --joy-select-chevron-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394938E' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   }
 }
 
@@ -6555,6 +6885,54 @@ h1, h2, h3, .joy-display {
   opacity: 0.5;
   cursor: not-allowed;
 }
+.joy-time-picker__trigger {
+  cursor: pointer;
+}
+.joy-time-picker__trigger:focus-visible {
+  outline: var(--joy-focus-ring);
+  outline-offset: 2px;
+}
+.joy-time-picker__trigger:focus:not(:focus-visible) {
+  outline: none;
+}
+.joy-time-picker__value,
+.joy-time-picker__placeholder {
+  box-sizing: border-box;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: var(--joy-control-height-md);
+  padding: 0 var(--joy-space-8) 0 var(--joy-space-3);
+  font-family: var(--joy-font-family-sans);
+  font-size: var(--joy-font-size-md);
+  color: var(--joy-text-primary);
+  background: var(--joy-surface-card);
+  border: 1px solid var(--joy-border-default);
+  border-radius: var(--joy-radius-control);
+  text-align: left;
+  transition: border-color var(--joy-duration-fast) var(--joy-ease-out), background-color var(--joy-duration-fast) var(--joy-ease-out);
+}
+.joy-time-picker__placeholder {
+  color: var(--joy-text-muted);
+}
+.joy-time-picker__trigger:hover .joy-time-picker__value,
+.joy-time-picker__trigger:hover .joy-time-picker__placeholder {
+  border-color: var(--joy-border-strong);
+}
+.joy-time-picker__trigger:focus .joy-time-picker__value,
+.joy-time-picker__trigger:focus .joy-time-picker__placeholder {
+  border-color: var(--joy-border-focus);
+}
+.joy-time-picker--disabled .joy-time-picker__trigger {
+  cursor: not-allowed;
+}
+.joy-time-picker--disabled .joy-time-picker__value,
+.joy-time-picker--disabled .joy-time-picker__placeholder {
+  background: var(--joy-surface-sunken);
+  color: var(--joy-text-disabled);
+  border-color: var(--joy-border-subtle);
+}
 .joy-time-picker__panel {
   display: flex;
   padding: var(--joy-space-1);
@@ -7266,6 +7644,10 @@ h1, h2, h3, .joy-display {
   opacity: 0.5;
   pointer-events: none;
 }
+.joy-treeselect__field,
+.joy-cascader__field {
+  position: relative;
+}
 .joy-treeselect__control,
 .joy-cascader__control {
   box-sizing: border-box;
@@ -7376,6 +7758,44 @@ h1, h2, h3, .joy-display {
 .joy-cascader:hover .joy-cascader__clear,
 .joy-cascader:focus-within .joy-cascader__clear {
   opacity: 1;
+}
+
+/* C2 multiple mode: the field is the visual box; tags, borderless control and clear sit inline. */
+.joy-treeselect__field--multiple {
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--joy-space-1);
+  min-height: var(--joy-control-height-md);
+  padding: var(--joy-space-1) var(--joy-space-10) var(--joy-space-1) var(--joy-space-3);
+  background: var(--joy-surface-card);
+  border: 1px solid var(--joy-border-default);
+  border-radius: var(--joy-radius-control);
+  transition: border-color var(--joy-duration-fast) var(--joy-ease-out), background-color var(--joy-duration-fast) var(--joy-ease-out);
+}
+.joy-treeselect__field--multiple:where(.joy-overlay *, .joy-modal *, .joy-drawer *, .joy-popconfirm__panel *, .joy-command-palette *, .joy-omni-command-bar__tray *, .joy-sound-controller__popover *),
+.joy-treeselect__field--multiple:hover {
+  border-color: var(--joy-border-strong);
+}
+.joy-treeselect__field--multiple:focus-within {
+  border-color: var(--joy-border-focus);
+}
+.joy-treeselect__field--multiple .joy-treeselect__control {
+  flex: 1;
+  width: auto;
+  min-width: var(--joy-space-10);
+  min-height: 28px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+.joy-treeselect--disabled .joy-treeselect__field--multiple {
+  background: var(--joy-surface-sunken);
+  cursor: not-allowed;
+}
+.joy-treeselect--disabled .joy-treeselect__field--multiple .joy-treeselect__control {
+  background: transparent;
 }
 .joy-treeselect__clear:hover,
 .joy-cascader__clear:hover {

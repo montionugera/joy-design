@@ -43,7 +43,13 @@ void main() {
     expect(JoyModernTokens.radiusCard, equals(4.0));
     expect(JoyModernTokens.firstLightColors.length, equals(6));
 
-    expect(JoyPalettePreset.values.length, equals(7));
+    final linearDark = JoyThemeTokens.linear(isDark: true);
+    expect(JoyThemeTokens.linear().palette, equals('linear'));
+    expect(linearDark.palette, equals('linear'));
+    expect(linearDark.surface.canvas, equals(const Color(0xFF15161A)));
+    expect(JoyPalettePreset.linear.id, equals('linear'));
+
+    expect(JoyPalettePreset.values.length, equals(8));
   });
 
   test('JoyThemeTokens 3-level status colors and reserved words resolve', () {
