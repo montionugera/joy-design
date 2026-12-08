@@ -822,7 +822,7 @@ function stripAriaComments(text) {
       ? ['<!--', '-->']
       : text.startsWith('/*', i)
         ? ['/*', '*/']
-        : text.startsWith('//', i) && (i === 0 || /\s/.test(text[i - 1]))
+        : text.startsWith('//', i) && (i === 0 || text[i - 1] !== ':')
           ? ['//', '\n']
           : [];
     const close = opener ? text.indexOf(closer, i + opener.length) : -1;
@@ -995,7 +995,6 @@ const hasRole = (roleExpr, role) => new RegExp(`(?:^|['"\\s])${role}(?:['"\\s]|$
 export function auditAriaComponent(component, framework, file, text) {
   const findings = [];
   const add = (rule, line, detail) => findings.push({ rule, component, framework, file, line, detail });
-  const hasActiveDescendant = stripAriaComments(text).includes('aria-activedescendant');
   const sig = {
     combobox: false,
     ariaControls: false,
@@ -1011,7 +1010,9 @@ export function auditAriaComponent(component, framework, file, text) {
 
   // Svelte markup sits outside <script>, so blank the script and scan the rest as pure markup.
   const markup = framework === 'svelte' ? text.replace(/<script\b[\s\S]*?<\/script>/g, keepNewlines) : text;
-  for (const { tag, attrs, line } of iterAriaTags(markup, framework !== 'svelte')) {
+  const tags = [...iterAriaTags(markup, framework !== 'svelte')];
+  const hasActiveDescendant = tags.some(({ attrs }) => hasAttr(attrs, ['aria-activedescendant']));
+  for (const { tag, attrs, line } of tags) {
     const roleExpr = (ariaAttrExpr(attrs, ['role']) || '').trim();
     const role = roleExpr.replace(/^['"]+|['"]+$/g, '');
     const expanded = hasAttr(attrs, ['aria-expanded']);

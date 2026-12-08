@@ -467,7 +467,11 @@ test('M9: aria-activedescendant only in a comment does not make a treeitem focus
     [auditReact, '{/* aria-activedescendant={activeId} */}'],
     [auditSvelte, '<!-- aria-activedescendant={activeId} -->'],
     [auditReact, '<kbd>`</kbd>\n{/* aria-activedescendant={activeId} */}'],
-    [auditSvelte, '<p>press <kbd>`</kbd></p>\n<!-- aria-activedescendant={activeId} -->']
+    [auditSvelte, '<p>press <kbd>`</kbd></p>\n<!-- aria-activedescendant={activeId} -->'],
+    [auditReact, 'const x = 1;// aria-activedescendant={activeId}'],
+    [auditReact, "const doc = 'aria-activedescendant';"],
+    [auditReact, 'const s = `${/* aria-activedescendant */ x}`;'],
+    [auditReact, "<p>don't {/* aria-activedescendant */} can't</p>"]
   ]) {
     assert.deepEqual(rulesOf(audit(`${comment}\n${tree}`)), ['ARIA_TREEITEM_FOCUS_BINDING'], comment);
   }
