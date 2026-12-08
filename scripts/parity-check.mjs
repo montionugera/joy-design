@@ -798,11 +798,45 @@ export const LEGACY_ARIA_WAIVERS = {};
 const lineAt = (text, pos) => text.slice(0, pos).split('\n').length;
 const keepNewlines = (m) => m.replace(/[^\n]/g, '');
 
+// A backtick opens a template literal only in code position; a lone one in markup text (<kbd>`</kbd>) does not.
+function opensTemplate(text, i) {
+  const prev = text.slice(0, i).trimEnd();
+  return /[\w$]/.test(text[i - 1] ?? '') || /(?:[=([{,:?+!&|;]|=>|\$\{|\breturn)$/.test(prev);
+}
+
+// Blanks comments, keeping newlines; comment markers inside strings (accept="image/*") are not comments.
 function stripAriaComments(text) {
-  return text
-    .replace(/<!--[\s\S]*?-->/g, keepNewlines)
-    .replace(/\/\*[\s\S]*?\*\//g, keepNewlines)
-    .replace(/(^|[^\S\n])\/\/[^\n]*/gm, '$1');
+  let out = '';
+  let i = 0;
+  while (i < text.length) {
+    const ch = text[i];
+    if (ch === '"' || ch === "'" || ch === '`') {
+      const end = skipQuoted(text, i);
+      if (ch === '`' ? opensTemplate(text, i) : !text.slice(i, end).includes('\n')) {
+        out += text.slice(i, end);
+        i = end;
+        continue;
+      }
+    }
+    const [opener, closer] = text.startsWith('<!--', i)
+      ? ['<!--', '-->']
+      : text.startsWith('/*', i)
+        ? ['/*', '*/']
+        : text.startsWith('//', i) && (i === 0 || text[i - 1] !== ':')
+          ? ['//', '\n']
+          : [];
+    const close = opener ? text.indexOf(closer, i + opener.length) : -1;
+    if (opener === '//') {
+      i = close === -1 ? text.length : close;
+    } else if (close !== -1) {
+      out += keepNewlines(text.slice(i, close + closer.length));
+      i = close + closer.length;
+    } else {
+      out += ch;
+      i += 1;
+    }
+  }
+  return out;
 }
 
 // Index just past the closing quote of a string opening at `i`, or text.length.
@@ -889,19 +923,29 @@ export function ariaAttrExpr(attrs, names) {
 
 const hasAttr = (attrs, names) => names.some((n) => new RegExp(`\\b${escapeRe(n)}\\s*=`).test(attrs));
 
+// A newline inside a concise arrow body continues it when the line ends or the next one starts with an operator.
+function continuesExpr(text, start, k) {
+  const before = text.slice(start, k).trimEnd().slice(-1);
+  const after = text.slice(k).trimStart()[0] ?? '';
+  return /[&|?:+\-*/%=<>.(,[]/.test(before) || /[&|?:+\-*/%=.]/.test(after);
+}
+
 // Body of a named function or arrow handler declared in the file ('' if not found).
+// A block body is returned with its braces; a concise arrow body is the expression alone.
 function namedBody(source, fn) {
   const text = stripAriaComments(source);
   const name = escapeRe(fn);
   for (const pat of [
-    new RegExp(`function\\s+${name}\\s*\\([^)]*\\)\\s*(?::[^{]+)?\\{`),
+    new RegExp(`function\\s+${name}\\s*\\([^)]*\\)\\s*(?::[^{]+)?(?=\\{)`),
     new RegExp(
-      `(?:const|let)\\s+${name}\\s*=\\s*(?:(?:React\\.)?useCallback\\(\\s*)?(?:async\\s*)?(?:\\([^)]*\\)|[a-zA-Z0-9_$]+)\\s*(?::[^=]+)?=>\\s*\\{`
+      `(?:const|let)\\s+${name}\\s*=\\s*(?:(?:React\\.)?useCallback\\(\\s*)?(?:async\\s*)?(?:\\([^)]*\\)|[a-zA-Z0-9_$]+)\\s*(?::[^=]+)?=>\\s*`
     )
   ]) {
     const m = pat.exec(text);
     if (!m) continue;
-    const start = m.index + m[0].length - 1;
+    const start = m.index + m[0].length;
+    const concise = text[start] !== '{';
+    const [opens, closes] = concise ? ['{([', '})]'] : ['{', '}'];
     let depth = 0;
     for (let k = start; k < text.length; ) {
       const ch = text[k];
@@ -913,22 +957,34 @@ function namedBody(source, fn) {
           continue;
         }
       }
-      if (ch === '{') depth += 1;
-      else if (ch === '}' && --depth === 0) return text.slice(start, k + 1);
+      if (opens.includes(ch)) depth += 1;
+      else if (closes.includes(ch)) {
+        if (depth === 0) return text.slice(start, k).trim();
+        if (--depth === 0 && !concise) return text.slice(start, k + 1);
+      } else if (
+        concise &&
+        depth === 0 &&
+        (ch === ';' || ch === ',' || (ch === '\n' && !continuesExpr(text, start, k)))
+      ) {
+        return text.slice(start, k).trim();
+      }
       k += 1;
     }
+    if (concise) return text.slice(start).trim();
   }
   return '';
 }
 
-// An inline handler plus the bodies of the functions it calls; a named handler resolves to its body.
+const calledBodies = (text, src) => [...src.matchAll(/\b([A-Za-z_$][\w$]*)\s*\(/g)].map((m) => namedBody(text, m[1]));
+
+// An inline handler plus the bodies of the functions it calls; a named handler resolves to its body
+// plus the bodies of the functions that body calls (one level, as for an inline handler).
 function handlerBody(text, expr) {
   expr = expr.trim();
-  const inline = expr.includes('=>') || expr.includes('function');
-  const names = inline
-    ? [...expr.matchAll(/\b([A-Za-z_$][\w$]*)\s*\(/g)].map((m) => m[1])
-    : [expr.replace(/[^a-zA-Z0-9_$][\s\S]*$/, '')];
-  return [expr, ...names.filter(Boolean).map((n) => namedBody(text, n))].join('\n');
+  if (expr.includes('=>') || expr.includes('function')) return [expr, ...calledBodies(text, expr)].join('\n');
+  const name = expr.replace(/[^a-zA-Z0-9_$][\s\S]*$/, '');
+  const body = name ? namedBody(text, name) : '';
+  return [expr, body, ...calledBodies(text, body)].join('\n');
 }
 
 const SPACE_KEY =
@@ -939,7 +995,6 @@ const hasRole = (roleExpr, role) => new RegExp(`(?:^|['"\\s])${role}(?:['"\\s]|$
 export function auditAriaComponent(component, framework, file, text) {
   const findings = [];
   const add = (rule, line, detail) => findings.push({ rule, component, framework, file, line, detail });
-  const hasActiveDescendant = text.includes('aria-activedescendant');
   const sig = {
     combobox: false,
     ariaControls: false,
@@ -955,7 +1010,9 @@ export function auditAriaComponent(component, framework, file, text) {
 
   // Svelte markup sits outside <script>, so blank the script and scan the rest as pure markup.
   const markup = framework === 'svelte' ? text.replace(/<script\b[\s\S]*?<\/script>/g, keepNewlines) : text;
-  for (const { tag, attrs, line } of iterAriaTags(markup, framework !== 'svelte')) {
+  const tags = [...iterAriaTags(markup, framework !== 'svelte')];
+  const hasActiveDescendant = tags.some(({ attrs }) => hasAttr(attrs, ['aria-activedescendant']));
+  for (const { tag, attrs, line } of tags) {
     const roleExpr = (ariaAttrExpr(attrs, ['role']) || '').trim();
     const role = roleExpr.replace(/^['"]+|['"]+$/g, '');
     const expanded = hasAttr(attrs, ['aria-expanded']);

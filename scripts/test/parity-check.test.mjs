@@ -459,6 +459,66 @@ test('Space via switch case or a key list is detected', () => {
   assert.deepEqual(rulesOf(auditReact(list)), ['KEYBOARD_SPACE_PREVENT_DEFAULT']);
 });
 
+test('M9: aria-activedescendant only in a comment does not make a treeitem focusable', () => {
+  const tree = '<div role="tree"><div role="treeitem" id="a">n</div></div>';
+  for (const [audit, comment] of [
+    [auditReact, '// focus via aria-activedescendant'],
+    [auditReact, '/* aria-activedescendant={activeId} */'],
+    [auditReact, '{/* aria-activedescendant={activeId} */}'],
+    [auditSvelte, '<!-- aria-activedescendant={activeId} -->'],
+    [auditReact, '<kbd>`</kbd>\n{/* aria-activedescendant={activeId} */}'],
+    [auditSvelte, '<p>press <kbd>`</kbd></p>\n<!-- aria-activedescendant={activeId} -->'],
+    [auditReact, 'const x = 1;// aria-activedescendant={activeId}'],
+    [auditReact, "const doc = 'aria-activedescendant';"],
+    [auditReact, 'const s = `${/* aria-activedescendant */ x}`;'],
+    [auditReact, "<p>don't {/* aria-activedescendant */} can't</p>"]
+  ]) {
+    assert.deepEqual(rulesOf(audit(`${comment}\n${tree}`)), ['ARIA_TREEITEM_FOCUS_BINDING'], comment);
+  }
+  const real = '<div role="tree" aria-activedescendant={activeId}><div role="treeitem" id="a">n</div></div>';
+  assert.deepEqual(auditReact(`// roving focus\n${real}`), []);
+  assert.deepEqual(auditSvelte(real), []);
+});
+
+test('comment markers inside strings do not hide the tags after them', () => {
+  const combobox = '<div role="combobox" aria-expanded={o}>x</div>';
+  for (const before of [
+    '<input type="file" accept="image/*" />',
+    '<span title="a // b">t</span>',
+    `<span title='<!-- not a comment'>t</span>`
+  ]) {
+    const findings = auditReact(`${before}\n${combobox}\n<p>end */ --></p>`);
+    assert.deepEqual(rulesOf(findings), ['ARIA_COMBOBOX_CONTROLS'], before);
+    assert.equal(findings[0].line, 2, before);
+  }
+});
+
+test('M10: concise expression-bodied arrow handlers are resolved', () => {
+  const wrap = (decl, attr = 'onKeyDown={onKeyDown}') => `${decl}\n<div role="button" tabIndex={0} ${attr}>x</div>`;
+  const spaceNoPrevent = [
+    wrap(`const onKeyDown = (e) => e.key === ' ' && toggle();`),
+    wrap(`const onKeyDown = e => e.key === ' ' && toggle()`),
+    wrap(`const onKeyDown = (e: React.KeyboardEvent): void =>\n  e.key === ' ' &&\n  toggle();`),
+    wrap(`const onKeyDown = React.useCallback((e) => e.key === ' ' && toggle(), []);`),
+    wrap(`function handleKey(e) {\n  if (e.key === ' ') toggle();\n}\nconst onKeyDown = (e) => handleKey(e);`),
+    wrap(`function handleKey(e) {\n  if (e.key === ' ') toggle();\n}\nconst onKeyDown = (e) => {\n  handleKey(e);\n};`),
+    `<script>\n  const onKeyDown = (e) => e.key === ' ' && toggle();\n</script>\n<div role="button" tabindex="0" onkeydown={onKeyDown}>x</div>`
+  ];
+  for (const src of spaceNoPrevent) {
+    const audit = src.startsWith('<script>') ? auditSvelte : auditReact;
+    assert.deepEqual(rulesOf(audit(src)), ['KEYBOARD_SPACE_PREVENT_DEFAULT'], src);
+    assert.deepEqual(audit(src.replace('toggle()', '(e.preventDefault(), toggle())')), [], src);
+  }
+  const notSpace = [
+    wrap(
+      `const onKeyDown = (e) => e.key === 'Enter' && toggle();\nconst other = () => {\n  if (e.key === ' ') x();\n};`
+    ),
+    wrap(`function handleKey(e) {\n  if (e.key === 'Enter') toggle();\n}\nconst onKeyDown = (e) => handleKey(e);`)
+  ];
+  notSpace.push(wrap(`const onKeyDown = (e) => ref.current!\nconst other = () => {\n  if (e.key === ' ') x();\n};`));
+  for (const src of notSpace) assert.deepEqual(auditReact(src), [], src);
+});
+
 test('runParityCheck rejects an unknown side instead of passing silently', () => {
   assert.throws(() => runParityCheck({ side: 'triplet' }), /unknown --side/);
 });
