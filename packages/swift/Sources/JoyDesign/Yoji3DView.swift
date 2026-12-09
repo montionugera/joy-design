@@ -1,3 +1,4 @@
+import os
 import SwiftUI
 #if canImport(RealityKit)
 import RealityKit
@@ -87,7 +88,13 @@ public struct Yoji3DView: View {
     @State private var loadFailed = false
     @State private var cheerTaps = 0
 
-    private static let manifest = try? Yoji3DClipManifest.load()
+    private static let log = Logger(subsystem: "JoyDesign", category: "Yoji3DView")
+    private static let manifest: Yoji3DClipManifest? = {
+        do { return try Yoji3DClipManifest.load() } catch {
+            log.error("yoji-fluffy-clips.json did not load: \(String(describing: error), privacy: .public)")
+            return nil
+        }
+    }()
 
     public init(mood: YojiRigView.Mood = .idle, size: CGFloat = 112, interactive: Bool = false, label: String = "") {
         self.mood = mood
@@ -100,73 +107,91 @@ public struct Yoji3DView: View {
         if !loadFailed, !Yoji3DFallbackPolicy.shouldUseStaticFallback(size: size, reduceMotion: reduceMotion),
            let url = Yoji3DResources.fluffyModelURL, let manifest = Self.manifest,
            let live = liveView(url: url, manifest: manifest) {
+            let side = min(256, size.rounded())
             live
-                .frame(width: size, height: size)
+                .frame(width: side, height: side)
                 .modifier(YojiAccessibility(text: label.trimmingCharacters(in: .whitespacesAndNewlines)))
                 .modifier(YojiTapGuard(interactive: interactive) { cheerTaps += 1 })
                 .allowsHitTesting(interactive)
         } else {
-            YojiRigView(
-                shape: .honey, finish: .plush, set: .fluffy, color: .honey,
-                mood: mood, size: size, interactive: interactive, label: label
-            )
+            staticRig(interactive: interactive, label: label)
         }
     }
 
+    private func staticRig(interactive: Bool, label: String) -> YojiRigView {
+        YojiRigView(
+            shape: .honey, finish: .plush, set: .fluffy, color: .honey,
+            mood: mood, size: size, interactive: interactive, label: label
+        )
+    }
+
+    private func fail(_ error: Error) {
+        Self.log.error("Yoji3DView fell back to the static rig: \(String(describing: error), privacy: .public)")
+        loadFailed = true
+    }
+
     private func liveView(url: URL, manifest: Yoji3DClipManifest) -> AnyView? {
-        let driver = Yoji3DClipDriver(manifest: manifest, mood: mood, cheerTaps: cheerTaps)
-        let onFailure = { loadFailed = true }
+        let clips = Yoji3DClipContext(
+            driver: Yoji3DClipDriver(manifest: manifest, mood: mood),
+            cheerTaps: cheerTaps,
+            placeholder: staticRig(interactive: false, label: ""),
+            onFailure: fail
+        )
         #if canImport(RealityKit)
         if #available(iOS 18.0, macOS 15.0, *) {
-            return AnyView(Yoji3DRealityView(url: url, driver: driver, onFailure: onFailure))
+            return AnyView(Yoji3DRealityView(url: url, clips: clips))
         }
         #endif
         #if canImport(SceneKit)
-        return AnyView(Yoji3DSceneKitView(url: url, driver: driver, onFailure: onFailure))
+        if Yoji3DSceneStage.knownUnrenderable { return nil }
+        return AnyView(Yoji3DSceneKitView(url: url, clips: clips))
         #else
         return nil
         #endif
     }
 }
 
+struct Yoji3DClipContext {
+    let driver: Yoji3DClipDriver
+    let cheerTaps: Int
+    let placeholder: YojiRigView
+    let onFailure: (Error) -> Void
+}
+
 struct Yoji3DClipDriver {
     let manifest: Yoji3DClipManifest
     let mood: YojiRigView.Mood
-    let cheerTaps: Int
 
+    var moodClip: String { Yoji3DFallbackPolicy.clipName(for: mood) }
+
+    /// Plays `name`; a one-shot then returns to the mood's clip, or to idle_loop when it was the mood's clip.
     @MainActor func run(_ name: String, play: @MainActor (Yoji3DClipManifest.Clip, TimeInterval) throws -> Void) async throws {
-        guard let clip = manifest.clip(named: name) else { return }
+        guard let clip = manifest.clip(named: name) else { throw CocoaError(.coderValueNotFound) }
         try play(clip, manifest.crossfadeDuration)
         guard !clip.loop else { return }
         try await Task.sleep(for: .seconds(clip.duration))
-        if let idle = manifest.clip(named: "idle_loop") { try play(idle, manifest.crossfadeDuration) }
+        try await run(name == moodClip ? "idle_loop" : moodClip, play: play)
     }
 }
 
 private struct Yoji3DClipTasks: ViewModifier {
-    let driver: Yoji3DClipDriver
+    let clips: Yoji3DClipContext
     let ready: Bool
-    let onFailure: () -> Void
     let play: @MainActor (Yoji3DClipManifest.Clip, TimeInterval) throws -> Void
 
-    func body(content: Content) -> some View {
-        content
-            .task(id: "\(driver.mood.rawValue)|\(ready)") {
-                guard ready else { return }
-                await run(Yoji3DFallbackPolicy.clipName(for: driver.mood))
-            }
-            .task(id: driver.cheerTaps) {
-                guard ready, driver.cheerTaps > 0 else { return }
-                await run("cheer_oneshot")
-            }
-    }
+    @State private var handledTaps = 0
 
-    @MainActor private func run(_ name: String) async {
-        do {
-            try await driver.run(name, play: play)
-        } catch is CancellationError {
-        } catch {
-            onFailure()
+    func body(content: Content) -> some View {
+        content.task(id: "\(clips.driver.mood.rawValue)|\(ready)|\(clips.cheerTaps)") {
+            guard ready else { return }
+            let tapped = clips.cheerTaps > handledTaps
+            handledTaps = clips.cheerTaps
+            do {
+                try await clips.driver.run(tapped ? "cheer_oneshot" : clips.driver.moodClip, play: play)
+            } catch is CancellationError {
+            } catch {
+                clips.onFailure(error)
+            }
         }
     }
 }
@@ -175,21 +200,28 @@ private struct Yoji3DClipTasks: ViewModifier {
 @available(iOS 18.0, macOS 15.0, *)
 private struct Yoji3DRealityView: View {
     let url: URL
-    let driver: Yoji3DClipDriver
-    let onFailure: () -> Void
+    let clips: Yoji3DClipContext
 
     @State private var stage: Entity?
 
     var body: some View {
-        RealityView { content in
-            content.camera = .virtual
-        } update: { content in
-            if let stage, stage.parent == nil { content.add(stage) }
+        ZStack {
+            RealityView { content in
+                content.camera = .virtual
+            } update: { content in
+                if let stage, stage.parent == nil { content.add(stage) }
+            }
+            if stage == nil { clips.placeholder.accessibilityHidden(true) }
         }
         .task {
-            do { stage = try await Self.makeStage(url: url) } catch { onFailure() }
+            do {
+                stage = try await Self.makeStage(url: url)
+            } catch is CancellationError {
+            } catch {
+                clips.onFailure(error)
+            }
         }
-        .modifier(Yoji3DClipTasks(driver: driver, ready: stage != nil, onFailure: onFailure) { clip, crossfade in
+        .modifier(Yoji3DClipTasks(clips: clips, ready: stage != nil) { clip, crossfade in
             guard let model = stage?.children.first(where: { !($0 is PerspectiveCamera) }),
                   let source = model.availableAnimations.first else { throw CocoaError(.featureUnsupported) }
             let slice = AnimationView(
@@ -234,8 +266,14 @@ final class Yoji3DSceneStage {
     let tracks: [Track]
     private var playingSuffix: String?
 
+    /// Set once a load finds the bundled asset unrenderable, so later views skip re-parsing it.
+    static var knownUnrenderable = false
+
     init(scene: SCNScene) throws {
-        guard !Self.hasUnrenderableDeformer(scene) else { throw CocoaError(.featureUnsupported) }
+        guard !Self.hasUnrenderableDeformer(scene) else {
+            Self.knownUnrenderable = true
+            throw CocoaError(.featureUnsupported)
+        }
         self.scene = scene
         var tracks: [Track] = []
         scene.rootNode.enumerateHierarchy { node, _ in
@@ -314,24 +352,24 @@ final class Yoji3DSceneStage {
 
 private struct Yoji3DSceneKitView: View {
     let url: URL
-    let driver: Yoji3DClipDriver
-    let onFailure: () -> Void
+    let clips: Yoji3DClipContext
 
     @State private var stage: Yoji3DSceneStage?
 
     var body: some View {
         Group {
-            if let stage { Yoji3DSCNView(stage: stage) } else { SwiftUI.Color.clear }
+            if let stage { Yoji3DSCNView(stage: stage) } else { clips.placeholder.accessibilityHidden(true) }
         }
         .task {
             do {
                 let scene = try await Task.detached { try SCNScene(url: url) }.value
                 stage = try Yoji3DSceneStage(scene: scene)
+            } catch is CancellationError {
             } catch {
-                onFailure()
+                clips.onFailure(error)
             }
         }
-        .modifier(Yoji3DClipTasks(driver: driver, ready: stage != nil, onFailure: onFailure) { clip, crossfade in
+        .modifier(Yoji3DClipTasks(clips: clips, ready: stage != nil) { clip, crossfade in
             try stage?.play(clip, crossfade: crossfade)
         })
     }

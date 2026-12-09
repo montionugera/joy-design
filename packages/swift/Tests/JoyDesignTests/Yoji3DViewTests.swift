@@ -91,4 +91,36 @@ final class Yoji3DViewTests: XCTestCase {
         XCTAssertTrue(Yoji3DSceneStage.hasUnrenderableDeformer(bundled), "re-check the SceneKit path once the USDZ ships per-vertex UVs")
     }
     #endif
+
+    private func shortManifest() -> Yoji3DClipManifest {
+        typealias Clip = Yoji3DClipManifest.Clip
+        return Yoji3DClipManifest(fps: 30, totalFrames: 4, clips: [
+            Clip(name: "idle_loop", loop: true, startFrame: 0, endFrame: 0, startSec: 0, endSec: 0.01),
+            Clip(name: "thinking_loop", loop: true, startFrame: 1, endFrame: 1, startSec: 0.02, endSec: 0.03),
+            Clip(name: "cheer_oneshot", loop: false, startFrame: 2, endFrame: 2, startSec: 0.04, endSec: 0.05),
+            Clip(name: "try_again_oneshot", loop: false, startFrame: 3, endFrame: 3, startSec: 0.06, endSec: 0.07),
+        ], crossfadeSec: [0.2, 0.25])
+    }
+
+    @MainActor func testTappedOneShotReturnsToTheMoodClip() async throws {
+        var played: [String] = []
+        let driver = Yoji3DClipDriver(manifest: shortManifest(), mood: .thinking)
+        try await driver.run("cheer_oneshot") { clip, _ in played.append(clip.name) }
+        XCTAssertEqual(played, ["cheer_oneshot", "thinking_loop"])
+    }
+
+    @MainActor func testOneShotMoodReturnsToIdle() async throws {
+        var played: [String] = []
+        let driver = Yoji3DClipDriver(manifest: shortManifest(), mood: .tryAgain)
+        try await driver.run(driver.moodClip) { clip, _ in played.append(clip.name) }
+        XCTAssertEqual(played, ["try_again_oneshot", "idle_loop"])
+    }
+
+    @MainActor func testMissingClipThrowsSoTheViewFallsBack() async {
+        let driver = Yoji3DClipDriver(manifest: shortManifest(), mood: .idle)
+        do {
+            try await driver.run("wave_oneshot") { _, _ in }
+            XCTFail("expected a missing clip to throw")
+        } catch {}
+    }
 }
