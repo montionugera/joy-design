@@ -49,7 +49,7 @@
   "integrator": {
     "role": "Release & Build Integrator",
     "owns": [
-      "package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "turbo.json",
+      "package.json", "Package.swift", "pnpm-lock.yaml", "pnpm-workspace.yaml", "turbo.json",
       "README.md", "DESIGN.md", "AGENTS.md", "GEMINI.md", "GENRES.md", "PRODUCT.md",
       "Dockerfile", "nginx.conf", "k8s/**", "scripts/**", ".github/**", ".claude/**",
       ".gitignore", ".ignore", ".release.json", ".mcp.json", "opencode.json", "docs/**", "research/**"

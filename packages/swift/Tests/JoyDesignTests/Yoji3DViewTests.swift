@@ -1,0 +1,126 @@
+import XCTest
+import SwiftUI
+#if canImport(SceneKit)
+import SceneKit
+#endif
+@testable import JoyDesign
+
+final class Yoji3DViewTests: XCTestCase {
+    func testModelAndManifestResolveFromTheBundleUnderTwoMegabytes() throws {
+        for url in [Yoji3DResources.fluffyModelURL, Yoji3DResources.clipsManifestURL] {
+            let url = try XCTUnwrap(url)
+            let bytes = try XCTUnwrap(try FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int)
+            XCTAssertGreaterThan(bytes, 0, url.lastPathComponent)
+            XCTAssertLessThan(bytes, 2_000_000, url.lastPathComponent)
+        }
+        XCTAssertEqual(Yoji3DResources.fluffyModelURL?.lastPathComponent, "YojiFluffy.usdz")
+        XCTAssertEqual(Yoji3DResources.clipsManifestURL?.lastPathComponent, "yoji-fluffy-clips.json")
+    }
+
+    func testManifestParsesTheSingleTimeline() throws {
+        let manifest = try Yoji3DClipManifest.load()
+        XCTAssertEqual(manifest.fps, 30)
+        XCTAssertEqual(manifest.totalFrames, 247)
+        XCTAssertEqual(manifest.clips.map(\.name), ["idle_loop", "thinking_loop", "cheer_oneshot", "try_again_oneshot"])
+        XCTAssertEqual(manifest.clips.map(\.loop), [true, true, false, false])
+        let cheer = try XCTUnwrap(manifest.clip(named: "cheer_oneshot"))
+        XCTAssertEqual(cheer.startFrame, 160)
+        XCTAssertEqual(cheer.endFrame, 202)
+        XCTAssertEqual(cheer.duration, 1.4, accuracy: 0.001)
+        XCTAssertEqual(manifest.crossfadeSec, [0.2, 0.25])
+        XCTAssertEqual(manifest.crossfadeDuration, 0.2, accuracy: 0.0001)
+        XCTAssertEqual(try Yoji3DClipManifest.load(from: .module), manifest)
+    }
+
+    func testStaticFallbackForReducedMotionCompactAndInvalidSizes() {
+        XCTAssertEqual(Yoji3DFallbackPolicy.compactThresholdPt, 44)
+        XCTAssertTrue(Yoji3DFallbackPolicy.shouldUseStaticFallback(size: 112, reduceMotion: true))
+        for size: CGFloat in [40, 44, .nan, .infinity] {
+            XCTAssertTrue(Yoji3DFallbackPolicy.shouldUseStaticFallback(size: size, reduceMotion: false), "\(size)")
+        }
+        for size: CGFloat in [45, 112] {
+            XCTAssertFalse(Yoji3DFallbackPolicy.shouldUseStaticFallback(size: size, reduceMotion: false), "\(size)")
+        }
+    }
+
+    func testEveryMoodMapsToAManifestClip() throws {
+        let expected: [YojiRigView.Mood: String] = [
+            .idle: "idle_loop", .thinking: "thinking_loop", .cheer: "cheer_oneshot",
+            .tryAgain: "try_again_oneshot", .sleepy: "idle_loop", .focused: "idle_loop",
+        ]
+        let manifest = try Yoji3DClipManifest.load()
+        for mood in YojiRigView.Mood.allCases {
+            let name = Yoji3DFallbackPolicy.clipName(for: mood)
+            XCTAssertEqual(name, expected[mood], mood.rawValue)
+            XCTAssertNotNil(manifest.clip(named: name), mood.rawValue)
+        }
+    }
+
+    func testTapGestureAttachesOnlyWhenInteractive() {
+        XCTAssertFalse(YojiTapGuard(interactive: false) {}.attachesTapGesture)
+        XCTAssertTrue(YojiTapGuard(interactive: true) {}.attachesTapGesture)
+    }
+
+    func testDefaults() {
+        let view = Yoji3DView()
+        XCTAssertEqual(view.mood, .idle)
+        XCTAssertEqual(view.size, 112)
+        XCTAssertFalse(view.interactive)
+        XCTAssertEqual(view.label, "")
+    }
+
+    #if canImport(SceneKit)
+    @MainActor func testSceneKitFallsBackWhenADeformedMeshHasMismatchedVertexStreams() throws {
+        func scene(uvCount: Int) -> SCNScene {
+            let positions = [SCNVector3](repeating: SCNVector3(0, 0, 0), count: 3)
+            let uvs = [CGPoint](repeating: .zero, count: uvCount)
+            let geometry = SCNGeometry(
+                sources: [SCNGeometrySource(vertices: positions), SCNGeometrySource(textureCoordinates: uvs)],
+                elements: [SCNGeometryElement(indices: [Int32(0), 1, 2], primitiveType: .triangles)]
+            )
+            let node = SCNNode(geometry: geometry)
+            node.morpher = SCNMorpher()
+            let scene = SCNScene()
+            scene.rootNode.addChildNode(node)
+            return scene
+        }
+        XCTAssertFalse(Yoji3DSceneStage.hasUnrenderableDeformer(scene(uvCount: 3)))
+        XCTAssertTrue(Yoji3DSceneStage.hasUnrenderableDeformer(scene(uvCount: 4)))
+        XCTAssertThrowsError(try Yoji3DSceneStage(scene: scene(uvCount: 4)))
+        let bundled = try SCNScene(url: XCTUnwrap(Yoji3DResources.fluffyModelURL))
+        XCTAssertTrue(Yoji3DSceneStage.hasUnrenderableDeformer(bundled), "re-check the SceneKit path once the USDZ ships per-vertex UVs")
+    }
+    #endif
+
+    private func shortManifest() -> Yoji3DClipManifest {
+        typealias Clip = Yoji3DClipManifest.Clip
+        return Yoji3DClipManifest(fps: 30, totalFrames: 4, clips: [
+            Clip(name: "idle_loop", loop: true, startFrame: 0, endFrame: 0, startSec: 0, endSec: 0.01),
+            Clip(name: "thinking_loop", loop: true, startFrame: 1, endFrame: 1, startSec: 0.02, endSec: 0.03),
+            Clip(name: "cheer_oneshot", loop: false, startFrame: 2, endFrame: 2, startSec: 0.04, endSec: 0.05),
+            Clip(name: "try_again_oneshot", loop: false, startFrame: 3, endFrame: 3, startSec: 0.06, endSec: 0.07),
+        ], crossfadeSec: [0.2, 0.25])
+    }
+
+    @MainActor func testTappedOneShotReturnsToTheMoodClip() async throws {
+        var played: [String] = []
+        let driver = Yoji3DClipDriver(manifest: shortManifest(), mood: .thinking)
+        try await driver.run("cheer_oneshot") { clip, _ in played.append(clip.name) }
+        XCTAssertEqual(played, ["cheer_oneshot", "thinking_loop"])
+    }
+
+    @MainActor func testOneShotMoodReturnsToIdle() async throws {
+        var played: [String] = []
+        let driver = Yoji3DClipDriver(manifest: shortManifest(), mood: .tryAgain)
+        try await driver.run(driver.moodClip) { clip, _ in played.append(clip.name) }
+        XCTAssertEqual(played, ["try_again_oneshot", "idle_loop"])
+    }
+
+    @MainActor func testMissingClipThrowsSoTheViewFallsBack() async {
+        let driver = Yoji3DClipDriver(manifest: shortManifest(), mood: .idle)
+        do {
+            try await driver.run("wave_oneshot") { _, _ in }
+            XCTFail("expected a missing clip to throw")
+        } catch {}
+    }
+}
