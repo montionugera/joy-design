@@ -805,5 +805,11 @@
     "title": "Hub responsive topbar/subnav: CSS vars, small-screen media queries, scroll-margin-top",
     "created_at": "2026-12-09T03:05:36.682204+00:00",
     "promoted_to": "F-121"
+  },
+  {
+    "id": "I-133",
+    "title": "Hub mobile subnav full-bleed, compact buy pill, Thai hero CTA wrap",
+    "created_at": "2026-12-09T04:59:31.846741+00:00",
+    "promoted_to": null
   }
 ]
