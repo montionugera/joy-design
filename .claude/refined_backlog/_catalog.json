@@ -1534,5 +1534,17 @@
     "shipped_at": "2026-12-07T14:56:12.356823+00:00",
     "shipped_sha": "65f19e9c4a387ccf196d6ef15f52aed77b98fbd2",
     "promoted_at": "2026-12-07T15:26:33.152410+00:00"
+  },
+  {
+    "id": "F-121",
+    "title": "Hub responsive topbar/subnav: CSS vars, small-screen media queries, scroll-margin-top",
+    "from_idea": "I-132",
+    "created_at": "2026-12-09T03:06:08.939063+00:00",
+    "claimed_by": "claude-a6c35399",
+    "status": "shipped",
+    "release_version": "3.36",
+    "claimed_at": "2026-12-09T03:06:12.295138+00:00",
+    "shipped_at": "2026-12-09T03:22:50.272163+00:00",
+    "shipped_sha": "2c4bbc1b41406c17307c0c52ccc442bd6ce9426d"
   }
 ]
