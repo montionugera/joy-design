@@ -928,7 +928,7 @@ yoji.destroy(); // stops the timers, removes the listeners and the element
 
 The 3D Fluffy Yoji rig (10,740 tris, 7 joints, 10 morph targets) has four clips on one 30fps timeline: `idle_loop`, `thinking_loop`, `cheer_oneshot` and `try_again_oneshot`. One-shots return to `idle_loop` with a 0.2 to 0.25s crossfade.
 
-- **SwiftUI:** `Yoji3DView(mood:size:interactive:label:)` loads `YojiFluffy.usdz` and `yoji-fluffy-clips.json` from `Bundle.module` (RealityKit on iOS 18 / macOS 15, SceneKit on iOS 17 / macOS 14). With `accessibilityReduceMotion`, at 44pt or smaller, or when the model is missing, it draws the static plush `YojiRigView` instead. `Yoji3DClipManifest`, `Yoji3DResources` and `Yoji3DFallbackPolicy` are public.
+- **SwiftUI:** `Yoji3DView(mood:size:interactive:label:)` loads `YojiFluffy.usdz` and `yoji-fluffy-clips.json` from `Bundle.module` (RealityKit on iOS 18 / macOS 15, SceneKit on iOS 17 / macOS 14). RealityKit lights the model with a white 3-point studio rig, loads the USDZ once per process and clones it per view, and starts clips only after the model joins the scene. With `accessibilityReduceMotion`, at 44pt or smaller, or when the model is missing, it shows the crowned static Fluffy Yoji picture for the mood (`Yoji3DResources.staticImageURL(for:)`, 384px PNGs); the same picture is the loading placeholder, faded out 0.15s after the first rendered frame. `Yoji3DClipManifest`, `Yoji3DResources` and `Yoji3DFallbackPolicy` are public.
 - **Web:** `@montionugera/joy-mascots/3d` exports `YOJI_3D_MODEL_URL` (the `.glb`), `YOJI_3D_CLIPS`, `YOJI_3D_MOOD_CLIP` and `shouldUseYoji3DFallback({ size, reduceMotion })`. Bring your own glTF renderer; use the 2D rig when the fallback says so.
 
 ## Sound effects

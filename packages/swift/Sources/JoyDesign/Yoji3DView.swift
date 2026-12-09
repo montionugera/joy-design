@@ -1,3 +1,4 @@
+import ImageIO
 import os
 import SwiftUI
 #if canImport(RealityKit)
@@ -54,6 +55,17 @@ public struct Yoji3DClipManifest: Codable, Sendable, Equatable {
 public enum Yoji3DResources {
     public static var fluffyModelURL: URL? { url(named: "YojiFluffy", withExtension: "usdz") }
     public static var clipsManifestURL: URL? { url(named: "yoji-fluffy-clips", withExtension: "json") }
+
+    /// The crowned 384 px Fluffy Yoji picture shown for `mood` when the live 3D view is not.
+    public static func staticImageURL(for mood: YojiRigView.Mood) -> URL? {
+        let name = switch mood {
+        case .idle, .sleepy, .focused: "idle"
+        case .thinking: "thinking"
+        case .cheer: "cheer"
+        case .tryAgain: "try-again"
+        }
+        return url(named: "yoji-fluffy-static-\(name)", withExtension: "png")
+    }
 
     static func url(named name: String, withExtension ext: String, in bundle: Bundle = .module) -> URL? {
         bundle.url(forResource: name, withExtension: ext, subdirectory: "Models")
@@ -114,15 +126,8 @@ public struct Yoji3DView: View {
                 .modifier(YojiTapGuard(interactive: interactive) { cheerTaps += 1 })
                 .allowsHitTesting(interactive)
         } else {
-            staticRig(interactive: interactive, label: label)
+            Yoji3DStaticView(mood: mood, size: size, interactive: interactive, label: label)
         }
-    }
-
-    private func staticRig(interactive: Bool, label: String) -> YojiRigView {
-        YojiRigView(
-            shape: .honey, finish: .plush, set: .fluffy, color: .honey,
-            mood: mood, size: size, interactive: interactive, label: label
-        )
     }
 
     private func fail(_ error: Error) {
@@ -134,7 +139,7 @@ public struct Yoji3DView: View {
         let clips = Yoji3DClipContext(
             driver: Yoji3DClipDriver(manifest: manifest, mood: mood),
             cheerTaps: cheerTaps,
-            placeholder: staticRig(interactive: false, label: ""),
+            placeholder: Yoji3DStaticView(mood: mood, size: size, interactive: false, label: ""),
             onFailure: fail
         )
         #if canImport(RealityKit)
@@ -154,8 +159,60 @@ public struct Yoji3DView: View {
 struct Yoji3DClipContext {
     let driver: Yoji3DClipDriver
     let cheerTaps: Int
-    let placeholder: YojiRigView
+    let placeholder: Yoji3DStaticView
     let onFailure: (Error) -> Void
+}
+
+/// Crowned Fluffy Yoji picture for the static fallback and the live view's loading placeholder, so both show one mascot.
+struct Yoji3DStaticView: View {
+    let mood: YojiRigView.Mood
+    let size: CGFloat
+    let interactive: Bool
+    let label: String
+
+    static let cheerSeconds: TimeInterval = 1.4
+
+    private static let log = Logger(subsystem: "JoyDesign", category: "Yoji3DStaticView")
+    /// A missing picture is cached as nil too, so it is decoded and logged once.
+    @MainActor private static var images: [YojiRigView.Mood: CGImage?] = [:]
+
+    @State private var cheerTaps = 0
+    @State private var cheering = false
+
+    @MainActor static func image(for mood: YojiRigView.Mood) -> CGImage? {
+        if let cached = images[mood] { return cached }
+        let url = Yoji3DResources.staticImageURL(for: mood)
+        let image = url.flatMap { CGImageSourceCreateWithURL($0 as CFURL, nil) }.flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) }
+        if image == nil {
+            log.error("Static Yoji picture for \(mood.rawValue, privacy: .public) did not load; drawing the 2D rig")
+        }
+        images[mood] = image
+        return image
+    }
+
+    var body: some View {
+        if let image = Self.image(for: cheering ? .cheer : mood) {
+            let side = YojiRigView.resolvedSize(size)
+            Image(decorative: image, scale: 1)
+                .resizable()
+                .interpolation(.high)
+                .frame(width: side, height: side)
+                .modifier(YojiAccessibility(text: label.trimmingCharacters(in: .whitespacesAndNewlines)))
+                .modifier(YojiTapGuard(interactive: interactive) { cheerTaps += 1 })
+                .allowsHitTesting(interactive)
+                .task(id: cheerTaps) {
+                    guard cheerTaps > 0 else { return }
+                    cheering = true
+                    do { try await Task.sleep(for: .seconds(Self.cheerSeconds)) } catch { return }
+                    cheering = false
+                }
+        } else {
+            YojiRigView(
+                shape: .honey, finish: .plush, set: .fluffy, palette: .cozy, color: .honey,
+                mood: mood, size: size, interactive: interactive, label: label
+            )
+        }
+    }
 }
 
 struct Yoji3DClipDriver {
@@ -183,9 +240,9 @@ private struct Yoji3DClipTasks: ViewModifier {
 
     func body(content: Content) -> some View {
         content.task(id: "\(clips.driver.mood.rawValue)|\(ready)|\(clips.cheerTaps)") {
+            guard ready else { return }
             let tapped = clips.cheerTaps > handledTaps
             handledTaps = clips.cheerTaps
-            guard ready else { return }
             do {
                 try await clips.driver.run(tapped ? "cheer_oneshot" : clips.driver.moodClip, play: play)
             } catch is CancellationError {
@@ -197,46 +254,51 @@ private struct Yoji3DClipTasks: ViewModifier {
 }
 
 #if canImport(RealityKit)
+/// Loads each model URL once, sharing the in-flight load between views; views clone the prototype.
 @available(iOS 18.0, macOS 15.0, *)
-private struct Yoji3DRealityView: View {
-    let url: URL
-    let clips: Yoji3DClipContext
+@MainActor final class Yoji3DModelCache {
+    static let shared = Yoji3DModelCache()
 
-    @State private var stage: Entity?
+    private let load: @MainActor (URL) async throws -> Entity
+    private var loads: [URL: Task<Entity, Error>] = [:]
 
-    var body: some View {
-        ZStack {
-            RealityView { content in
-                content.camera = .virtual
-            } update: { content in
-                if let stage, stage.parent == nil { content.add(stage) }
-            }
-            if stage == nil { clips.placeholder.accessibilityHidden(true) }
-        }
-        .task {
-            do {
-                stage = try await Self.makeStage(url: url)
-            } catch is CancellationError {
-            } catch {
-                clips.onFailure(error)
-            }
-        }
-        .modifier(Yoji3DClipTasks(clips: clips, ready: stage != nil) { clip, crossfade in
-            guard let model = stage?.children.first(where: { !($0 is PerspectiveCamera) }),
-                  let source = model.availableAnimations.first else { throw CocoaError(.featureUnsupported) }
-            let slice = AnimationView(
-                source: source.definition,
-                repeatMode: clip.loop ? .repeat : .none,
-                fillMode: clip.loop ? [] : .forwards,
-                trimStart: clip.startSec,
-                trimEnd: clip.endSec
-            )
-            model.playAnimation(try AnimationResource.generate(with: slice), transitionDuration: crossfade)
-        })
+    init(load: @escaping @MainActor (URL) async throws -> Entity = { try await Entity(contentsOf: $0) }) {
+        self.load = load
     }
 
-    @MainActor private static func makeStage(url: URL) async throws -> Entity {
-        let model = try await Entity(contentsOf: url)
+    func prototype(for url: URL) async throws -> Entity {
+        if let loading = loads[url] { return try await loading.value }
+        let loading = Task { try await load(url) }
+        loads[url] = loading
+        do {
+            return try await loading.value
+        } catch {
+            if loads[url] == loading { loads[url] = nil }
+            throw error
+        }
+    }
+}
+
+/// The model sits next to the camera and 3 studio lights, so it is held by name rather than found among root's children.
+@available(iOS 18.0, macOS 15.0, *)
+@MainActor struct Yoji3DRealityStage {
+    struct StudioLight {
+        let intensity: Float
+        let position: SIMD3<Float>
+        let target: SIMD3<Float>
+    }
+
+    static let studioLights = [
+        StudioLight(intensity: 3200, position: [2.0, 2.6, 3.0], target: .zero),
+        StudioLight(intensity: 1800, position: [-2.4, 1.2, 2.2], target: .zero),
+        StudioLight(intensity: 2000, position: [0.0, 2.4, -2.4], target: [0, 0.15, 0]),
+    ]
+
+    let root: Entity
+    let model: Entity
+
+    init(prototype: Entity) {
+        model = prototype.clone(recursive: true)
         let bounds = model.visualBounds(relativeTo: nil)
         let scale = 1 / max(bounds.extents.y, 0.001)
         model.scale = SIMD3(repeating: scale)
@@ -244,10 +306,89 @@ private struct Yoji3DRealityView: View {
         let camera = PerspectiveCamera()
         camera.camera.fieldOfViewInDegrees = 30
         camera.look(at: .zero, from: [0, 0.05, 2.2], relativeTo: nil)
-        let stage = Entity()
-        stage.addChild(model)
-        stage.addChild(camera)
-        return stage
+        root = Entity()
+        root.addChild(model)
+        root.addChild(camera)
+        for spec in Self.studioLights {
+            let light = DirectionalLight()
+            light.light.color = .white
+            light.light.intensity = spec.intensity
+            light.look(at: spec.target, from: spec.position, relativeTo: nil)
+            root.addChild(light)
+        }
+    }
+
+    /// `availableAnimations[0]` and `[1]` alias the same root timeline, so only the first is sliced; playing before
+    /// the root joins a scene never starts, so that throws.
+    @discardableResult
+    func play(_ clip: Yoji3DClipManifest.Clip, crossfade: TimeInterval) throws -> AnimationPlaybackController {
+        guard root.scene != nil, let source = model.availableAnimations.first else { throw CocoaError(.featureUnsupported) }
+        let slice = AnimationView(
+            source: source.definition,
+            repeatMode: clip.loop ? .repeat : .none,
+            fillMode: clip.loop ? [] : .forwards,
+            trimStart: clip.startSec,
+            trimEnd: clip.endSec
+        )
+        return model.playAnimation(try AnimationResource.generate(with: slice), transitionDuration: crossfade)
+    }
+}
+
+@available(iOS 18.0, macOS 15.0, *)
+private struct Yoji3DRealityView: View {
+    let url: URL
+    let clips: Yoji3DClipContext
+
+    @State private var stage: Yoji3DRealityStage?
+    @State private var isAttached = false
+    @State private var hasPlayed = false
+    @State private var hasRenderedFirstFrame = false
+
+    private static let log = Logger(subsystem: "JoyDesign", category: "Yoji3DRealityView")
+    private static let firstFrameDeadline: Duration = .seconds(5)
+
+    var body: some View {
+        ZStack {
+            RealityView { content in
+                content.camera = .virtual
+            } update: { content in
+                guard let stage, !content.entities.contains(where: { $0 === stage.root }) else { return }
+                content.add(stage.root)
+                // Scene updates also fire before the root attaches: mark it attached on its first tick in a scene,
+                // and drop the placeholder on the first tick after a clip has started, so no rest pose shows.
+                var subscription: EventSubscription?
+                subscription = content.subscribe(to: SceneEvents.Update.self) { _ in
+                    guard stage.root.scene != nil else { return }
+                    if !isAttached {
+                        isAttached = true
+                    } else if hasPlayed {
+                        hasRenderedFirstFrame = true
+                        subscription?.cancel()
+                    }
+                }
+            }
+            if !hasRenderedFirstFrame { clips.placeholder.accessibilityHidden(true).transition(.opacity) }
+        }
+        .animation(.easeOut(duration: 0.15), value: hasRenderedFirstFrame)
+        .task {
+            do {
+                stage = Yoji3DRealityStage(prototype: try await Yoji3DModelCache.shared.prototype(for: url))
+            } catch is CancellationError {
+            } catch {
+                clips.onFailure(error)
+            }
+        }
+        .task {
+            do { try await Task.sleep(for: Self.firstFrameDeadline) } catch { return }
+            if !hasRenderedFirstFrame {
+                Self.log.error("Yoji3DView rendered no frame within 5 s (loaded: \(stage != nil), attached: \(isAttached), played: \(hasPlayed)); still showing the placeholder")
+            }
+        }
+        .modifier(Yoji3DClipTasks(clips: clips, ready: stage != nil && isAttached) { clip, crossfade in
+            guard let stage else { throw CocoaError(.featureUnsupported) }
+            try stage.play(clip, crossfade: hasPlayed ? crossfade : 0)
+            hasPlayed = true
+        })
     }
 }
 #endif

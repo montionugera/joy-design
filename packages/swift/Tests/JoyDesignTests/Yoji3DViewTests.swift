@@ -1,5 +1,9 @@
 import XCTest
+import ImageIO
 import SwiftUI
+#if canImport(RealityKit)
+import RealityKit
+#endif
 #if canImport(SceneKit)
 import SceneKit
 #endif
@@ -68,6 +72,86 @@ final class Yoji3DViewTests: XCTestCase {
         XCTAssertFalse(view.interactive)
         XCTAssertEqual(view.label, "")
     }
+
+    @MainActor func testEveryMoodHasACrownedStaticPictureInTheBundle() throws {
+        let expected: [YojiRigView.Mood: String] = [
+            .idle: "idle", .sleepy: "idle", .focused: "idle",
+            .thinking: "thinking", .cheer: "cheer", .tryAgain: "try-again",
+        ]
+        for mood in YojiRigView.Mood.allCases {
+            let url = try XCTUnwrap(Yoji3DResources.staticImageURL(for: mood), mood.rawValue)
+            XCTAssertEqual(url.lastPathComponent, "yoji-fluffy-static-\(try XCTUnwrap(expected[mood])).png")
+            let source = try XCTUnwrap(CGImageSourceCreateWithURL(url as CFURL, nil))
+            let image = try XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil))
+            XCTAssertEqual([image.width, image.height], [384, 384], mood.rawValue)
+            XCTAssertNotNil(Yoji3DStaticView.image(for: mood), mood.rawValue)
+        }
+    }
+
+    #if canImport(RealityKit)
+    @MainActor func testRealityStageLightsTheModelWithThreeWhiteStudioLights() throws {
+        guard #available(iOS 18.0, macOS 15.0, *) else { throw XCTSkip("RealityView needs iOS 18 / macOS 15") }
+        let prototype = ModelEntity(mesh: .generateBox(size: 1))
+        let stage = Yoji3DRealityStage(prototype: prototype)
+        let lights = stage.root.children.compactMap { $0 as? DirectionalLight }
+        XCTAssertEqual(lights.map(\.light.intensity), [3200, 1800, 2000])
+        XCTAssertEqual(lights.map(\.position), Yoji3DRealityStage.studioLights.map(\.position))
+        XCTAssertEqual(Yoji3DRealityStage.studioLights.map(\.position), [[2.0, 2.6, 3.0], [-2.4, 1.2, 2.2], [0.0, 2.4, -2.4]])
+        XCTAssertEqual(Yoji3DRealityStage.studioLights.map(\.target), [.zero, .zero, [0, 0.15, 0]])
+        for light in lights {
+            XCTAssertEqual(light.light.color.cgColor.components.map { Array($0.prefix(3)) }, [1, 1, 1])
+        }
+        XCTAssertTrue(stage.model is ModelEntity)
+        XCTAssertFalse(stage.model === prototype, "each view plays its own clone")
+        XCTAssertTrue(stage.model.parent === stage.root)
+        XCTAssertEqual(stage.root.children.filter { $0 is PerspectiveCamera }.count, 1)
+    }
+
+    @MainActor func testModelCacheLoadsAURLOnceForConcurrentViewsAndRetriesAfterAFailure() async throws {
+        guard #available(iOS 18.0, macOS 15.0, *) else { throw XCTSkip("RealityView needs iOS 18 / macOS 15") }
+        var loads = 0
+        var failNext = false
+        let cache = Yoji3DModelCache { _ in
+            loads += 1
+            await Task.yield()
+            if failNext { failNext = false; throw CocoaError(.fileReadCorruptFile) }
+            return Entity()
+        }
+        let url = URL(fileURLWithPath: "/yoji.usdz")
+        async let first = cache.prototype(for: url)
+        async let second = cache.prototype(for: url)
+        let (a, b) = try await (first, second)
+        XCTAssertEqual(loads, 1)
+        XCTAssertTrue(a === b)
+
+        let other = URL(fileURLWithPath: "/other.usdz")
+        failNext = true
+        do {
+            _ = try await cache.prototype(for: other)
+            XCTFail("expected the injected load failure")
+        } catch {}
+        _ = try await cache.prototype(for: other)
+        XCTAssertEqual(loads, 3, "a failed load is not cached")
+    }
+
+    @MainActor func testClipsPlayOnlyOnceTheStageJoinsAScene() throws {
+        guard #available(iOS 18.0, macOS 15.0, *) else { throw XCTSkip("RealityView needs iOS 18 / macOS 15") }
+        let prototype = try Entity.load(contentsOf: XCTUnwrap(Yoji3DResources.fluffyModelURL))
+        let stage = Yoji3DRealityStage(prototype: prototype)
+        XCTAssertFalse(stage.model.availableAnimations.isEmpty)
+        let manifest = try Yoji3DClipManifest.load()
+        let thinking = try XCTUnwrap(manifest.clip(named: "thinking_loop"))
+        XCTAssertThrowsError(try stage.play(thinking, crossfade: 0), "a detached stage never starts playing")
+
+        let renderer = try RealityRenderer()
+        renderer.entities.append(stage.root)
+        XCTAssertNotNil(stage.root.scene)
+        let looping = try stage.play(thinking, crossfade: 0)
+        XCTAssertTrue(looping.isPlaying)
+        let cheer = try XCTUnwrap(manifest.clip(named: "cheer_oneshot"))
+        XCTAssertTrue(try stage.play(cheer, crossfade: manifest.crossfadeDuration).isPlaying)
+    }
+    #endif
 
     #if canImport(SceneKit)
     @MainActor func testSceneKitFallsBackWhenADeformedMeshHasMismatchedVertexStreams() throws {
