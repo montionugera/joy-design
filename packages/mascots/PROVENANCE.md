@@ -15,3 +15,6 @@ The plush YojiRig pictures are original art owned by the owner of Joymify (all r
 - **velvet** (5 shapes: honey, capsule, cloud, drop, squircle): micro-velvet plush masters, 1024px.
 
 Each picture is one golden master with no eyes, mouth or accessories; the vector eyes and the color are added at runtime. `scripts/build-plush-assets.mjs` converts the masters with sharp into `assets/yoji-<set>-<shape>.webp` (256px, WebP Q90) and `@2x.webp` (512px, Q86), and into 384px 8-bit PNGs for the Swift package (`packages/swift/Sources/JoyDesign/Resources/Plush`). The vector bodies of the 11 new shapes were traced from the fluffy masters by `scripts/trace-bodies.mjs`, so flat and plush share a silhouette.
+
+## 5. Fluffy Yoji 3D (0.4.0)
+`assets-3d/YojiFluffy.glb` (and the matching `.usdz` in the Swift package) is the owner's art, all rights reserved, same terms as section 3. It was produced in the asset-studio 3D pipeline from the fluffy Yoji design and passed the independent Audy check (PASS 4ca12c9f). The model has 10,740 triangles, 7 joints, 10 morph targets and 4 clips (idle_loop, thinking_loop, cheer_oneshot, try_again_oneshot); `assets-3d/yoji-fluffy-clips.json` holds the clip timings that `src/yoji-3d.js` mirrors. It ships through the `./3d` entry.
