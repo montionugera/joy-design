@@ -183,9 +183,9 @@ private struct Yoji3DClipTasks: ViewModifier {
 
     func body(content: Content) -> some View {
         content.task(id: "\(clips.driver.mood.rawValue)|\(ready)|\(clips.cheerTaps)") {
-            guard ready else { return }
             let tapped = clips.cheerTaps > handledTaps
             handledTaps = clips.cheerTaps
+            guard ready else { return }
             do {
                 try await clips.driver.run(tapped ? "cheer_oneshot" : clips.driver.moodClip, play: play)
             } catch is CancellationError {
