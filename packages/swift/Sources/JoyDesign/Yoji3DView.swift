@@ -365,7 +365,9 @@ private typealias PlatformViewRepresentable = UIViewRepresentable
     private let onFailure: @MainActor (Error) -> Void
     @ObservationIgnored private var inFlight = false
     @ObservationIgnored private var drawsWhileInFlight = 0
-    @ObservationIgnored private var stopped = false
+    @ObservationIgnored private(set) var isStopped = false
+    @ObservationIgnored private var firstFrameRequested = false
+    @ObservationIgnored private weak var currentView: MTKView?
     @ObservationIgnored private var lastDraw: CFTimeInterval?
     @ObservationIgnored private var lifecycleObservers: [NSObjectProtocol] = []
 
@@ -384,9 +386,11 @@ private typealias PlatformViewRepresentable = UIViewRepresentable
     }
 
     func makeView() -> MTKView {
-        stopped = false
+        removeLifecycleObservers()
+        isStopped = false
         lastDraw = nil
         let view = MTKView(frame: .zero, device: device)
+        currentView = view
         view.colorPixelFormat = .bgra8Unorm_srgb
         view.clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
         view.framebufferOnly = false
@@ -412,7 +416,7 @@ private typealias PlatformViewRepresentable = UIViewRepresentable
         for (name, paused) in [(UIApplication.didEnterBackgroundNotification, true), (UIApplication.willEnterForegroundNotification, false)] {
             lifecycleObservers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self, weak view] _ in
                 MainActor.assumeIsolated {
-                    guard let self, !self.stopped else { return }
+                    guard let self, !self.isStopped else { return }
                     self.lastDraw = nil
                     view?.isPaused = paused
                 }
@@ -421,8 +425,14 @@ private typealias PlatformViewRepresentable = UIViewRepresentable
     }
     #endif
 
-    func teardown() {
-        stopped = true
+    /// Ignores a view SwiftUI already replaced, so dismantling the old one cannot stop the new one.
+    func teardown(_ view: MTKView) {
+        guard view === currentView else { return }
+        isStopped = true
+        removeLifecycleObservers()
+    }
+
+    private func removeLifecycleObservers() {
         lifecycleObservers.forEach(NotificationCenter.default.removeObserver)
         lifecycleObservers = []
     }
@@ -430,7 +440,11 @@ private typealias PlatformViewRepresentable = UIViewRepresentable
     func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
 
     func draw(in view: MTKView) {
-        guard !stopped else { return }
+        guard !isStopped else { return }
+        #if !os(macOS)
+        // Covers a view mounted while the app is already in the background, before any lifecycle notification.
+        if view.window?.windowScene?.activationState == .background { return }
+        #endif
         guard !inFlight else {
             drawsWhileInFlight += 1
             if drawsWhileInFlight == Self.stalledDrawLimit {
@@ -443,7 +457,8 @@ private typealias PlatformViewRepresentable = UIViewRepresentable
         let elapsed = lastDraw.map { now - $0 } ?? Self.deltaTimeRange.lowerBound
         guard view.drawableSize.width > 0, view.drawableSize.height > 0, let drawable = view.currentDrawable else { return }
         lastDraw = now
-        let reportsFirstFrame = hasPlayed && !hasRenderedFirstFrame
+        let reportsFirstFrame = hasPlayed && !firstFrameRequested
+        firstFrameRequested = firstFrameRequested || reportsFirstFrame
         inFlight = true
         drawsWhileInFlight = 0
         do {
@@ -455,7 +470,7 @@ private typealias PlatformViewRepresentable = UIViewRepresentable
                     drawable.present()
                     guard reportsFirstFrame else { return }
                     Task { @MainActor in
-                        guard let self, !self.hasRenderedFirstFrame, !self.stopped else { return }
+                        guard let self, !self.hasRenderedFirstFrame, !self.isStopped else { return }
                         self.hasRenderedFirstFrame = true
                     }
                 },
@@ -471,7 +486,7 @@ private typealias PlatformViewRepresentable = UIViewRepresentable
 
     private func fail(_ view: MTKView, _ error: Error) {
         inFlight = false
-        stopped = true
+        isStopped = true
         view.isPaused = true
         onFailure(error)
     }
@@ -486,7 +501,7 @@ private struct Yoji3DMetalView: PlatformViewRepresentable {
     private static func dismantle(_ view: MTKView, _ coordinator: Yoji3DRealityHost) {
         view.isPaused = true
         view.delegate = nil
-        coordinator.teardown()
+        coordinator.teardown(view)
     }
 
     #if os(macOS)

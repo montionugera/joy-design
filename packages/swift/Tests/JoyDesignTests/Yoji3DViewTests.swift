@@ -184,8 +184,13 @@ final class Yoji3DViewTests: XCTestCase {
         XCTAssertFalse(view.framebufferOnly)
         XCTAssertEqual(view.clearColor.alpha, 0)
         XCTAssertTrue(view.delegate === host)
-        host.teardown()
-        XCTAssertTrue(host.makeView().delegate === host, "a remounted view draws again")
+        let remounted = host.makeView()
+        host.teardown(view)
+        XCTAssertFalse(host.isStopped, "dismantling a replaced view leaves the new one drawing")
+        host.teardown(remounted)
+        XCTAssertTrue(host.isStopped)
+        _ = host.makeView()
+        XCTAssertFalse(host.isStopped, "a remounted view draws again")
         XCTAssertTrue(failures.isEmpty)
     }
     #endif
