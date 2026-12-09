@@ -73,7 +73,7 @@ final class Yoji3DViewTests: XCTestCase {
         XCTAssertEqual(view.label, "")
     }
 
-    func testEveryMoodHasACrownedStaticPictureInTheBundle() throws {
+    @MainActor func testEveryMoodHasACrownedStaticPictureInTheBundle() throws {
         let expected: [YojiRigView.Mood: String] = [
             .idle: "idle", .sleepy: "idle", .focused: "idle",
             .thinking: "thinking", .cheer: "cheer", .tryAgain: "try-again",
@@ -95,6 +95,9 @@ final class Yoji3DViewTests: XCTestCase {
         let stage = Yoji3DRealityStage(prototype: prototype)
         let lights = stage.root.children.compactMap { $0 as? DirectionalLight }
         XCTAssertEqual(lights.map(\.light.intensity), [3200, 1800, 2000])
+        XCTAssertEqual(lights.map(\.position), Yoji3DRealityStage.studioLights.map(\.position))
+        XCTAssertEqual(Yoji3DRealityStage.studioLights.map(\.position), [[2.0, 2.6, 3.0], [-2.4, 1.2, 2.2], [0.0, 2.4, -2.4]])
+        XCTAssertEqual(Yoji3DRealityStage.studioLights.map(\.target), [.zero, .zero, [0, 0.15, 0]])
         for light in lights {
             XCTAssertEqual(light.light.color.cgColor.components.map { Array($0.prefix(3)) }, [1, 1, 1])
         }

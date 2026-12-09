@@ -170,31 +170,42 @@ struct Yoji3DStaticView: View {
     let interactive: Bool
     let label: String
 
-    private static let log = Logger(subsystem: "JoyDesign", category: "Yoji3DStaticView")
-    private static let cache = NSCache<NSString, CGImage>()
+    static let cheerSeconds: TimeInterval = 1.4
 
-    static func image(for mood: YojiRigView.Mood) -> CGImage? {
-        let key = mood.rawValue as NSString
-        if let hit = cache.object(forKey: key) { return hit }
-        guard let url = Yoji3DResources.staticImageURL(for: mood),
-              let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
+    private static let log = Logger(subsystem: "JoyDesign", category: "Yoji3DStaticView")
+    /// A missing picture is cached as nil too, so it is decoded and logged once.
+    @MainActor private static var images: [YojiRigView.Mood: CGImage?] = [:]
+
+    @State private var cheerTaps = 0
+    @State private var cheering = false
+
+    @MainActor static func image(for mood: YojiRigView.Mood) -> CGImage? {
+        if let cached = images[mood] { return cached }
+        let url = Yoji3DResources.staticImageURL(for: mood)
+        let image = url.flatMap { CGImageSourceCreateWithURL($0 as CFURL, nil) }.flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) }
+        if image == nil {
             log.error("Static Yoji picture for \(mood.rawValue, privacy: .public) did not load; drawing the 2D rig")
-            return nil
         }
-        cache.setObject(image, forKey: key)
+        images[mood] = image
         return image
     }
 
     var body: some View {
-        if let image = Self.image(for: mood) {
+        if let image = Self.image(for: cheering ? .cheer : mood) {
             let side = YojiRigView.resolvedSize(size)
             Image(decorative: image, scale: 1)
                 .resizable()
                 .interpolation(.high)
                 .frame(width: side, height: side)
                 .modifier(YojiAccessibility(text: label.trimmingCharacters(in: .whitespacesAndNewlines)))
+                .modifier(YojiTapGuard(interactive: interactive) { cheerTaps += 1 })
                 .allowsHitTesting(interactive)
+                .task(id: cheerTaps) {
+                    guard cheerTaps > 0 else { return }
+                    cheering = true
+                    do { try await Task.sleep(for: .seconds(Self.cheerSeconds)) } catch { return }
+                    cheering = false
+                }
         } else {
             YojiRigView(
                 shape: .honey, finish: .plush, set: .fluffy, palette: .cozy, color: .honey,
@@ -229,9 +240,9 @@ private struct Yoji3DClipTasks: ViewModifier {
 
     func body(content: Content) -> some View {
         content.task(id: "\(clips.driver.mood.rawValue)|\(ready)|\(clips.cheerTaps)") {
+            guard ready else { return }
             let tapped = clips.cheerTaps > handledTaps
             handledTaps = clips.cheerTaps
-            guard ready else { return }
             do {
                 try await clips.driver.run(tapped ? "cheer_oneshot" : clips.driver.moodClip, play: play)
             } catch is CancellationError {
@@ -330,24 +341,27 @@ private struct Yoji3DRealityView: View {
 
     @State private var stage: Yoji3DRealityStage?
     @State private var isAttached = false
+    @State private var hasPlayed = false
     @State private var hasRenderedFirstFrame = false
+
+    private static let log = Logger(subsystem: "JoyDesign", category: "Yoji3DRealityView")
+    private static let firstFrameDeadline: Duration = .seconds(5)
 
     var body: some View {
         ZStack {
             RealityView { content in
                 content.camera = .virtual
             } update: { content in
-                guard let stage, stage.root.parent == nil else { return }
+                guard let stage, !content.entities.contains(where: { $0 === stage.root }) else { return }
                 content.add(stage.root)
-                // Scene updates also fire before the root attaches, so count ticks only once it has a scene.
-                var ticks = 0
+                // Scene updates also fire before the root attaches: mark it attached on its first tick in a scene,
+                // and drop the placeholder on the first tick after a clip has started, so no rest pose shows.
                 var subscription: EventSubscription?
                 subscription = content.subscribe(to: SceneEvents.Update.self) { _ in
                     guard stage.root.scene != nil else { return }
-                    ticks += 1
-                    if ticks == 1 {
+                    if !isAttached {
                         isAttached = true
-                    } else {
+                    } else if hasPlayed {
                         hasRenderedFirstFrame = true
                         subscription?.cancel()
                     }
@@ -364,9 +378,16 @@ private struct Yoji3DRealityView: View {
                 clips.onFailure(error)
             }
         }
+        .task {
+            do { try await Task.sleep(for: Self.firstFrameDeadline) } catch { return }
+            if !hasRenderedFirstFrame {
+                Self.log.error("Yoji3DView rendered no frame within 5 s (loaded: \(stage != nil), attached: \(isAttached), played: \(hasPlayed)); still showing the placeholder")
+            }
+        }
         .modifier(Yoji3DClipTasks(clips: clips, ready: stage != nil && isAttached) { clip, crossfade in
             guard let stage else { throw CocoaError(.featureUnsupported) }
-            try stage.play(clip, crossfade: crossfade)
+            try stage.play(clip, crossfade: hasPlayed ? crossfade : 0)
+            hasPlayed = true
         })
     }
 }
