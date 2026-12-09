@@ -799,5 +799,11 @@
     "title": "v3.35 pre-promote polish: ramps parity, fin-down lock, colorblind ancestor, TimePicker button, hub labels",
     "created_at": "2026-12-07T14:15:21.669268+00:00",
     "promoted_to": "F-120"
+  },
+  {
+    "id": "I-132",
+    "title": "Hub responsive topbar/subnav: CSS vars, small-screen media queries, scroll-margin-top",
+    "created_at": "2026-12-09T03:05:36.682204+00:00",
+    "promoted_to": null
   }
 ]
