@@ -4,6 +4,9 @@ import SwiftUI
 #if canImport(RealityKit)
 import RealityKit
 #endif
+#if canImport(Metal)
+import Metal
+#endif
 #if canImport(SceneKit)
 import SceneKit
 #endif
@@ -89,22 +92,27 @@ final class Yoji3DViewTests: XCTestCase {
     }
 
     #if canImport(RealityKit)
-    @MainActor func testRealityStageLightsTheModelWithThreeWhiteStudioLights() throws {
-        guard #available(iOS 18.0, macOS 15.0, *) else { throw XCTSkip("RealityView needs iOS 18 / macOS 15") }
+    @MainActor func testRealityStageLightsTheModelWithFourWhiteStudioLights() throws {
+        guard #available(iOS 18.0, macOS 15.0, *) else { throw XCTSkip("RealityRenderer needs iOS 18 / macOS 15") }
         let prototype = ModelEntity(mesh: .generateBox(size: 1))
         let stage = Yoji3DRealityStage(prototype: prototype)
         let lights = stage.root.children.compactMap { $0 as? DirectionalLight }
-        XCTAssertEqual(lights.map(\.light.intensity), [3200, 1800, 2000])
+        XCTAssertEqual(lights.map(\.light.intensity), [4200, 2600, 2000, 1600])
         XCTAssertEqual(lights.map(\.position), Yoji3DRealityStage.studioLights.map(\.position))
-        XCTAssertEqual(Yoji3DRealityStage.studioLights.map(\.position), [[2.0, 2.6, 3.0], [-2.4, 1.2, 2.2], [0.0, 2.4, -2.4]])
-        XCTAssertEqual(Yoji3DRealityStage.studioLights.map(\.target), [.zero, .zero, [0, 0.15, 0]])
+        XCTAssertEqual(
+            Yoji3DRealityStage.studioLights.map(\.position),
+            [[2.0, 2.6, 3.0], [-2.4, 1.2, 2.2], [0.0, 2.4, -2.4], [0.0, -2.0, 2.4]]
+        )
+        XCTAssertEqual(Yoji3DRealityStage.studioLights.map(\.target), [.zero, .zero, [0, 0.15, 0], [0, 0.1, 0]])
         for light in lights {
             XCTAssertEqual(light.light.color.cgColor.components.map { Array($0.prefix(3)) }, [1, 1, 1])
         }
         XCTAssertTrue(stage.model is ModelEntity)
         XCTAssertFalse(stage.model === prototype, "each view plays its own clone")
         XCTAssertTrue(stage.model.parent === stage.root)
-        XCTAssertEqual(stage.root.children.filter { $0 is PerspectiveCamera }.count, 1)
+        let cameras = stage.root.children.compactMap { $0 as? PerspectiveCamera }
+        XCTAssertEqual(cameras.count, 1)
+        XCTAssertTrue(cameras.first === stage.camera)
     }
 
     @MainActor func testModelCacheLoadsAURLOnceForConcurrentViewsAndRetriesAfterAFailure() async throws {
@@ -151,6 +159,70 @@ final class Yoji3DViewTests: XCTestCase {
         let cheer = try XCTUnwrap(manifest.clip(named: "cheer_oneshot"))
         XCTAssertTrue(try stage.play(cheer, crossfade: manifest.crossfadeDuration).isPlaying)
     }
+
+    #if canImport(Metal)
+    @MainActor func testTwoClonedStagesAnimateIndependentlyInSeparateRealityRenderers() async throws {
+        guard #available(iOS 18.0, macOS 15.0, *) else { throw XCTSkip("RealityRenderer needs iOS 18 / macOS 15") }
+        guard let device = MTLCreateSystemDefaultDevice() else { throw XCTSkip("no Metal device") }
+        let url = try XCTUnwrap(Yoji3DResources.fluffyModelURL)
+        let cache = Yoji3DModelCache()
+        let manifest = try Yoji3DClipManifest.load()
+
+        struct Instance {
+            let stage: Yoji3DRealityStage
+            let renderer: RealityRenderer
+            let output: RealityRenderer.CameraOutput
+            let skin: ModelEntity
+        }
+        func skinned(_ entity: Entity) -> ModelEntity? {
+            if let model = entity as? ModelEntity, !model.jointNames.isEmpty { return model }
+            return entity.children.lazy.compactMap(skinned).first
+        }
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: .bgra8Unorm_srgb, width: 64, height: 64, mipmapped: false
+        )
+        descriptor.usage = [.renderTarget, .shaderRead]
+        descriptor.storageMode = .private
+        var instances: [Instance] = []
+        for _ in 0..<2 {
+            let stage = Yoji3DRealityStage(prototype: try await cache.prototype(for: url))
+            let renderer = try RealityRenderer()
+            renderer.entities.append(stage.root)
+            renderer.activeCamera = stage.camera
+            let texture = try XCTUnwrap(device.makeTexture(descriptor: descriptor))
+            let output = try RealityRenderer.CameraOutput(.singleProjection(colorTexture: texture))
+            instances.append(Instance(stage: stage, renderer: renderer, output: output, skin: try XCTUnwrap(skinned(stage.model))))
+        }
+        XCTAssertFalse(instances[0].stage.model === instances[1].stage.model)
+
+        let controllers = try zip(instances, ["thinking_loop", "cheer_oneshot"]).map { instance, name in
+            try instance.stage.play(XCTUnwrap(manifest.clip(named: name)), crossfade: 0)
+        }
+        let ticks = 10
+        let rendered = expectation(description: "every frame completes")
+        rendered.expectedFulfillmentCount = ticks * instances.count
+        var before: [[Transform]] = []
+        for tick in 0..<ticks {
+            for instance in instances {
+                try instance.renderer.updateAndRender(
+                    deltaTime: 1.0 / 30, cameraOutput: instance.output, onComplete: { _ in rendered.fulfill() }
+                )
+            }
+            if tick == 0 { before = instances.map(\.skin.jointTransforms) }
+        }
+        await fulfillment(of: [rendered], timeout: 10)
+
+        for (index, instance) in instances.enumerated() {
+            XCTAssertTrue(controllers[index].isPlaying, "instance \(index)")
+            XCTAssertGreaterThan(controllers[index].time, 0, "instance \(index)")
+            let after = instance.skin.jointTransforms
+            XCTAssertEqual(after.count, before[index].count)
+            let jointDiff = zip(before[index], after).map { simd_length($0.translation - $1.translation)
+                + simd_length($0.rotation.vector - $1.rotation.vector) }.reduce(0, +)
+            XCTAssertGreaterThan(jointDiff, 0, "instance \(index) skeleton deformed")
+        }
+    }
+    #endif
     #endif
 
     #if canImport(SceneKit)
