@@ -4,8 +4,8 @@ import SwiftUI
 #if canImport(RealityKit)
 import RealityKit
 #endif
-#if canImport(Metal)
-import Metal
+#if canImport(MetalKit)
+import MetalKit
 #endif
 #if canImport(SceneKit)
 import SceneKit
@@ -161,6 +161,36 @@ final class Yoji3DViewTests: XCTestCase {
     }
 
     #if canImport(Metal)
+    @available(iOS 18.0, macOS 15.0, *)
+    @MainActor private func realityRenderer() throws -> RealityRenderer {
+        do { return try RealityRenderer() } catch { throw XCTSkip("RealityRenderer unavailable on this GPU: \(error)") }
+    }
+    #endif
+
+    #if canImport(MetalKit)
+    @MainActor func testHostAttachesTheStageBeforeItsViewMountsAndRemountsAfterTeardown() throws {
+        guard #available(iOS 18.0, macOS 15.0, *) else { throw XCTSkip("RealityRenderer needs iOS 18 / macOS 15") }
+        guard let device = MTLCreateSystemDefaultDevice() else { throw XCTSkip("no Metal device") }
+        let stage = Yoji3DRealityStage(prototype: ModelEntity(mesh: .generateBox(size: 1)))
+        var failures: [Error] = []
+        let host = Yoji3DRealityHost(device: device, renderer: try realityRenderer(), stage: stage) { failures.append($0) }
+        XCTAssertNotNil(stage.root.scene, "clip tasks may start as soon as the host exists")
+        XCTAssertTrue(host.renderer.activeCamera === stage.camera)
+        XCTAssertFalse(host.hasRenderedFirstFrame)
+
+        let view = host.makeView()
+        XCTAssertEqual(view.colorPixelFormat, .bgra8Unorm_srgb)
+        XCTAssertEqual(view.preferredFramesPerSecond, 30)
+        XCTAssertFalse(view.framebufferOnly)
+        XCTAssertEqual(view.clearColor.alpha, 0)
+        XCTAssertTrue(view.delegate === host)
+        host.teardown()
+        XCTAssertTrue(host.makeView().delegate === host, "a remounted view draws again")
+        XCTAssertTrue(failures.isEmpty)
+    }
+    #endif
+
+    #if canImport(Metal)
     @MainActor func testTwoClonedStagesAnimateIndependentlyInSeparateRealityRenderers() async throws {
         guard #available(iOS 18.0, macOS 15.0, *) else { throw XCTSkip("RealityRenderer needs iOS 18 / macOS 15") }
         guard let device = MTLCreateSystemDefaultDevice() else { throw XCTSkip("no Metal device") }
@@ -186,7 +216,7 @@ final class Yoji3DViewTests: XCTestCase {
         var instances: [Instance] = []
         for _ in 0..<2 {
             let stage = Yoji3DRealityStage(prototype: try await cache.prototype(for: url))
-            let renderer = try RealityRenderer()
+            let renderer = try realityRenderer()
             renderer.entities.append(stage.root)
             renderer.activeCamera = stage.camera
             let texture = try XCTUnwrap(device.makeTexture(descriptor: descriptor))
