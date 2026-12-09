@@ -2372,7 +2372,9 @@ ${hubGenreCss}
         padding: var(--joy-space-2) var(--joy-space-3);
       }
       body.portal-mode .content-area {
-        padding: var(--joy-space-4) var(--joy-space-3);
+        --hub-content-pad-top: var(--joy-space-4);
+        --hub-content-pad-x: var(--joy-space-3);
+        padding: var(--hub-content-pad-top) var(--hub-content-pad-x);
       }
       body.portal-mode .portal-hero {
         padding: var(--joy-space-8) var(--joy-space-3) var(--joy-space-6) var(--joy-space-3);
@@ -3527,10 +3529,23 @@ ${hubGenreCss}
     .apple-subnav__link:hover {
       color: var(--joy-text-primary);
     }
-    /* Phone buttons grow to 44px tap targets, so the subnav grows with them. */
     @media (max-width: 767px) {
-      :root {
-        --apple-subnav-height: 60px;
+      .apple-subnav {
+        margin: calc(var(--hub-content-pad-top) * -1) calc(var(--hub-content-pad-x) * -1) 0;
+        width: auto;
+      }
+    }
+    @media (max-width: 767px), (pointer: coarse) {
+      .apple-subnav__buy.joy-button--sm {
+        min-height: 36px;
+        height: 36px;
+        padding: 0 var(--joy-space-3);
+        position: relative;
+      }
+      .apple-subnav__buy::after {
+        content: "";
+        position: absolute;
+        inset: -4px -2px;
       }
     }
     @media (max-width: 480px) {
@@ -3545,7 +3560,7 @@ ${hubGenreCss}
         gap: var(--joy-space-2);
       }
     }
-    @media (max-width: 360px) {
+    @media (max-width: 340px) {
       .apple-subnav__badge {
         display: none;
       }
@@ -3581,6 +3596,7 @@ ${hubGenreCss}
       margin: 0 0 16px 0;
       color: var(--joy-text-primary);
       letter-spacing: -0.03em;
+      text-wrap: balance;
     }
     .apple-tagline {
       font-size: var(--joy-font-size-lg);
@@ -3595,6 +3611,19 @@ ${hubGenreCss}
       gap: 16px;
       justify-content: center;
       margin-bottom: 48px;
+    }
+    @media (max-width: 480px) {
+      .apple-intro__cta-group {
+        flex-direction: column;
+        align-items: stretch;
+        width: 100%;
+        max-width: 320px;
+        gap: var(--joy-space-3);
+      }
+      .apple-intro__cta-group .joy-button {
+        width: 100%;
+        white-space: nowrap;
+      }
     }
 
     /* Scene 2: Interactive Posture & Fold Mechanics */
@@ -4570,7 +4599,9 @@ ${hubGenreCss}
         min-height: 44px;
       }
       .content-area {
-        padding: var(--joy-space-5) var(--joy-space-4) var(--joy-space-12);
+        --hub-content-pad-top: var(--joy-space-5);
+        --hub-content-pad-x: var(--joy-space-4);
+        padding: var(--hub-content-pad-top) var(--hub-content-pad-x) var(--joy-space-12);
         max-width: 100%;
       }
       .form-showcase-grid {
