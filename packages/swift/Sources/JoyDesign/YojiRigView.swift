@@ -85,7 +85,8 @@ public struct YojiRigView: View {
     var plushImage: CGImage? {
         finish == .plush ? YojiPlush.tinted(plushResourceName, tint: "\(plushPalette.rawValue)/\(color.rawValue)") : nil
     }
-    public var resolvedSize: CGFloat { size.isFinite ? min(256, max(24, size.rounded())) : 64 }
+    public var resolvedSize: CGFloat { Self.resolvedSize(size) }
+    static func resolvedSize(_ size: CGFloat) -> CGFloat { size.isFinite ? min(256, max(24, size.rounded())) : 64 }
     public var accessibilityText: String { label.trimmingCharacters(in: .whitespacesAndNewlines) }
     public var isDecorative: Bool { accessibilityText.isEmpty }
     /// Cheer sparkles always show (design §3.3); the thinking dots and zZ need showBubble (§3.4).
