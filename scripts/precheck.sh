@@ -42,7 +42,7 @@ for root, dirs, files in os.walk('.'):
     for f in files:
         if f in ['pnpm-lock.yaml', 'AGENTS.md'] or (f.endswith('.html') and 'docs' in root): continue
         # Binary assets (mascot WebP, fonts, images) are not source text; random bytes decode as emoji.
-        if f.lower().endswith(('.webp', '.png', '.jpg', '.jpeg', '.gif', '.ico', '.woff', '.woff2', '.ttf', '.otf', '.mp3', '.mp4', '.zip', '.tgz', '.pdf')): continue
+        if f.lower().endswith(('.webp', '.png', '.jpg', '.jpeg', '.gif', '.ico', '.woff', '.woff2', '.ttf', '.otf', '.mp3', '.mp4', '.zip', '.tgz', '.pdf', '.usdz', '.glb')): continue
         p = os.path.join(root, f)
         try:
             with open(p, 'r', encoding='utf-8', errors='ignore') as fh:
