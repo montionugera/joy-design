@@ -315,3 +315,98 @@ test.describe("F-121: sticky topbar + iPhone Duo subnav geometry", () => {
     });
   }
 });
+
+test.describe("F-122: mobile subnav full-bleed, compact buy pill, single-line hero CTAs", () => {
+  const phones = [
+    { width: 390, height: 844 },
+    { width: 375, height: 667 },
+    { width: 360, height: 640 },
+  ];
+
+  for (const vp of phones) {
+    test(`${vp.width}x${vp.height}: full-bleed subnav at scrollTop 0 and 900, compact buy pill, one-line CTAs`, async ({ page }) => {
+      await page.setViewportSize(vp);
+      await page.goto("/#apple-landing");
+      await expect(page.locator(".apple-subnav")).toBeVisible();
+
+      const measure = (scrollTop: number) =>
+        page.evaluate((top) => {
+          const main = document.querySelector(".main") as HTMLElement;
+          main.scrollTop = top;
+          const rect = (sel: string) => document.querySelector(sel)!.getBoundingClientRect();
+          const subnav = rect(".apple-subnav");
+          const topbar = rect(".topbar");
+          return {
+            left: subnav.left,
+            rightDelta: Math.abs(subnav.right - topbar.right),
+            topDelta: Math.abs(subnav.top - topbar.bottom),
+            docOverflow: document.documentElement.scrollWidth - window.innerWidth,
+            mainOverflow: main.scrollWidth - main.clientWidth,
+          };
+        }, scrollTop);
+
+      for (const top of [0, 900]) {
+        await expect.poll(async () => (await measure(top)).topDelta).toBeLessThanOrEqual(1);
+        const m = await measure(top);
+        expect(m.left).toBeLessThanOrEqual(1);
+        expect(m.rightDelta).toBeLessThanOrEqual(1);
+        expect(m.docOverflow).toBeLessThanOrEqual(0);
+        expect(m.mainOverflow).toBeLessThanOrEqual(0);
+      }
+
+      const buy = await page.evaluate(() => {
+        const el = document.querySelector(".apple-subnav__buy") as HTMLElement;
+        const pill = el.getBoundingClientRect();
+        const after = getComputedStyle(el, "::after");
+        const inner = document.querySelector(".apple-subnav__inner") as HTMLElement;
+        const subnav = document.querySelector(".apple-subnav") as HTMLElement;
+        return {
+          height: pill.height,
+          hitHeight: pill.height + Math.abs(parseFloat(after.top)) + Math.abs(parseFloat(after.bottom)),
+          afterContent: after.content,
+          subnavHeight: subnav.getBoundingClientRect().height,
+          overflow: inner.scrollWidth - inner.clientWidth,
+        };
+      });
+      expect(buy.height).toBeGreaterThanOrEqual(34);
+      expect(buy.height).toBeLessThanOrEqual(38);
+      expect(buy.hitHeight).toBeGreaterThanOrEqual(44);
+      expect(buy.afterContent).not.toBe("none");
+      expect(buy.subnavHeight).toBe(56);
+      expect(buy.overflow).toBeLessThanOrEqual(0);
+
+      await page.evaluate(() => ((document.querySelector(".main") as HTMLElement).scrollTop = 0));
+      const ctas = await page.evaluate(() =>
+        [...document.querySelectorAll(".apple-intro__cta-group .joy-button")].map((b) => {
+          const range = document.createRange();
+          range.selectNodeContents(b);
+          return { lines: new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size, overflow: b.scrollWidth - b.clientWidth };
+        }),
+      );
+      expect(ctas).toHaveLength(2);
+      for (const c of ctas) {
+        expect(c.lines).toBe(1);
+        expect(c.overflow).toBeLessThanOrEqual(0);
+      }
+    });
+
+    test(`${vp.width}x${vp.height}: portal-mode content-area pad vars stay flush`, async ({ page }) => {
+      await page.setViewportSize(vp);
+      await page.goto("/#apple-landing");
+      const vars = await page.evaluate(() => {
+        document.body.classList.add("portal-mode");
+        const cs = getComputedStyle(document.querySelector(".content-area")!);
+        const sub = document.querySelector(".apple-subnav")!.getBoundingClientRect();
+        return {
+          x: cs.getPropertyValue("--hub-content-pad-x").trim(),
+          padLeft: cs.paddingLeft,
+          subLeft: sub.left,
+          docOverflow: document.documentElement.scrollWidth - window.innerWidth,
+        };
+      });
+      expect(vars.padLeft).toBe("12px");
+      expect(vars.subLeft).toBeLessThanOrEqual(1);
+      expect(vars.docOverflow).toBeLessThanOrEqual(0);
+    });
+  }
+});
