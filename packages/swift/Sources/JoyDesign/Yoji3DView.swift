@@ -4,6 +4,10 @@ import SwiftUI
 #if canImport(RealityKit)
 import RealityKit
 #endif
+#if canImport(MetalKit)
+@preconcurrency import MetalKit
+@preconcurrency import QuartzCore
+#endif
 #if canImport(SceneKit)
 import SceneKit
 #endif
@@ -142,7 +146,7 @@ public struct Yoji3DView: View {
             placeholder: Yoji3DStaticView(mood: mood, size: size, interactive: false, label: ""),
             onFailure: fail
         )
-        #if canImport(RealityKit)
+        #if canImport(RealityKit) && canImport(MetalKit)
         if #available(iOS 18.0, macOS 15.0, *) {
             return AnyView(Yoji3DRealityView(url: url, clips: clips))
         }
@@ -279,7 +283,7 @@ private struct Yoji3DClipTasks: ViewModifier {
     }
 }
 
-/// The model sits next to the camera and 3 studio lights, so it is held by name rather than found among root's children.
+/// The model sits next to the camera and 4 studio lights, so it is held by name rather than found among root's children.
 @available(iOS 18.0, macOS 15.0, *)
 @MainActor struct Yoji3DRealityStage {
     struct StudioLight {
@@ -288,14 +292,17 @@ private struct Yoji3DClipTasks: ViewModifier {
         let target: SIMD3<Float>
     }
 
+    /// `RealityRenderer` has no default image-based light, so a soft bottom bounce stands in for the missing fill.
     static let studioLights = [
-        StudioLight(intensity: 3200, position: [2.0, 2.6, 3.0], target: .zero),
-        StudioLight(intensity: 1800, position: [-2.4, 1.2, 2.2], target: .zero),
+        StudioLight(intensity: 4200, position: [2.0, 2.6, 3.0], target: .zero),
+        StudioLight(intensity: 2600, position: [-2.4, 1.2, 2.2], target: .zero),
         StudioLight(intensity: 2000, position: [0.0, 2.4, -2.4], target: [0, 0.15, 0]),
+        StudioLight(intensity: 1600, position: [0.0, -2.0, 2.4], target: [0, 0.1, 0]),
     ]
 
     let root: Entity
     let model: Entity
+    let camera: PerspectiveCamera
 
     init(prototype: Entity) {
         model = prototype.clone(recursive: true)
@@ -303,7 +310,7 @@ private struct Yoji3DClipTasks: ViewModifier {
         let scale = 1 / max(bounds.extents.y, 0.001)
         model.scale = SIMD3(repeating: scale)
         model.position = -bounds.center * scale
-        let camera = PerspectiveCamera()
+        camera = PerspectiveCamera()
         camera.camera.fieldOfViewInDegrees = 30
         camera.look(at: .zero, from: [0, 0.05, 2.2], relativeTo: nil)
         root = Entity()
@@ -334,45 +341,210 @@ private struct Yoji3DClipTasks: ViewModifier {
     }
 }
 
+#endif
+
+#if os(macOS)
+private typealias PlatformViewRepresentable = NSViewRepresentable
+#else
+private typealias PlatformViewRepresentable = UIViewRepresentable
+#endif
+
+#if canImport(RealityKit) && canImport(MetalKit)
+/// Each view draws its own `RealityRenderer` into an `MTKView`: co-mounted `RealityView`s starve every view but the first.
+@available(iOS 18.0, macOS 15.0, *)
+/// The view reads `hasRenderedFirstFrame` from here rather than handing in a closure over its `@State`, which held the host
+/// and leaked a renderer per mount.
+@Observable @MainActor final class Yoji3DRealityHost: NSObject, MTKViewDelegate {
+    let device: MTLDevice
+    let renderer: RealityRenderer
+    let stage: Yoji3DRealityStage
+    private(set) var hasRenderedFirstFrame = false
+    @ObservationIgnored var hasPlayed = false
+    @ObservationIgnored private(set) var framesScheduled = 0
+
+    private let onFailure: @MainActor (Error) -> Void
+    @ObservationIgnored private var inFlight = false
+    @ObservationIgnored private var drawsWhileInFlight = 0
+    @ObservationIgnored private(set) var isStopped = false
+    @ObservationIgnored private var firstFrameRequested = false
+    @ObservationIgnored private weak var currentView: MTKView?
+    @ObservationIgnored private var lastDraw: CFTimeInterval?
+    @ObservationIgnored private var lifecycleObservers: [NSObjectProtocol] = []
+
+    static let deltaTimeRange: ClosedRange<TimeInterval> = (1.0 / 120)...0.1
+    /// About 2 s at 30 fps with one frame never completing: the GPU is stuck, so fall back rather than freeze.
+    static let stalledDrawLimit = 60
+    private static let log = Logger(subsystem: "JoyDesign", category: "Yoji3DRealityHost")
+
+    init(device: MTLDevice, renderer: RealityRenderer, stage: Yoji3DRealityStage, onFailure: @escaping @MainActor (Error) -> Void) {
+        self.device = device
+        self.renderer = renderer
+        self.stage = stage
+        self.onFailure = onFailure
+        renderer.entities.append(stage.root)
+        renderer.activeCamera = stage.camera
+    }
+
+    func makeView() -> MTKView {
+        removeLifecycleObservers()
+        isStopped = false
+        lastDraw = nil
+        let view = MTKView(frame: .zero, device: device)
+        currentView = view
+        view.colorPixelFormat = .bgra8Unorm_srgb
+        view.clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
+        view.framebufferOnly = false
+        view.preferredFramesPerSecond = 30
+        #if os(macOS)
+        view.wantsLayer = true
+        view.layer?.isOpaque = false
+        #else
+        view.isOpaque = false
+        view.backgroundColor = .clear
+        view.layer.isOpaque = false
+        pauseInBackground(view)
+        #endif
+        view.delegate = self
+        return view
+    }
+
+    #if !os(macOS)
+    /// iOS kills GPU work from the background. `scenePhase` reads `.background` in UIKit- and AppKit-hosted
+    /// SwiftUI, which would freeze those views, so the app's own lifecycle drives the pause.
+    private func pauseInBackground(_ view: MTKView) {
+        let center = NotificationCenter.default
+        for (name, paused) in [(UIApplication.didEnterBackgroundNotification, true), (UIApplication.willEnterForegroundNotification, false)] {
+            lifecycleObservers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self, weak view] _ in
+                MainActor.assumeIsolated {
+                    guard let self, !self.isStopped else { return }
+                    self.lastDraw = nil
+                    view?.isPaused = paused
+                }
+            })
+        }
+    }
+    #endif
+
+    /// Ignores a view SwiftUI already replaced, so dismantling the old one cannot stop the new one.
+    func teardown(_ view: MTKView) {
+        guard view === currentView else { return }
+        isStopped = true
+        removeLifecycleObservers()
+    }
+
+    private func removeLifecycleObservers() {
+        lifecycleObservers.forEach(NotificationCenter.default.removeObserver)
+        lifecycleObservers = []
+    }
+
+    func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
+
+    func draw(in view: MTKView) {
+        guard !isStopped else { return }
+        #if !os(macOS)
+        // Covers a view mounted while the app is already in the background, before any lifecycle notification.
+        if view.window?.windowScene?.activationState == .background { return }
+        #endif
+        guard !inFlight else {
+            drawsWhileInFlight += 1
+            if drawsWhileInFlight == Self.stalledDrawLimit {
+                Self.log.error("Yoji3DView frame never completed after \(Self.stalledDrawLimit) draws; falling back")
+                fail(view, CocoaError(.featureUnsupported))
+            }
+            return
+        }
+        let now = CACurrentMediaTime()
+        let elapsed = lastDraw.map { now - $0 } ?? Self.deltaTimeRange.lowerBound
+        guard view.drawableSize.width > 0, view.drawableSize.height > 0, let drawable = view.currentDrawable else { return }
+        lastDraw = now
+        let reportsFirstFrame = hasPlayed && !firstFrameRequested
+        firstFrameRequested = firstFrameRequested || reportsFirstFrame
+        inFlight = true
+        drawsWhileInFlight = 0
+        do {
+            let output = try RealityRenderer.CameraOutput(.singleProjection(colorTexture: drawable.texture))
+            try renderer.updateAndRender(
+                deltaTime: min(max(elapsed, Self.deltaTimeRange.lowerBound), Self.deltaTimeRange.upperBound),
+                cameraOutput: output,
+                whenScheduled: { [weak self] _ in
+                    drawable.present()
+                    guard reportsFirstFrame else { return }
+                    Task { @MainActor in
+                        guard let self, !self.hasRenderedFirstFrame, !self.isStopped else { return }
+                        self.hasRenderedFirstFrame = true
+                    }
+                },
+                onComplete: { [weak self] _ in
+                    Task { @MainActor in self?.inFlight = false }
+                }
+            )
+            framesScheduled += 1
+        } catch {
+            fail(view, error)
+        }
+    }
+
+    private func fail(_ view: MTKView, _ error: Error) {
+        inFlight = false
+        isStopped = true
+        view.isPaused = true
+        onFailure(error)
+    }
+}
+
+@available(iOS 18.0, macOS 15.0, *)
+private struct Yoji3DMetalView: PlatformViewRepresentable {
+    let host: Yoji3DRealityHost
+
+    func makeCoordinator() -> Yoji3DRealityHost { host }
+
+    private static func dismantle(_ view: MTKView, _ coordinator: Yoji3DRealityHost) {
+        view.isPaused = true
+        view.delegate = nil
+        coordinator.teardown(view)
+    }
+
+    #if os(macOS)
+    func makeNSView(context: Context) -> MTKView { context.coordinator.makeView() }
+    func updateNSView(_ view: MTKView, context: Context) {}
+    static func dismantleNSView(_ view: MTKView, coordinator: Yoji3DRealityHost) { dismantle(view, coordinator) }
+    #else
+    func makeUIView(context: Context) -> MTKView { context.coordinator.makeView() }
+    func updateUIView(_ view: MTKView, context: Context) {}
+    static func dismantleUIView(_ view: MTKView, coordinator: Yoji3DRealityHost) { dismantle(view, coordinator) }
+    #endif
+}
+
 @available(iOS 18.0, macOS 15.0, *)
 private struct Yoji3DRealityView: View {
     let url: URL
     let clips: Yoji3DClipContext
 
-    @State private var stage: Yoji3DRealityStage?
-    @State private var isAttached = false
-    @State private var hasPlayed = false
-    @State private var hasRenderedFirstFrame = false
+    @State private var host: Yoji3DRealityHost?
+
+    private var hasRenderedFirstFrame: Bool { host?.hasRenderedFirstFrame ?? false }
 
     private static let log = Logger(subsystem: "JoyDesign", category: "Yoji3DRealityView")
     private static let firstFrameDeadline: Duration = .seconds(5)
 
     var body: some View {
         ZStack {
-            RealityView { content in
-                content.camera = .virtual
-            } update: { content in
-                guard let stage, !content.entities.contains(where: { $0 === stage.root }) else { return }
-                content.add(stage.root)
-                // Scene updates also fire before the root attaches: mark it attached on its first tick in a scene,
-                // and drop the placeholder on the first tick after a clip has started, so no rest pose shows.
-                var subscription: EventSubscription?
-                subscription = content.subscribe(to: SceneEvents.Update.self) { _ in
-                    guard stage.root.scene != nil else { return }
-                    if !isAttached {
-                        isAttached = true
-                    } else if hasPlayed {
-                        hasRenderedFirstFrame = true
-                        subscription?.cancel()
-                    }
-                }
-            }
+            if let host { Yoji3DMetalView(host: host) }
             if !hasRenderedFirstFrame { clips.placeholder.accessibilityHidden(true).transition(.opacity) }
         }
         .animation(.easeOut(duration: 0.15), value: hasRenderedFirstFrame)
         .task {
             do {
-                stage = Yoji3DRealityStage(prototype: try await Yoji3DModelCache.shared.prototype(for: url))
+                guard let device = MTLCreateSystemDefaultDevice() else {
+                    Self.log.error("Yoji3DView found no Metal device")
+                    throw CocoaError(.featureUnsupported)
+                }
+                let prototype = try await Yoji3DModelCache.shared.prototype(for: url)
+                // Attached here, before the MTKView mounts, so the stage is in a scene when the clip tasks start.
+                host = Yoji3DRealityHost(
+                    device: device, renderer: try RealityRenderer(), stage: Yoji3DRealityStage(prototype: prototype),
+                    onFailure: clips.onFailure
+                )
             } catch is CancellationError {
             } catch {
                 clips.onFailure(error)
@@ -381,13 +553,13 @@ private struct Yoji3DRealityView: View {
         .task {
             do { try await Task.sleep(for: Self.firstFrameDeadline) } catch { return }
             if !hasRenderedFirstFrame {
-                Self.log.error("Yoji3DView rendered no frame within 5 s (loaded: \(stage != nil), attached: \(isAttached), played: \(hasPlayed)); still showing the placeholder")
+                Self.log.error("Yoji3DView rendered no frame within 5 s (attached: \(host != nil), played: \(host?.hasPlayed ?? false), frames: \(host?.framesScheduled ?? 0)); still showing the placeholder")
             }
         }
-        .modifier(Yoji3DClipTasks(clips: clips, ready: stage != nil && isAttached) { clip, crossfade in
-            guard let stage else { throw CocoaError(.featureUnsupported) }
-            try stage.play(clip, crossfade: hasPlayed ? crossfade : 0)
-            hasPlayed = true
+        .modifier(Yoji3DClipTasks(clips: clips, ready: host != nil) { clip, crossfade in
+            guard let host else { throw CocoaError(.featureUnsupported) }
+            try host.stage.play(clip, crossfade: host.hasPlayed ? crossfade : 0)
+            host.hasPlayed = true
         })
     }
 }
@@ -515,12 +687,6 @@ private struct Yoji3DSceneKitView: View {
         })
     }
 }
-
-#if os(macOS)
-private typealias PlatformViewRepresentable = NSViewRepresentable
-#else
-private typealias PlatformViewRepresentable = UIViewRepresentable
-#endif
 
 private struct Yoji3DSCNView: PlatformViewRepresentable {
     let stage: Yoji3DSceneStage
