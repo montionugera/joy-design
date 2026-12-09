@@ -1642,6 +1642,8 @@ ${hubGenreCss}
   <style>
     :root {
       --sidebar-width: 280px;
+      --hub-topbar-height: 60px;
+      --apple-subnav-height: 56px;
       --hub-sidebar-bg: var(--joy-surface-card);
       --hub-topbar-bg: var(--joy-surface-card);
       --hub-chrome-border: var(--joy-border-default);
@@ -1920,7 +1922,7 @@ ${hubGenreCss}
       flex-direction: column;
     }
     .topbar {
-      min-height: 60px;
+      min-height: var(--hub-topbar-height);
       border-bottom: 1px solid var(--hub-chrome-border);
       background: var(--hub-topbar-bg);
       padding: 0 32px;
@@ -2865,6 +2867,9 @@ ${hubGenreCss}
       transition: background-color var(--joy-duration-fast), color var(--joy-duration-fast);
     }
     .mobile-menu-btn {
+      flex: none;
+      width: 44px;
+      height: 44px;
       background: transparent;
       border: 1px solid var(--hub-chrome-border);
     }
@@ -3465,7 +3470,8 @@ ${hubGenreCss}
     }
     .apple-subnav {
       position: sticky;
-      top: 56px;
+      top: var(--hub-topbar-height);
+      height: var(--apple-subnav-height);
       z-index: 50;
       background: var(--joy-surface-raised);
       border-bottom: 1px solid var(--joy-border-subtle);
@@ -3474,18 +3480,22 @@ ${hubGenreCss}
     }
     .apple-subnav__inner {
       max-width: 1200px;
+      height: 100%;
       margin: 0 auto;
-      padding: 12px 24px;
+      padding: 0 24px;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: var(--joy-space-3);
     }
     .apple-subnav__title-group {
       display: flex;
       align-items: center;
       gap: 10px;
+      overflow: hidden;
     }
     .apple-subnav__title {
+      white-space: nowrap;
       font-size: var(--joy-font-size-md);
       font-weight: 700;
       color: var(--joy-text-primary);
@@ -3499,9 +3509,11 @@ ${hubGenreCss}
       background: var(--joy-accent-subtle);
       color: var(--joy-accent-text);
       border: 1px solid var(--joy-border-focus);
+      white-space: nowrap;
     }
     .apple-subnav__actions {
       display: flex;
+      flex: none;
       align-items: center;
       gap: 16px;
     }
@@ -3515,11 +3527,35 @@ ${hubGenreCss}
     .apple-subnav__link:hover {
       color: var(--joy-text-primary);
     }
+    /* Phone buttons grow to 44px tap targets, so the subnav grows with them. */
+    @media (max-width: 767px) {
+      :root {
+        --apple-subnav-height: 60px;
+      }
+    }
+    @media (max-width: 480px) {
+      .apple-subnav__inner {
+        padding: 0 var(--joy-space-3);
+        gap: var(--joy-space-2);
+      }
+      .apple-subnav__title-group {
+        gap: 6px;
+      }
+      .apple-subnav__actions {
+        gap: var(--joy-space-2);
+      }
+    }
+    @media (max-width: 360px) {
+      .apple-subnav__badge {
+        display: none;
+      }
+    }
 
     .apple-landing-body {
       width: 100%;
     }
     .apple-scene {
+      scroll-margin-top: calc(var(--hub-topbar-height) + var(--apple-subnav-height) + 16px);
       padding: 80px 24px;
       max-width: 1200px;
       margin: 0 auto;

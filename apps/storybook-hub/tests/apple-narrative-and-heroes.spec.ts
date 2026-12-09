@@ -213,3 +213,105 @@ test.describe("F-055: 8 Hero Variants & Apple Narrative Landing Page", () => {
     await safeScreenshot(landingView, "apple-landing-full-light.png");
   });
 });
+
+test.describe("F-121: sticky topbar + iPhone Duo subnav geometry", () => {
+  const viewports = [
+    { width: 1280, height: 800 },
+    { width: 820, height: 1180 },
+    { width: 390, height: 844 },
+    { width: 375, height: 667 },
+    { width: 360, height: 640 },
+  ];
+
+  for (const vp of viewports) {
+    test(`${vp.width}x${vp.height}: subnav flush under topbar, menu button clear, scenes land below chrome`, async ({ page }) => {
+      await page.setViewportSize(vp);
+      await page.goto("/#apple-landing");
+      await expect(page.locator(".apple-subnav")).toBeVisible();
+
+      const topbarVar = await page.evaluate(() =>
+        getComputedStyle(document.documentElement).getPropertyValue("--hub-topbar-height").trim(),
+      );
+      expect(topbarVar).toBe("60px");
+
+      await expect
+        .poll(() =>
+          page.evaluate(() => {
+            document.querySelector(".main")!.scrollTop = 900;
+            return Math.round(
+              document.querySelector(".apple-subnav")!.getBoundingClientRect().top -
+                document.querySelector(".topbar")!.getBoundingClientRect().bottom,
+            );
+          }),
+        )
+        .toBe(0);
+
+      const g = await page.evaluate(() => {
+        const box = (sel: string) => {
+          const el = document.querySelector(sel) as HTMLElement | null;
+          if (!el || el.offsetParent === null) return null;
+          const r = el.getBoundingClientRect();
+          return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
+        };
+        const inner = document.querySelector(".apple-subnav__inner") as HTMLElement;
+        const subnav = document.querySelector(".apple-subnav") as HTMLElement;
+        const subnavChildren = [".apple-subnav__title-group", ".apple-subnav__actions", ".apple-subnav__buy"].map(box);
+        return {
+          topbarVarPx: parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--hub-topbar-height")),
+          topbar: box(".topbar")!,
+          subnav: box(".apple-subnav")!,
+          menu: box(".mobile-menu-btn"),
+          brand: box(".topbar-brand"),
+          end: box(".topbar__end"),
+          subnavChildren,
+          overflow: [inner.scrollWidth - inner.clientWidth, subnav.scrollWidth - subnav.clientWidth],
+          viewportWidth: window.innerWidth,
+        };
+      });
+
+      expect(Math.abs(g.topbar.height - g.topbarVarPx)).toBeLessThanOrEqual(1);
+      expect(Math.abs(g.subnav.top - g.topbar.bottom)).toBeLessThanOrEqual(1);
+
+      expect(g.overflow[0]).toBeLessThanOrEqual(0);
+      expect(g.overflow[1]).toBeLessThanOrEqual(0);
+      for (const child of g.subnavChildren) {
+        expect(child).not.toBeNull();
+        expect(child!.left).toBeGreaterThanOrEqual(g.subnav.left - 0.5);
+        expect(child!.right).toBeLessThanOrEqual(g.subnav.right + 0.5);
+        expect(child!.right).toBeLessThanOrEqual(g.viewportWidth);
+      }
+
+      const intersects = (a: { left: number; top: number; right: number; bottom: number }, b: typeof a) =>
+        a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+      if (vp.width <= 900) {
+        expect(g.menu).not.toBeNull();
+        expect(g.menu!.width).toBeGreaterThanOrEqual(44);
+        expect(g.menu!.height).toBeGreaterThanOrEqual(44);
+        expect(g.menu!.top).toBeGreaterThanOrEqual(g.topbar.top);
+        expect(g.menu!.bottom).toBeLessThanOrEqual(g.topbar.bottom);
+        for (const other of [g.brand, g.end, g.subnav]) {
+          if (other) expect(intersects(g.menu!, other)).toBe(false);
+        }
+      } else {
+        expect(g.menu).toBeNull();
+      }
+
+      const scrollMarginTop = await page
+        .locator("#apple-scene-posture")
+        .evaluate((el) => parseFloat(getComputedStyle(el).scrollMarginTop));
+      expect(scrollMarginTop).toBeGreaterThan(g.subnav.bottom - g.topbar.top);
+
+      await page.evaluate(() => (window as any).scrollToAppleScene("apple-scene-posture"));
+      await expect
+        .poll(async () =>
+          page.evaluate(() => {
+            const scene = document.querySelector("#apple-scene-posture")!.getBoundingClientRect();
+            const subnav = document.querySelector(".apple-subnav")!.getBoundingClientRect();
+            const gap = Math.round(scene.top - subnav.bottom);
+            return gap >= 0 && gap <= 24;
+          }),
+        )
+        .toBe(true);
+    });
+  }
+});
