@@ -924,6 +924,13 @@ yoji.destroy(); // stops the timers, removes the listeners and the element
 
 - **SwiftUI:** `YojiRigView(shape:finish:set:palette:color:mood:eyes:size:interactive:showBubble:label:)` in the JoyDesign Swift package draws the same paths, which are generated from the web rig by `packages/mascots/scripts/gen-yoji-swift.mjs`. `.plush` loads a 384px 8-bit PNG from `Bundle.module` and tints it with the same color tables (falls back to `.flat` if the picture is missing). It follows `accessibilityReduceMotion`.
 
+#### 3D Fluffy Yoji
+
+The 3D Fluffy Yoji rig (10,740 tris, 7 joints, 10 morph targets) has four clips on one 30fps timeline: `idle_loop`, `thinking_loop`, `cheer_oneshot` and `try_again_oneshot`. One-shots return to `idle_loop` with a 0.2 to 0.25s crossfade.
+
+- **SwiftUI:** `Yoji3DView(mood:size:interactive:label:)` loads `YojiFluffy.usdz` and `yoji-fluffy-clips.json` from `Bundle.module` (RealityKit on iOS 18 / macOS 15, SceneKit on iOS 17 / macOS 14). With `accessibilityReduceMotion`, at 44pt or smaller, or when the model is missing, it draws the static plush `YojiRigView` instead. `Yoji3DClipManifest`, `Yoji3DResources` and `Yoji3DFallbackPolicy` are public.
+- **Web:** `@montionugera/joy-mascots/3d` exports `YOJI_3D_MODEL_URL` (the `.glb`), `YOJI_3D_CLIPS`, `YOJI_3D_MOOD_CLIP` and `shouldUseYoji3DFallback({ size, reduceMotion })`. Bring your own glTF renderer; use the 2D rig when the fallback says so.
+
 ## Sound effects
 
 `@montionugera/joy-brand/sfx` provides the shared sound effects library for Joymify web and mobile apps, containing 56 short clips: 51 game cues (mono 96 kbps MP3 files peak-normalized to -12 dBFS) sourced from Pixabay, Mixkit, and ElevenLabs, and 5 warm acoustic UI cues made for Joymify (`tap`, `card_select`, `card_flip`, `wrong`, `milestone`; play `milestone` only for real completions). It exports `SFX_NAMES`, `SfxName`, `sfxUrl`, and `createSfxPlayer`:
