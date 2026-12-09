@@ -1,0 +1,8 @@
+# Design Brief: F-121 hub sticky chrome — topbar / iPhone Duo subnav (`I-132`)
+
+- **Source:** user request (Patty review of the iPhone Duo landing): floating menu button and subnav layout on small screens; restated in `spec.md`.
+- **Baseline (measured, Chromium, before):** `.topbar` 60px at 1280/390/375/360 and in portal mode; `.apple-subnav` stuck at `top: 56px` (4px tucked under the topbar); `scrollToAppleScene('apple-scene-posture')` landed the scene at viewport top 0 (under 60px topbar + 57-69px subnav); the "Pro Foldable" badge wrapped to two lines at 375 and 360; subnav height drifted 57px desktop / 69px phone.
+- **Tokens:** `:root { --hub-topbar-height: 60px; --apple-subnav-height: 56px }`; `@media (max-width: 767px) { :root { --apple-subnav-height: 60px } }` (phone buttons are 44px tap targets). The topbar is 60px at every tier, portal mode included, so it has a single definition; any tier that changes topbar height changes the variable, not a sibling offset.
+- **Chrome:** `.topbar { height + min-height: var(--hub-topbar-height) }`; `.apple-subnav { top: var(--hub-topbar-height); height: var(--apple-subnav-height) }`; `.mobile-menu-btn { flex: none; 44x44 }`.
+- **Subnav small screens:** `__inner` fills the height, `gap: space-3`; title/badge `nowrap`, title group `overflow: hidden`, actions `flex: none`; `<=480px` inner padding and gaps tighten to space-3 / space-2; `<=360px` hides the badge (title + link + buy = 305px against 304px available otherwise).
+- **Anchoring:** `.apple-scene { scroll-margin-top: calc(var(--hub-topbar-height) + var(--apple-subnav-height) + 16px) }`, so `scrollIntoView` lands scenes 16px below the subnav (132px desktop, 136px phone).
