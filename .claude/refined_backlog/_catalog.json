@@ -1540,8 +1540,9 @@
     "title": "Hub responsive topbar/subnav: CSS vars, small-screen media queries, scroll-margin-top",
     "from_idea": "I-132",
     "created_at": "2026-12-09T03:06:08.939063+00:00",
-    "claimed_by": null,
-    "status": "open",
-    "release_version": null
+    "claimed_by": "claude-a6c35399",
+    "status": "claimed",
+    "release_version": null,
+    "claimed_at": "2026-12-09T03:06:12.295138+00:00"
   }
 ]
