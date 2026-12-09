@@ -1,6 +1,6 @@
 {
   "name": "@montionugera/joy-mascots",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "type": "module",
   "license": "SEE LICENSE IN PROVENANCE.md",
   "repository": {
@@ -13,6 +13,7 @@
   },
   "files": [
     "assets",
+    "assets-3d",
     "dist",
     "src/index.ts",
     "src/index.d.ts",
@@ -31,6 +32,8 @@
     "src/plush-assets.d.ts",
     "src/rig.js",
     "src/rig.d.ts",
+    "src/yoji-3d.js",
+    "src/yoji-3d.d.ts",
     "src/mascot.css",
     "src/*.svelte",
     "PROVENANCE.md"
@@ -56,6 +59,10 @@
     "./rig": {
       "types": "./src/rig.d.ts",
       "default": "./src/rig.js"
+    },
+    "./3d": {
+      "types": "./src/yoji-3d.d.ts",
+      "default": "./src/yoji-3d.js"
     },
     "./mascot.css": "./src/mascot.css"
   },

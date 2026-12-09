@@ -5,19 +5,20 @@ import fs from 'node:fs';
 const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 const provenance = fs.readFileSync(new URL('../PROVENANCE.md', import.meta.url), 'utf8');
 
-test('GitHub Packages registry like the other packages, owner licence, version 0.3.2', () => {
+test('GitHub Packages registry like the other packages, owner licence, version 0.4.0', () => {
   assert.strictEqual(pkg.name, '@montionugera/joy-mascots');
-  // F-108: 0.2.0 adds YojiRig. F-110: 0.3.0 adds plush, 16 shapes and the framework-free ./rig entry. F-112: 0.3.1 adds eyeTone. F-113: 0.3.2 lifts the bubble thinking-dot contrast.
-  assert.strictEqual(pkg.version, '0.3.2');
+  // F-108: 0.2.0 adds YojiRig. F-110: 0.3.0 adds plush, 16 shapes and the framework-free ./rig entry. F-112: 0.3.1 adds eyeTone. F-113: 0.3.2 lifts the bubble thinking-dot contrast. F-123: 0.4.0 adds the ./3d Fluffy Yoji rig.
+  assert.strictEqual(pkg.version, '0.4.0');
   assert.strictEqual(pkg.license, 'SEE LICENSE IN PROVENANCE.md');
   assert.strictEqual(pkg.publishConfig.registry, 'https://npm.pkg.github.com');
 });
 
 test('files ship the pictures, shared data and stylesheet; exports expose root, react, data, rig, css', () => {
-  for (const f of ['assets', 'dist', 'src/data.js', 'src/data.d.ts', 'src/yoji-rig.js', 'src/yoji-rig.d.ts', 'src/yoji-motion.js', 'src/yoji-motion.d.ts', 'src/plush-urls.js', 'src/plush-urls.d.ts', 'src/rig.js', 'src/rig.d.ts', 'src/urls.js', 'src/assets.js', 'src/assets.d.ts', 'src/mascot.css', 'src/*.svelte', 'PROVENANCE.md']) {
+  for (const f of ['assets', 'dist', 'src/data.js', 'src/data.d.ts', 'src/yoji-rig.js', 'src/yoji-rig.d.ts', 'src/yoji-motion.js', 'src/yoji-motion.d.ts', 'src/plush-urls.js', 'src/plush-urls.d.ts', 'src/rig.js', 'src/rig.d.ts', 'assets-3d', 'src/yoji-3d.js', 'src/yoji-3d.d.ts', 'src/urls.js', 'src/assets.js', 'src/assets.d.ts', 'src/mascot.css', 'src/*.svelte', 'PROVENANCE.md']) {
     assert.ok(pkg.files.includes(f), `files includes ${f}`);
   }
-  assert.deepStrictEqual(Object.keys(pkg.exports).sort(), ['.', './data', './mascot.css', './react', './rig']);
+  assert.deepStrictEqual(Object.keys(pkg.exports).sort(), ['.', './3d', './data', './mascot.css', './react', './rig']);
+  assert.deepStrictEqual(pkg.exports['./3d'], { types: './src/yoji-3d.d.ts', default: './src/yoji-3d.js' });
   assert.deepStrictEqual(pkg.exports['./rig'], { types: './src/rig.d.ts', default: './src/rig.js' });
 });
 

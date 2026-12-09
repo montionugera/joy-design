@@ -1,0 +1,76 @@
+{
+  "fps": 30,
+  "total_frames": 247,
+  "tris": 10740,
+  "materials": [
+    "mat_yoji_plush_body",
+    "mat_yoji_eye_gloss",
+    "mat_yoji_mouth_inner"
+  ],
+  "height_m": 1.29,
+  "hero_glb": "yoji_fluffy_tripo_base.glb",
+  "bytes": {
+    "glb": 1069604,
+    "usdz": 807604
+  },
+  "bones": [
+    "root",
+    "body",
+    "star_crown",
+    "arm_L",
+    "arm_R",
+    "foot_L",
+    "foot_R"
+  ],
+  "blendshapes": [
+    "blink_L",
+    "blink_R",
+    "eye_happy",
+    "eye_think",
+    "eye_uh_oh",
+    "mouth_smile",
+    "mouth_think_o",
+    "mouth_cheer_open",
+    "mouth_uh_oh",
+    "cheek_blush"
+  ],
+  "clips": [
+    {
+      "name": "idle_loop",
+      "loop": true,
+      "start_frame": 0,
+      "end_frame": 78,
+      "start_sec": 0.0,
+      "end_sec": 2.6
+    },
+    {
+      "name": "thinking_loop",
+      "loop": true,
+      "start_frame": 80,
+      "end_frame": 158,
+      "start_sec": 2.6667,
+      "end_sec": 5.2667
+    },
+    {
+      "name": "cheer_oneshot",
+      "loop": false,
+      "start_frame": 160,
+      "end_frame": 202,
+      "start_sec": 5.3333,
+      "end_sec": 6.7333
+    },
+    {
+      "name": "try_again_oneshot",
+      "loop": false,
+      "start_frame": 204,
+      "end_frame": 246,
+      "start_sec": 6.8,
+      "end_sec": 8.2
+    }
+  ],
+  "usdz_rest_gap_frames": 2,
+  "crossfade_sec": [
+    0.2,
+    0.25
+  ]
+}

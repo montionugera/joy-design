@@ -130,7 +130,7 @@ public struct YojiRigView: View {
                 withAnimation(.easeOut(duration: 0.24)) { gaze = YojiMotion.gazeToward(dx: p.x - side / 2, dy: p.y - side / 2) }
             }
         }
-        .onTapGesture { if interactive { Task { await hopOnce() } } }
+        .modifier(YojiTapGuard(interactive: interactive) { Task { await hopOnce() } })
         .onChange(of: resolvedEyes) {
             guard !reduceMotion else { return }
             morph = 0.6
@@ -396,7 +396,22 @@ enum YojiPath {
     }
 }
 
-private struct YojiAccessibility: ViewModifier {
+struct YojiTapGuard: ViewModifier {
+    let interactive: Bool
+    let action: () -> Void
+
+    var attachesTapGesture: Bool { interactive }
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if attachesTapGesture {
+            content.onTapGesture(perform: action)
+        } else {
+            content
+        }
+    }
+}
+
+struct YojiAccessibility: ViewModifier {
     let text: String
 
     @ViewBuilder func body(content: Content) -> some View {
