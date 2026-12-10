@@ -39,6 +39,21 @@ final class Yoji3DViewTests: XCTestCase {
         XCTAssertEqual(try Yoji3DClipManifest.load(from: .module), manifest)
     }
 
+    @MainActor func testBundledRigIsMouthless() throws {
+        let data = try Data(contentsOf: XCTUnwrap(Yoji3DResources.clipsManifestURL))
+        let json = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let blendshapes = try XCTUnwrap(json["blendshapes"] as? [String])
+        let materials = try XCTUnwrap(json["materials"] as? [String])
+        XCTAssertTrue(blendshapes.filter { $0.hasPrefix("mouth_") }.isEmpty)
+        XCTAssertFalse(materials.contains("mat_yoji_mouth_inner"))
+        XCTAssertEqual(blendshapes, ["blink_L", "blink_R", "eye_happy", "eye_think", "eye_uh_oh", "cheek_blush"])
+        #if canImport(RealityKit)
+        guard #available(iOS 18.0, macOS 15.0, *) else { throw XCTSkip("RealityKit loading needs iOS 18 / macOS 15") }
+        let model = try Entity.load(contentsOf: XCTUnwrap(Yoji3DResources.fluffyModelURL))
+        XCTAssertFalse(model.availableAnimations.isEmpty)
+        #endif
+    }
+
     func testStaticFallbackForReducedMotionCompactAndInvalidSizes() {
         XCTAssertEqual(Yoji3DFallbackPolicy.compactThresholdPt, 44)
         XCTAssertTrue(Yoji3DFallbackPolicy.shouldUseStaticFallback(size: 112, reduceMotion: true))
