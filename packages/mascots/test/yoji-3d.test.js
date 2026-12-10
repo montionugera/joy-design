@@ -53,3 +53,10 @@ test('every mood maps to a known clip', () => {
   ]);
   for (const clip of Object.values(YOJI_3D_MOOD_CLIP)) assert.ok(names.includes(clip), clip);
 });
+
+test('the rig is mouthless: eyes and blush only', () => {
+  const json = JSON.parse(fs.readFileSync(new URL('yoji-fluffy-clips.json', dir), 'utf8'));
+  assert.ok(!json.blendshapes.some((b) => b.startsWith('mouth_')));
+  assert.ok(!json.materials.includes('mat_yoji_mouth_inner'));
+  assert.deepStrictEqual(json.blendshapes, ['blink_L', 'blink_R', 'eye_happy', 'eye_think', 'eye_uh_oh', 'cheek_blush']);
+});
