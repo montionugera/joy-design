@@ -5,10 +5,10 @@ import fs from 'node:fs';
 const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 const provenance = fs.readFileSync(new URL('../PROVENANCE.md', import.meta.url), 'utf8');
 
-test('GitHub Packages registry like the other packages, owner licence, version 0.4.0', () => {
+test('GitHub Packages registry like the other packages, owner licence, version 0.4.1', () => {
   assert.strictEqual(pkg.name, '@montionugera/joy-mascots');
-  // F-108: 0.2.0 adds YojiRig. F-110: 0.3.0 adds plush, 16 shapes and the framework-free ./rig entry. F-112: 0.3.1 adds eyeTone. F-113: 0.3.2 lifts the bubble thinking-dot contrast. F-123: 0.4.0 adds the ./3d Fluffy Yoji rig.
-  assert.strictEqual(pkg.version, '0.4.0');
+  // F-108: 0.2.0 adds YojiRig. F-110: 0.3.0 adds plush, 16 shapes and the framework-free ./rig entry. F-112: 0.3.1 adds eyeTone. F-113: 0.3.2 lifts the bubble thinking-dot contrast. F-123: 0.4.0 adds the ./3d Fluffy Yoji rig. F-126: 0.4.1 bundles the mouthless rig.
+  assert.strictEqual(pkg.version, '0.4.1');
   assert.strictEqual(pkg.license, 'SEE LICENSE IN PROVENANCE.md');
   assert.strictEqual(pkg.publishConfig.registry, 'https://npm.pkg.github.com');
 });
