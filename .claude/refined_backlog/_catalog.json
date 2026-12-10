@@ -1606,10 +1606,11 @@
     "from_idea": "I-137",
     "created_at": "2026-12-10T14:25:05.170469+00:00",
     "claimed_by": "claude-a6c35399",
-    "status": "shipped",
+    "status": "promoted",
     "release_version": "3.41",
     "claimed_at": "2026-12-10T14:25:33.455305+00:00",
     "shipped_at": "2026-12-10T14:37:13.659657+00:00",
-    "shipped_sha": "9203d97cc3c8b81494bad713a4940f4973fb5d24"
+    "shipped_sha": "9203d97cc3c8b81494bad713a4940f4973fb5d24",
+    "promoted_at": "2026-12-10T14:58:23.362504+00:00"
   }
 ]
