@@ -33,7 +33,7 @@ allowed_pattern() {
     icons) echo '^package/(package\.json|PROVENANCE\.md|dist/.+|src/index\.ts|src/index\.d\.ts|src/[^/]+\.svelte)$' ;;
     brand) echo '^package/(package\.json|PROVENANCE\.md|src/.+|assets/.+)$' ;;
     svelte) echo '^package/(package\.json|LICENSE|README\.md|src/lib/.+)$' ;;
-    mascots) echo '^package/(package\.json|PROVENANCE\.md|assets/[^/]+\.webp|dist/.+|src/(index\.ts|index\.d\.ts|data\.js|data\.d\.ts|urls\.js|assets\.js|assets\.d\.ts|mascot\.css|yoji-rig\.js|yoji-rig\.d\.ts|yoji-motion\.js|yoji-motion\.d\.ts|plush-urls\.js|plush-urls\.d\.ts|plush-assets\.js|plush-assets\.d\.ts|rig\.js|rig\.d\.ts)|src/[^/]+\.svelte)$' ;;
+    mascots) echo '^package/(package\.json|PROVENANCE\.md|assets/[^/]+\.webp|assets-3d/[^/]+\.(glb|json)|dist/.+|src/(index\.ts|index\.d\.ts|data\.js|data\.d\.ts|urls\.js|assets\.js|assets\.d\.ts|mascot\.css|yoji-rig\.js|yoji-rig\.d\.ts|yoji-motion\.js|yoji-motion\.d\.ts|plush-urls\.js|plush-urls\.d\.ts|plush-assets\.js|plush-assets\.d\.ts|rig\.js|rig\.d\.ts|yoji-3d\.js|yoji-3d\.d\.ts)|src/[^/]+\.svelte)$' ;;
   esac
 }
 
@@ -45,7 +45,7 @@ required_files() {
     brand) echo "src/index.js src/index.d.ts src/sfx/index.js src/geometry.js src/render.js src/layout.js src/outlines.generated.js assets/mark.svg assets/favicon.svg assets/sfx/win.mp3 assets/sfx/milestone.mp3 PROVENANCE.md" ;;
     react) echo "dist/index.js dist/index.d.ts dist/Button.js dist/Button.d.ts dist/Tabs.js dist/BrandMark.js" ;;
     svelte) echo "LICENSE src/lib/index.ts src/lib/Badge.svelte src/lib/Button.svelte src/lib/Modal.svelte" ;;
-    mascots) echo "assets/yoji-idle.webp assets/yoji-idle@2x.webp assets/yoji-fluffy-honey.webp assets/yoji-fluffy-star@2x.webp assets/yoji-velvet-cloud@2x.webp src/rig.js src/rig.d.ts src/plush-urls.js src/plush-urls.d.ts src/plush-assets.js src/plush-assets.d.ts dist/react.js dist/react.d.ts dist/react/Mascot.js src/index.ts src/data.js src/urls.js src/assets.js src/Mascot.svelte src/mascot.css PROVENANCE.md" ;;
+    mascots) echo "assets/yoji-idle.webp assets/yoji-idle@2x.webp assets/yoji-fluffy-honey.webp assets/yoji-fluffy-star@2x.webp assets/yoji-velvet-cloud@2x.webp assets-3d/YojiFluffy.glb assets-3d/yoji-fluffy-clips.json src/rig.js src/rig.d.ts src/plush-urls.js src/plush-urls.d.ts src/plush-assets.js src/plush-assets.d.ts src/yoji-3d.js src/yoji-3d.d.ts dist/react.js dist/react.d.ts dist/react/Mascot.js src/index.ts src/data.js src/urls.js src/assets.js src/Mascot.svelte src/mascot.css PROVENANCE.md" ;;
   esac
 }
 
