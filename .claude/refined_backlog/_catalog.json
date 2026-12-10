@@ -1605,8 +1605,9 @@
     "title": "Yoji 3D 0.4.3: bundle mouthless Fluffy Yoji rig",
     "from_idea": "I-137",
     "created_at": "2026-12-10T14:25:05.170469+00:00",
-    "claimed_by": null,
-    "status": "open",
-    "release_version": null
+    "claimed_by": "claude-a6c35399",
+    "status": "claimed",
+    "release_version": null,
+    "claimed_at": "2026-12-10T14:25:33.455305+00:00"
   }
 ]
