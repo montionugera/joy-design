@@ -59,4 +59,13 @@ test('the rig is mouthless: eyes and blush only', () => {
   assert.ok(!json.blendshapes.some((b) => b.startsWith('mouth_')));
   assert.ok(!json.materials.includes('mat_yoji_mouth_inner'));
   assert.deepStrictEqual(json.blendshapes, ['blink_L', 'blink_R', 'eye_happy', 'eye_think', 'eye_uh_oh', 'cheek_blush']);
+
+  const glb = fs.readFileSync(new URL('YojiFluffy.glb', dir));
+  const jsonChunkLen = glb.readUInt32LE(12);
+  const gltf = JSON.parse(glb.subarray(20, 20 + jsonChunkLen).toString('utf8'));
+  const materials = (gltf.materials || []).map((m) => m.name || '');
+  const targetNames = (gltf.meshes || []).flatMap((m) => m.extras?.targetNames || []);
+  assert.ok(!materials.some((m) => /mouth/i.test(m)), `mouth material in glb: ${materials}`);
+  assert.ok(!targetNames.some((t) => /mouth/i.test(t)), `mouth target in glb: ${targetNames}`);
+  assert.deepStrictEqual(targetNames, json.blendshapes);
 });

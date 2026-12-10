@@ -1,16 +1,16 @@
 {
   "fps": 30,
   "total_frames": 247,
-  "tris": 10336,
+  "tris": 11320,
   "materials": [
     "mat_yoji_plush_body",
     "mat_yoji_eye_gloss"
   ],
-  "height_m": 1.29,
-  "hero_glb": "yoji_fluffy_tripo_base.glb",
+  "height_m": 1.31,
+  "hero_glb": null,
   "bytes": {
-    "glb": 1033348,
-    "usdz": 789404
+    "glb": 1054032,
+    "usdz": 801770
   },
   "bones": [
     "root",
