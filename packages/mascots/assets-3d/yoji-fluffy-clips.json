@@ -1,17 +1,16 @@
 {
   "fps": 30,
   "total_frames": 247,
-  "tris": 10740,
+  "tris": 10336,
   "materials": [
     "mat_yoji_plush_body",
-    "mat_yoji_eye_gloss",
-    "mat_yoji_mouth_inner"
+    "mat_yoji_eye_gloss"
   ],
   "height_m": 1.29,
   "hero_glb": "yoji_fluffy_tripo_base.glb",
   "bytes": {
-    "glb": 1069604,
-    "usdz": 807604
+    "glb": 1033348,
+    "usdz": 789404
   },
   "bones": [
     "root",
@@ -28,10 +27,6 @@
     "eye_happy",
     "eye_think",
     "eye_uh_oh",
-    "mouth_smile",
-    "mouth_think_o",
-    "mouth_cheer_open",
-    "mouth_uh_oh",
     "cheek_blush"
   ],
   "clips": [
