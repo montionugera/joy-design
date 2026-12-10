@@ -829,5 +829,11 @@
     "title": "Yoji 3D 0.4.2: RealityRenderer to MTKView host for multi-instance animation",
     "created_at": "2026-12-09T20:05:32.227889+00:00",
     "promoted_to": "F-125"
+  },
+  {
+    "id": "I-137",
+    "title": "Yoji 3D 0.4.3: bundle mouthless Fluffy Yoji rig",
+    "created_at": "2026-12-10T14:24:55.294107+00:00",
+    "promoted_to": null
   }
 ]
