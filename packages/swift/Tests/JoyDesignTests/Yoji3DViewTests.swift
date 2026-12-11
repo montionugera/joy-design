@@ -113,7 +113,6 @@ final class Yoji3DViewTests: XCTestCase {
         let stage = Yoji3DRealityStage(prototype: prototype)
         let lights = stage.root.children.compactMap { $0 as? DirectionalLight }
         XCTAssertEqual(lights.map(\.light.intensity), [1850, 620, 950, 380])
-        XCTAssertEqual(lights.map(\.light.intensity).reduce(0, +), 3800)
         XCTAssertEqual(lights.map(\.position), Yoji3DRealityStage.studioLights.map(\.position))
         XCTAssertEqual(
             Yoji3DRealityStage.studioLights.map(\.position),
@@ -157,6 +156,7 @@ final class Yoji3DViewTests: XCTestCase {
 
         for (got, want) in zip(try srgb(body.baseColor.tint), [1.0, 0.91, 0.74]) { XCTAssertEqual(got, want, accuracy: 0.002) }
         XCTAssertNotNil(body.baseColor.texture, "the albedo texture survives the honey tint")
+        XCTAssertNotNil(body.roughness.texture, "the fur's roughness map survives")
         XCTAssertEqual(body.roughness.scale, 0.88, accuracy: 0.0001)
         XCTAssertEqual(body.metallic.scale, 0)
         let sheen = try XCTUnwrap(body.sheen, "velvet sheen")
@@ -240,6 +240,7 @@ final class Yoji3DViewTests: XCTestCase {
     @available(iOS 18.0, macOS 15.0, *)
     @MainActor private func renderYoji(clip name: String, ticks: Int, side: Int = 512) async throws -> CGImage {
         guard let device = MTLCreateSystemDefaultDevice() else { throw XCTSkip("no Metal device") }
+        guard device.hasUnifiedMemory else { throw XCTSkip("a .shared render target needs unified memory") }
         let stage = Yoji3DRealityStage(prototype: try Entity.load(contentsOf: XCTUnwrap(Yoji3DResources.fluffyModelURL)))
         let renderer = try realityRenderer()
         renderer.entities.append(stage.root)
@@ -270,15 +271,16 @@ final class Yoji3DViewTests: XCTestCase {
     }
 
     /// Opaque fur read in shadow, midtone and highlight windows of brightness (p5–15, p45–55, p85–95), each by its
-    /// median saturation and hue; anti-aliased edges and the near-black pupils are dropped.
+    /// median saturation and hue; anti-aliased edges and near-black pixels are dropped, while blown-out white stays in
+    /// (hue 0, saturation 0) so chalky highlights fail. The few eye-iris pixels are read along with the fur.
     private func furBands(_ image: CGImage) throws -> FurBands {
         let data = try XCTUnwrap(image.dataProvider?.data) as Data
         var pixels: [(value: Double, saturation: Double, hue: Double)] = []
         for offset in stride(from: 0, to: data.count, by: 4) where data[offset + 3] >= 250 {
             let b = Double(data[offset]) / 255, g = Double(data[offset + 1]) / 255, r = Double(data[offset + 2]) / 255
             let high = max(r, g, b), delta = high - min(r, g, b)
-            guard high >= 0.2, delta > 0 else { continue }
-            let sector = high == r ? (g - b) / delta : high == g ? (b - r) / delta + 2 : (r - g) / delta + 4
+            guard high >= 0.2 else { continue }
+            let sector = delta == 0 ? 0 : high == r ? (g - b) / delta : high == g ? (b - r) / delta + 2 : (r - g) / delta + 4
             let hue = (sector * 60 + 360).truncatingRemainder(dividingBy: 360)
             pixels.append((high, delta / high, hue))
         }

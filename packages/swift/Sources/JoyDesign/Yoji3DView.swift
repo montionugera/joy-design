@@ -303,17 +303,18 @@ private struct Yoji3DClipTasks: ViewModifier {
     ]
 
     static let plushTint = PhysicallyBasedMaterial.Color(red: 1.0, green: 0.91, blue: 0.74, alpha: 1.0)
-    /// The brief's (1.0, 0.90, 0.62) sheen at half strength: at full strength RealityKit's sheen lobe smothers the
-    /// base layer and renders olive-brown fur (midtone saturation 0.69, value 0.47 in the pixel-band test).
+    /// The brief's (1.0, 0.90, 0.62) sheen halved in sRGB (about a quarter in linear light): at full strength
+    /// RealityKit's sheen lobe smothers the base layer into olive-brown fur (midtone saturation 0.69, value 0.47).
     static let plushSheenTint = PhysicallyBasedMaterial.Color(red: 0.50, green: 0.45, blue: 0.31, alpha: 1.0)
 
-    /// The USDZ ships a sheen-less body and a matte eye. Only the base colour's tint changes, so its texture survives.
+    /// The USDZ ships a sheen-less body and a matte eye. The body's tint and roughness scale change so its albedo and
+    /// roughness maps survive; the eye's untextured scalars are replaced outright.
     static func upgraded(_ material: any RealityKit.Material) -> any RealityKit.Material {
         guard var pbr = material as? PhysicallyBasedMaterial else { return material }
         switch pbr.name {
         case "mat_yoji_plush_body":
             pbr.baseColor.tint = plushTint
-            pbr.roughness = 0.88
+            pbr.roughness.scale = 0.88
             pbr.metallic = 0.0
             pbr.sheen = .init(tint: plushSheenTint)
         case "mat_yoji_eye_gloss":
