@@ -10,8 +10,8 @@ Brightness-windowed fur bands (p5–15 / p45–55 / p85–95), median saturation
 | Shipped | cheer | 0.97 | 0.84 | 0.85 | 31–39° | 0.68 |
 | Alt: shipped ×1.6 (6,080 lux), not committed | idle | 0.96 | 0.81 | 0.81 | 32–41° | 0.80 |
 
-Color-space audit: the sRGB render target applies one encode (a linear `.bgra8Unorm` target reads darker
-and posterised), so no double-gamma washout. The chalky/olive cast came from the full-strength sheen lobe.
+Color-space audit: the sRGB render target applies one encode (a linear `.bgra8Unorm` target reads darker,
+mid value 0.38), so there is no double-gamma washout. The chalky/olive cast came from the full-strength sheen lobe.
 
 ## Deviations from the brief
 1. Plush sheen tint halved to (0.50, 0.45, 0.31) sRGB: the brief's (1.0, 0.90, 0.62) fails its own p50 band.
