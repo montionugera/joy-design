@@ -1632,8 +1632,10 @@
     "from_idea": "I-139",
     "created_at": "2026-12-11T09:50:30.987835+00:00",
     "claimed_by": "claude-a6c35399",
-    "status": "claimed",
-    "release_version": null,
-    "claimed_at": "2026-12-11T09:50:36.111440+00:00"
+    "status": "shipped",
+    "release_version": "3.43",
+    "claimed_at": "2026-12-11T09:50:36.111440+00:00",
+    "shipped_at": "2026-12-11T10:24:19.172795+00:00",
+    "shipped_sha": "8293bd916d634d54ebe8c422e0adf10dc975b2ed"
   }
 ]
