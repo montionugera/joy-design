@@ -841,5 +841,11 @@
     "title": "Yoji 3D 0.4.4: bundle cute overhaul Fluffy Yoji rig",
     "created_at": "2026-12-10T16:29:18.753934+00:00",
     "promoted_to": "F-127"
+  },
+  {
+    "id": "I-139",
+    "title": "Yoji 3D warm lighting + PBR material upgrade (0.4.5)",
+    "created_at": "2026-12-11T09:50:09.088063+00:00",
+    "promoted_to": null
   }
 ]
