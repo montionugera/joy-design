@@ -112,14 +112,14 @@ final class Yoji3DViewTests: XCTestCase {
         let prototype = ModelEntity(mesh: .generateBox(size: 1))
         let stage = Yoji3DRealityStage(prototype: prototype)
         let lights = stage.root.children.compactMap { $0 as? DirectionalLight }
-        XCTAssertEqual(lights.map(\.light.intensity), [1850, 620, 950, 380])
+        XCTAssertEqual(lights.map(\.light.intensity), [3864, 1702, 2208, 966])
         XCTAssertEqual(lights.map(\.position), Yoji3DRealityStage.studioLights.map(\.position))
         XCTAssertEqual(
             Yoji3DRealityStage.studioLights.map(\.position),
             [[1.9, 2.5, 2.7], [-2.3, 0.35, 1.9], [-0.4, 2.3, -2.5], [0.0, -2.1, 1.6]]
         )
         XCTAssertEqual(Yoji3DRealityStage.studioLights.map(\.target), [[0, -0.05, 0], .zero, [0, 0.18, 0], [0, 0.05, 0]])
-        let expected: [[CGFloat]] = [[1, 0.96, 0.87], [1, 0.78, 0.48], [1, 0.95, 0.82], [1, 0.68, 0.28]]
+        let expected: [[CGFloat]] = [[1, 0.97, 0.89], [1, 0.85, 0.56], [1, 0.96, 0.80], [1, 0.76, 0.38]]
         for (light, rgb) in zip(lights, expected) {
             let srgb = try XCTUnwrap(light.light.color.cgColor.converted(
                 to: XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)), intent: .defaultIntent, options: nil
@@ -154,7 +154,7 @@ final class Yoji3DViewTests: XCTestCase {
         XCTAssertEqual(upgraded.count, 2)
         let body = upgraded[0], eye = upgraded[1]
 
-        for (got, want) in zip(try srgb(body.baseColor.tint), [1.0, 0.91, 0.74]) { XCTAssertEqual(got, want, accuracy: 0.002) }
+        for (got, want) in zip(try srgb(body.baseColor.tint), [1.0, 0.97, 0.86]) { XCTAssertEqual(got, want, accuracy: 0.002) }
         XCTAssertNotNil(body.baseColor.texture, "the albedo texture survives the honey tint")
         XCTAssertNotNil(body.roughness.texture, "the fur's roughness map survives")
         XCTAssertEqual(body.roughness.scale, 0.88, accuracy: 0.0001)
@@ -234,6 +234,11 @@ final class Yoji3DViewTests: XCTestCase {
         let saturation: (p10: Double, p50: Double, p90: Double)
         let hue: (p10: Double, p50: Double, p90: Double)
         let value: (p10: Double, p50: Double, p90: Double)
+        /// Plain percentiles over every fur pixel, as Umi's Gate C guardrail reads them.
+        let overallValue: (p10: Double, p50: Double, p90: Double)
+        let overallSaturationP50: Double
+        /// Share of fur pixels whose red and green both clip (>= 254), where honey flattens to cream-white.
+        let redGreenClip: Double
     }
 
     /// Renders the bundled rig at `side`x`side` through `RealityRenderer`, as the live view does, `ticks` frames into `clip`.
@@ -276,6 +281,7 @@ final class Yoji3DViewTests: XCTestCase {
     private func furBands(_ image: CGImage) throws -> FurBands {
         let data = try XCTUnwrap(image.dataProvider?.data) as Data
         var pixels: [(value: Double, saturation: Double, hue: Double)] = []
+        var clipped = 0
         for offset in stride(from: 0, to: data.count, by: 4) where data[offset + 3] >= 250 {
             let b = Double(data[offset]) / 255, g = Double(data[offset + 1]) / 255, r = Double(data[offset + 2]) / 255
             let high = max(r, g, b), delta = high - min(r, g, b)
@@ -283,6 +289,7 @@ final class Yoji3DViewTests: XCTestCase {
             let sector = delta == 0 ? 0 : high == r ? (g - b) / delta : high == g ? (b - r) / delta + 2 : (r - g) / delta + 4
             let hue = (sector * 60 + 360).truncatingRemainder(dividingBy: 360)
             pixels.append((high, delta / high, hue))
+            if data[offset + 2] >= 254, data[offset + 1] >= 254 { clipped += 1 }
         }
         pixels.sort { $0.value < $1.value }
         func median(_ values: [Double]) -> Double { values.isEmpty ? .nan : values.sorted()[values.count / 2] }
@@ -294,7 +301,12 @@ final class Yoji3DViewTests: XCTestCase {
         func band(_ key: KeyPath<(value: Double, saturation: Double, hue: Double), Double>) -> (p10: Double, p50: Double, p90: Double) {
             (median(shadow.map { $0[keyPath: key] }), median(mid.map { $0[keyPath: key] }), median(high.map { $0[keyPath: key] }))
         }
-        return FurBands(count: pixels.count, saturation: band(\.saturation), hue: band(\.hue), value: band(\.value))
+        func at(_ q: Double) -> Double { pixels[Int(q * Double(pixels.count - 1))].value }
+        return FurBands(
+            count: pixels.count, saturation: band(\.saturation), hue: band(\.hue), value: band(\.value),
+            overallValue: (at(0.1), at(0.5), at(0.9)), overallSaturationP50: median(pixels.map(\.saturation)),
+            redGreenClip: Double(clipped) / Double(max(pixels.count, 1))
+        )
     }
 
     private func dump(_ image: CGImage, as name: String) throws {
@@ -314,10 +326,15 @@ final class Yoji3DViewTests: XCTestCase {
             try dump(image, as: file)
             let fur = try furBands(image)
             print("YOJI-BANDS \(clip) n=\(fur.count) sat=\(fur.saturation) hue=\(fur.hue) value=\(fur.value)")
+            print("YOJI-GATEC \(clip) V=\(fur.overallValue) S50=\(fur.overallSaturationP50) RGclip=\(fur.redGreenClip)")
             XCTAssertGreaterThan(fur.count, 512 * 512 / 20, "\(clip): Yoji fills the frame")
             XCTAssertGreaterThanOrEqual(fur.saturation.p10, 0.72, "\(clip): shadows stay honey-amber, not gray")
-            XCTAssertTrue((0.78...0.88).contains(fur.saturation.p50), "\(clip): midtones \(fur.saturation.p50) are golden honey")
             XCTAssertGreaterThanOrEqual(fur.saturation.p90, 0.40, "\(clip): highlights stay golden cream, not chalk")
+            XCTAssertTrue((0.88...0.96).contains(fur.overallValue.p50), "\(clip): V(p50) \(fur.overallValue.p50) is icon-bright honey")
+            XCTAssertTrue((0.75...0.86).contains(fur.overallSaturationP50), "\(clip): S(p50) \(fur.overallSaturationP50) is golden, not ochre or cream")
+            XCTAssertTrue((0.68...0.82).contains(fur.overallValue.p10), "\(clip): V(p10) \(fur.overallValue.p10) keeps soft shadows")
+            XCTAssertTrue((0.94...1.0).contains(fur.overallValue.p90), "\(clip): V(p90) \(fur.overallValue.p90) reaches sunlit cream")
+            XCTAssertLessThan(fur.redGreenClip, 0.02, "\(clip): red and green rarely clip to white")
             XCTAssertTrue((20...58).contains(fur.hue.p10) && (20...58).contains(fur.hue.p90), "\(clip): hue \(fur.hue) stays warm, never olive")
         }
     }
@@ -445,7 +462,7 @@ final class Yoji3DViewTests: XCTestCase {
         let lights = stage.scene.rootNode.childNodes.compactMap(\.light)
         XCTAssertEqual(lights.map(\.type), [.directional, .directional, .directional, .ambient])
         XCTAssertEqual(lights.map(\.temperature), [4800, 3800, 5000, 4200])
-        XCTAssertEqual(lights.map(\.intensity), [720, 240, 480, 160])
+        XCTAssertEqual(lights.map(\.intensity), [1504, 659, 1116, 407])
         XCTAssertTrue(lights.allSatisfy { $0.temperature <= 5000 }, "no cool daylight left in the fallback rig")
     }
     #endif

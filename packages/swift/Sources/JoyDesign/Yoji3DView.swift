@@ -293,16 +293,16 @@ private struct Yoji3DClipTasks: ViewModifier {
         let target: SIMD3<Float>
     }
 
-    /// Warm key, fill, rim and bounce at ~3,800 lux: brighter white rigs push the honey fur into ACES's chalky shoulder.
+    /// Warm key, fill, rim and bounce at ~8,740 lux: tinted lights keep the bright honey fur out of ACES's white shoulder.
     /// `RealityRenderer` has no default image-based light, so the amber bottom bounce stands in for the missing fill.
     static let studioLights = [
-        StudioLight(intensity: 1850, color: .init(red: 1.00, green: 0.96, blue: 0.87, alpha: 1), position: [1.9, 2.5, 2.7], target: [0, -0.05, 0]),
-        StudioLight(intensity: 620, color: .init(red: 1.00, green: 0.78, blue: 0.48, alpha: 1), position: [-2.3, 0.35, 1.9], target: .zero),
-        StudioLight(intensity: 950, color: .init(red: 1.00, green: 0.95, blue: 0.82, alpha: 1), position: [-0.4, 2.3, -2.5], target: [0, 0.18, 0]),
-        StudioLight(intensity: 380, color: .init(red: 1.00, green: 0.68, blue: 0.28, alpha: 1), position: [0.0, -2.1, 1.6], target: [0, 0.05, 0]),
+        StudioLight(intensity: 3864, color: .init(red: 1.00, green: 0.97, blue: 0.89, alpha: 1), position: [1.9, 2.5, 2.7], target: [0, -0.05, 0]),
+        StudioLight(intensity: 1702, color: .init(red: 1.00, green: 0.85, blue: 0.56, alpha: 1), position: [-2.3, 0.35, 1.9], target: .zero),
+        StudioLight(intensity: 2208, color: .init(red: 1.00, green: 0.96, blue: 0.80, alpha: 1), position: [-0.4, 2.3, -2.5], target: [0, 0.18, 0]),
+        StudioLight(intensity: 966, color: .init(red: 1.00, green: 0.76, blue: 0.38, alpha: 1), position: [0.0, -2.1, 1.6], target: [0, 0.05, 0]),
     ]
 
-    static let plushTint = PhysicallyBasedMaterial.Color(red: 1.0, green: 0.91, blue: 0.74, alpha: 1.0)
+    static let plushTint = PhysicallyBasedMaterial.Color(red: 1.0, green: 0.97, blue: 0.86, alpha: 1.0)
     /// The brief's (1.0, 0.90, 0.62) sheen halved in sRGB (about a quarter in linear light): at full strength
     /// RealityKit's sheen lobe smothers the base layer into olive-brown fur (midtone saturation 0.69, value 0.47).
     static let plushSheenTint = PhysicallyBasedMaterial.Color(red: 0.50, green: 0.45, blue: 0.31, alpha: 1.0)
@@ -647,11 +647,12 @@ final class Yoji3DSceneStage {
         camera.simdLook(at: center)
         scene.rootNode.addChildNode(camera)
 
+        // Each light scaled by its RealityKit counterpart's 0.4.5 Gate C raise (key ×2.09, fill ×2.75, rim ×2.32, bounce ×2.54).
         let rig: [(SCNLight.LightType, CGFloat, CGFloat, SIMD3<Float>)] = [
-            (.directional, 4800, 720, [1, 1.5, 2]),
-            (.directional, 3800, 240, [-1.5, 0.5, 1.5]),
-            (.directional, 5000, 480, [0, 1.5, -2]),
-            (.ambient, 4200, 160, .zero),
+            (.directional, 4800, 1504, [1, 1.5, 2]),
+            (.directional, 3800, 659, [-1.5, 0.5, 1.5]),
+            (.directional, 5000, 1116, [0, 1.5, -2]),
+            (.ambient, 4200, 407, .zero),
         ]
         for (type, kelvin, intensity, direction) in rig {
             let light = SCNLight()
