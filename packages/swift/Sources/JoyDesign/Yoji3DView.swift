@@ -288,17 +288,52 @@ private struct Yoji3DClipTasks: ViewModifier {
 @MainActor struct Yoji3DRealityStage {
     struct StudioLight {
         let intensity: Float
+        let color: DirectionalLightComponent.Color
         let position: SIMD3<Float>
         let target: SIMD3<Float>
     }
 
-    /// `RealityRenderer` has no default image-based light, so a soft bottom bounce stands in for the missing fill.
+    /// Warm key, fill, rim and bounce at ~3,800 lux: brighter white rigs push the honey fur into ACES's chalky shoulder.
+    /// `RealityRenderer` has no default image-based light, so the amber bottom bounce stands in for the missing fill.
     static let studioLights = [
-        StudioLight(intensity: 4200, position: [2.0, 2.6, 3.0], target: .zero),
-        StudioLight(intensity: 2600, position: [-2.4, 1.2, 2.2], target: .zero),
-        StudioLight(intensity: 2000, position: [0.0, 2.4, -2.4], target: [0, 0.15, 0]),
-        StudioLight(intensity: 1600, position: [0.0, -2.0, 2.4], target: [0, 0.1, 0]),
+        StudioLight(intensity: 1850, color: .init(red: 1.00, green: 0.96, blue: 0.87, alpha: 1), position: [1.9, 2.5, 2.7], target: [0, -0.05, 0]),
+        StudioLight(intensity: 620, color: .init(red: 1.00, green: 0.78, blue: 0.48, alpha: 1), position: [-2.3, 0.35, 1.9], target: .zero),
+        StudioLight(intensity: 950, color: .init(red: 1.00, green: 0.95, blue: 0.82, alpha: 1), position: [-0.4, 2.3, -2.5], target: [0, 0.18, 0]),
+        StudioLight(intensity: 380, color: .init(red: 1.00, green: 0.68, blue: 0.28, alpha: 1), position: [0.0, -2.1, 1.6], target: [0, 0.05, 0]),
     ]
+
+    static let plushTint = PhysicallyBasedMaterial.Color(red: 1.0, green: 0.91, blue: 0.74, alpha: 1.0)
+    /// The brief's (1.0, 0.90, 0.62) sheen at half strength: at full strength RealityKit's sheen lobe smothers the
+    /// base layer and renders olive-brown fur (midtone saturation 0.69, value 0.47 in the pixel-band test).
+    static let plushSheenTint = PhysicallyBasedMaterial.Color(red: 0.50, green: 0.45, blue: 0.31, alpha: 1.0)
+
+    /// The USDZ ships a sheen-less body and a matte eye. Only the base colour's tint changes, so its texture survives.
+    static func upgraded(_ material: any RealityKit.Material) -> any RealityKit.Material {
+        guard var pbr = material as? PhysicallyBasedMaterial else { return material }
+        switch pbr.name {
+        case "mat_yoji_plush_body":
+            pbr.baseColor.tint = plushTint
+            pbr.roughness = 0.88
+            pbr.metallic = 0.0
+            pbr.sheen = .init(tint: plushSheenTint)
+        case "mat_yoji_eye_gloss":
+            pbr.roughness = 0.08
+            pbr.clearcoat = 1.0
+            pbr.clearcoatRoughness = 0.04
+            pbr.specular = 0.85
+        default:
+            return material
+        }
+        return pbr
+    }
+
+    static func upgradeMaterials(in entity: Entity) {
+        if var component = entity.components[ModelComponent.self] {
+            component.materials = component.materials.map(upgraded)
+            entity.components.set(component)
+        }
+        entity.children.forEach(upgradeMaterials)
+    }
 
     let root: Entity
     let model: Entity
@@ -306,6 +341,7 @@ private struct Yoji3DClipTasks: ViewModifier {
 
     init(prototype: Entity) {
         model = prototype.clone(recursive: true)
+        Self.upgradeMaterials(in: model)
         let bounds = model.visualBounds(relativeTo: nil)
         let scale = 1 / max(bounds.extents.y, 0.001)
         model.scale = SIMD3(repeating: scale)
@@ -318,7 +354,7 @@ private struct Yoji3DClipTasks: ViewModifier {
         root.addChild(camera)
         for spec in Self.studioLights {
             let light = DirectionalLight()
-            light.light.color = .white
+            light.light.color = spec.color
             light.light.intensity = spec.intensity
             light.look(at: spec.target, from: spec.position, relativeTo: nil)
             root.addChild(light)
@@ -611,10 +647,10 @@ final class Yoji3DSceneStage {
         scene.rootNode.addChildNode(camera)
 
         let rig: [(SCNLight.LightType, CGFloat, CGFloat, SIMD3<Float>)] = [
-            (.directional, 5200, 800, [1, 1.5, 2]),
-            (.directional, 6500, 300, [-1.5, 0.5, 1.5]),
-            (.directional, 4500, 500, [0, 1.5, -2]),
-            (.ambient, 6000, 250, .zero),
+            (.directional, 4800, 720, [1, 1.5, 2]),
+            (.directional, 3800, 240, [-1.5, 0.5, 1.5]),
+            (.directional, 5000, 480, [0, 1.5, -2]),
+            (.ambient, 4200, 160, .zero),
         ]
         for (type, kelvin, intensity, direction) in rig {
             let light = SCNLight()

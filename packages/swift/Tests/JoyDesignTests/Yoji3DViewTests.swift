@@ -107,20 +107,26 @@ final class Yoji3DViewTests: XCTestCase {
     }
 
     #if canImport(RealityKit)
-    @MainActor func testRealityStageLightsTheModelWithFourWhiteStudioLights() throws {
+    @MainActor func testRealityStageLightsTheModelWithAWarmThreePointAndBounceRig() throws {
         guard #available(iOS 18.0, macOS 15.0, *) else { throw XCTSkip("RealityRenderer needs iOS 18 / macOS 15") }
         let prototype = ModelEntity(mesh: .generateBox(size: 1))
         let stage = Yoji3DRealityStage(prototype: prototype)
         let lights = stage.root.children.compactMap { $0 as? DirectionalLight }
-        XCTAssertEqual(lights.map(\.light.intensity), [4200, 2600, 2000, 1600])
+        XCTAssertEqual(lights.map(\.light.intensity), [1850, 620, 950, 380])
+        XCTAssertEqual(lights.map(\.light.intensity).reduce(0, +), 3800)
         XCTAssertEqual(lights.map(\.position), Yoji3DRealityStage.studioLights.map(\.position))
         XCTAssertEqual(
             Yoji3DRealityStage.studioLights.map(\.position),
-            [[2.0, 2.6, 3.0], [-2.4, 1.2, 2.2], [0.0, 2.4, -2.4], [0.0, -2.0, 2.4]]
+            [[1.9, 2.5, 2.7], [-2.3, 0.35, 1.9], [-0.4, 2.3, -2.5], [0.0, -2.1, 1.6]]
         )
-        XCTAssertEqual(Yoji3DRealityStage.studioLights.map(\.target), [.zero, .zero, [0, 0.15, 0], [0, 0.1, 0]])
-        for light in lights {
-            XCTAssertEqual(light.light.color.cgColor.components.map { Array($0.prefix(3)) }, [1, 1, 1])
+        XCTAssertEqual(Yoji3DRealityStage.studioLights.map(\.target), [[0, -0.05, 0], .zero, [0, 0.18, 0], [0, 0.05, 0]])
+        let expected: [[CGFloat]] = [[1, 0.96, 0.87], [1, 0.78, 0.48], [1, 0.95, 0.82], [1, 0.68, 0.28]]
+        for (light, rgb) in zip(lights, expected) {
+            let srgb = try XCTUnwrap(light.light.color.cgColor.converted(
+                to: XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)), intent: .defaultIntent, options: nil
+            )?.components)
+            for (got, want) in zip(srgb.prefix(3), rgb) { XCTAssertEqual(got, want, accuracy: 0.002) }
+            XCTAssertGreaterThan(srgb[0], srgb[2], "every light is warm")
         }
         XCTAssertTrue(stage.model is ModelEntity)
         XCTAssertFalse(stage.model === prototype, "each view plays its own clone")
@@ -128,6 +134,46 @@ final class Yoji3DViewTests: XCTestCase {
         let cameras = stage.root.children.compactMap { $0 as? PerspectiveCamera }
         XCTAssertEqual(cameras.count, 1)
         XCTAssertTrue(cameras.first === stage.camera)
+    }
+
+    @MainActor func testRealityStageUpgradesTheBundledMaterialsOnItsCloneOnly() throws {
+        guard #available(iOS 18.0, macOS 15.0, *) else { throw XCTSkip("RealityKit materials need iOS 18 / macOS 15") }
+        func materials(_ entity: Entity) -> [PhysicallyBasedMaterial] {
+            (entity.components[ModelComponent.self]?.materials.compactMap { $0 as? PhysicallyBasedMaterial } ?? [])
+                + entity.children.flatMap(materials)
+        }
+        func srgb(_ color: PhysicallyBasedMaterial.Color) throws -> [CGFloat] {
+            try Array(XCTUnwrap(color.cgColor.converted(
+                to: XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)), intent: .defaultIntent, options: nil
+            )?.components).prefix(3))
+        }
+        let prototype = try Entity.load(contentsOf: XCTUnwrap(Yoji3DResources.fluffyModelURL))
+        let original = materials(prototype)
+        XCTAssertEqual(original.map(\.name), ["mat_yoji_plush_body", "mat_yoji_eye_gloss"])
+        let stage = Yoji3DRealityStage(prototype: prototype)
+        let upgraded = materials(stage.model)
+        XCTAssertEqual(upgraded.count, 2)
+        let body = upgraded[0], eye = upgraded[1]
+
+        for (got, want) in zip(try srgb(body.baseColor.tint), [1.0, 0.91, 0.74]) { XCTAssertEqual(got, want, accuracy: 0.002) }
+        XCTAssertNotNil(body.baseColor.texture, "the albedo texture survives the honey tint")
+        XCTAssertEqual(body.roughness.scale, 0.88, accuracy: 0.0001)
+        XCTAssertEqual(body.metallic.scale, 0)
+        let sheen = try XCTUnwrap(body.sheen, "velvet sheen")
+        for (got, want) in zip(try srgb(sheen.tint), [0.50, 0.45, 0.31]) { XCTAssertEqual(got, want, accuracy: 0.002) }
+
+        XCTAssertNotNil(eye.baseColor.texture, "the eye keeps its face texture")
+        XCTAssertEqual(eye.roughness.scale, 0.08, accuracy: 0.0001)
+        XCTAssertEqual(eye.clearcoat.scale, 1.0, accuracy: 0.0001)
+        XCTAssertEqual(eye.clearcoatRoughness.scale, 0.04, accuracy: 0.0001)
+        XCTAssertEqual(eye.specular.scale, 0.85, accuracy: 0.0001)
+
+        let after = materials(prototype)
+        XCTAssertEqual(after.map(\.name), ["mat_yoji_plush_body", "mat_yoji_eye_gloss"], "the cached prototype is untouched")
+        XCTAssertEqual(after.map(\.roughness.scale), original.map(\.roughness.scale))
+        XCTAssertEqual(after.map(\.clearcoat.scale), [0, 0])
+        XCTAssertNil(after[0].sheen)
+        XCTAssertEqual(try srgb(after[0].baseColor.tint), [1, 1, 1])
     }
 
     @MainActor func testModelCacheLoadsAURLOnceForConcurrentViewsAndRetriesAfterAFailure() async throws {
@@ -179,6 +225,99 @@ final class Yoji3DViewTests: XCTestCase {
     @available(iOS 18.0, macOS 15.0, *)
     @MainActor private func realityRenderer() throws -> RealityRenderer {
         do { return try RealityRenderer() } catch { throw XCTSkip("RealityRenderer unavailable on this GPU: \(error)") }
+    }
+    #endif
+
+    #if canImport(Metal)
+    struct FurBands {
+        let count: Int
+        let saturation: (p10: Double, p50: Double, p90: Double)
+        let hue: (p10: Double, p50: Double, p90: Double)
+        let value: (p10: Double, p50: Double, p90: Double)
+    }
+
+    /// Renders the bundled rig at `side`x`side` through `RealityRenderer`, as the live view does, `ticks` frames into `clip`.
+    @available(iOS 18.0, macOS 15.0, *)
+    @MainActor private func renderYoji(clip name: String, ticks: Int, side: Int = 512) async throws -> CGImage {
+        guard let device = MTLCreateSystemDefaultDevice() else { throw XCTSkip("no Metal device") }
+        let stage = Yoji3DRealityStage(prototype: try Entity.load(contentsOf: XCTUnwrap(Yoji3DResources.fluffyModelURL)))
+        let renderer = try realityRenderer()
+        renderer.entities.append(stage.root)
+        renderer.activeCamera = stage.camera
+        try stage.play(XCTUnwrap(try Yoji3DClipManifest.load().clip(named: name)), crossfade: 0)
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: .bgra8Unorm_srgb, width: side, height: side, mipmapped: false
+        )
+        descriptor.usage = [.renderTarget, .shaderRead]
+        descriptor.storageMode = .shared
+        let texture = try XCTUnwrap(device.makeTexture(descriptor: descriptor))
+        let output = try RealityRenderer.CameraOutput(.singleProjection(colorTexture: texture))
+        let rendered = expectation(description: "every frame completes")
+        rendered.expectedFulfillmentCount = ticks
+        for _ in 0..<ticks {
+            try renderer.updateAndRender(deltaTime: 1.0 / 30, cameraOutput: output, onComplete: { _ in rendered.fulfill() })
+        }
+        await fulfillment(of: [rendered], timeout: 20)
+        var bytes = [UInt8](repeating: 0, count: side * side * 4)
+        texture.getBytes(&bytes, bytesPerRow: side * 4, from: MTLRegionMake2D(0, 0, side, side), mipmapLevel: 0)
+        let info = CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.premultipliedFirst.rawValue
+        let provider = try XCTUnwrap(CGDataProvider(data: Data(bytes) as CFData))
+        return try XCTUnwrap(CGImage(
+            width: side, height: side, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: side * 4,
+            space: XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)), bitmapInfo: CGBitmapInfo(rawValue: info),
+            provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent
+        ))
+    }
+
+    /// Opaque fur read in shadow, midtone and highlight windows of brightness (p5–15, p45–55, p85–95), each by its
+    /// median saturation and hue; anti-aliased edges and the near-black pupils are dropped.
+    private func furBands(_ image: CGImage) throws -> FurBands {
+        let data = try XCTUnwrap(image.dataProvider?.data) as Data
+        var pixels: [(value: Double, saturation: Double, hue: Double)] = []
+        for offset in stride(from: 0, to: data.count, by: 4) where data[offset + 3] >= 250 {
+            let b = Double(data[offset]) / 255, g = Double(data[offset + 1]) / 255, r = Double(data[offset + 2]) / 255
+            let high = max(r, g, b), delta = high - min(r, g, b)
+            guard high >= 0.2, delta > 0 else { continue }
+            let sector = high == r ? (g - b) / delta : high == g ? (b - r) / delta + 2 : (r - g) / delta + 4
+            let hue = (sector * 60 + 360).truncatingRemainder(dividingBy: 360)
+            pixels.append((high, delta / high, hue))
+        }
+        pixels.sort { $0.value < $1.value }
+        func median(_ values: [Double]) -> Double { values.isEmpty ? .nan : values.sorted()[values.count / 2] }
+        func window(_ q: Double) -> ArraySlice<(value: Double, saturation: Double, hue: Double)> {
+            let n = Double(pixels.count)
+            return pixels[Int((q - 0.05) * n)..<Int((q + 0.05) * n)]
+        }
+        let shadow = window(0.1), mid = window(0.5), high = window(0.9)
+        func band(_ key: KeyPath<(value: Double, saturation: Double, hue: Double), Double>) -> (p10: Double, p50: Double, p90: Double) {
+            (median(shadow.map { $0[keyPath: key] }), median(mid.map { $0[keyPath: key] }), median(high.map { $0[keyPath: key] }))
+        }
+        return FurBands(count: pixels.count, saturation: band(\.saturation), hue: band(\.hue), value: band(\.value))
+    }
+
+    private func dump(_ image: CGImage, as name: String) throws {
+        guard let dir = ProcessInfo.processInfo.environment["YOJI_RENDER_DUMP_DIR"], !dir.isEmpty else { return }
+        let folder = URL(fileURLWithPath: dir, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let url = folder.appendingPathComponent(name)
+        let destination = try XCTUnwrap(CGImageDestinationCreateWithURL(url as CFURL, "public.png" as CFString, 1, nil))
+        CGImageDestinationAddImage(destination, image, nil)
+        XCTAssertTrue(CGImageDestinationFinalize(destination), url.path)
+    }
+
+    @MainActor func testRenderedFurHitsTheWarmHoneySaturationBands() async throws {
+        guard #available(iOS 18.0, macOS 15.0, *) else { throw XCTSkip("RealityRenderer needs iOS 18 / macOS 15") }
+        for (clip, ticks, file) in [("idle_loop", 8, "yoji-045-idle.png"), ("cheer_oneshot", 21, "yoji-045-cheer.png")] {
+            let image = try await renderYoji(clip: clip, ticks: ticks)
+            try dump(image, as: file)
+            let fur = try furBands(image)
+            print("YOJI-BANDS \(clip) n=\(fur.count) sat=\(fur.saturation) hue=\(fur.hue) value=\(fur.value)")
+            XCTAssertGreaterThan(fur.count, 512 * 512 / 20, "\(clip): Yoji fills the frame")
+            XCTAssertGreaterThanOrEqual(fur.saturation.p10, 0.72, "\(clip): shadows stay honey-amber, not gray")
+            XCTAssertTrue((0.78...0.88).contains(fur.saturation.p50), "\(clip): midtones \(fur.saturation.p50) are golden honey")
+            XCTAssertGreaterThanOrEqual(fur.saturation.p90, 0.40, "\(clip): highlights stay golden cream, not chalk")
+            XCTAssertTrue((20...58).contains(fur.hue.p10) && (20...58).contains(fur.hue.p90), "\(clip): hue \(fur.hue) stays warm, never olive")
+        }
     }
     #endif
 
@@ -295,6 +434,17 @@ final class Yoji3DViewTests: XCTestCase {
         XCTAssertThrowsError(try Yoji3DSceneStage(scene: scene(uvCount: 4)))
         let bundled = try SCNScene(url: XCTUnwrap(Yoji3DResources.fluffyModelURL))
         XCTAssertTrue(Yoji3DSceneStage.hasUnrenderableDeformer(bundled), "re-check the SceneKit path once the USDZ ships per-vertex UVs")
+    }
+
+    @MainActor func testSceneKitFallbackLightsYojiWithWarmKelvins() throws {
+        let scene = SCNScene()
+        scene.rootNode.addChildNode(SCNNode(geometry: SCNBox(width: 1, height: 1, length: 1, chamferRadius: 0)))
+        let stage = try Yoji3DSceneStage(scene: scene)
+        let lights = stage.scene.rootNode.childNodes.compactMap(\.light)
+        XCTAssertEqual(lights.map(\.type), [.directional, .directional, .directional, .ambient])
+        XCTAssertEqual(lights.map(\.temperature), [4800, 3800, 5000, 4200])
+        XCTAssertEqual(lights.map(\.intensity), [720, 240, 480, 160])
+        XCTAssertTrue(lights.allSatisfy { $0.temperature <= 5000 }, "no cool daylight left in the fallback rig")
     }
     #endif
 
