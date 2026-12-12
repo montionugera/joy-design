@@ -91,9 +91,7 @@ final class Yoji3DViewTests: XCTestCase {
         XCTAssertEqual(opacity(first), 0)
         host.frameCompleted(generation: firstMount, played: true)
         XCTAssertTrue(host.hasRenderedFirstFrame)
-        XCTAssertEqual(opacity(first), 0, "the host never reveals the layer itself: the representable update does")
-        Yoji3DRealityHost.setRevealed(true, on: first)
-        XCTAssertEqual(opacity(first), 1)
+        XCTAssertEqual(opacity(first), 1, "the live layer appears once two played frames completed")
 
         let second = host.makeView()
         XCTAssertEqual(host.mountGeneration, firstMount + 1)
@@ -107,7 +105,7 @@ final class Yoji3DViewTests: XCTestCase {
         XCTAssertFalse(host.hasRenderedFirstFrame, "the played-frame count restarts per mount")
         host.frameCompleted(generation: host.mountGeneration, played: true)
         XCTAssertTrue(host.hasRenderedFirstFrame)
-        XCTAssertEqual(opacity(second), 0)
+        XCTAssertEqual(opacity(second), 1)
 
         host.firstFrameDeadlineExpired()
         XCTAssertFalse(host.isStopped, "a presented mount never trips the deadline")
@@ -132,18 +130,29 @@ final class Yoji3DViewTests: XCTestCase {
         XCTAssertEqual(opacity(view), 0)
     }
 
-    @MainActor func testRevealSetsLayerOpacityWithoutAnImplicitAnimation() throws {
+    @MainActor func testContainerSwapsThePictureForTheLiveLayerInOneTransaction() throws {
         guard #available(iOS 18.0, macOS 15.0, *) else { throw XCTSkip("RealityRenderer needs iOS 18 / macOS 15") }
         let host = try handoffHost { _ in }
-        let view = host.makeView()
-        CATransaction.begin()
-        Yoji3DRealityHost.setRevealed(true, on: view)
-        CATransaction.commit()
-        let layer: CALayer? = view.layer
-        XCTAssertEqual(opacity(view), 1)
-        XCTAssertNil(layer?.animation(forKey: "opacity"), "the swap never fades")
-        Yoji3DRealityHost.setRevealed(false, on: view)
-        XCTAssertEqual(opacity(view), 0)
+        let container = Yoji3DLiveContainer(metal: host.makeView())
+        let picture = try XCTUnwrap(Yoji3DStaticView.image(for: .idle))
+        container.show(picture, side: 112)
+        container.frame = CGRect(x: 0, y: 0, width: 112, height: 112)
+        XCTAssertFalse(container.picture.isHidden, "the picture alone shows Yoji before the reveal")
+        XCTAssertEqual(opacity(container.metal), 0)
+        XCTAssertEqual(container.picture.frame.size, CGSize(width: 112, height: 112))
+
+        host.frameCompleted(generation: host.mountGeneration - 1, played: true)
+        host.frameCompleted(generation: host.mountGeneration - 1, played: true)
+        XCTAssertFalse(container.isRevealed, "an older mount cannot flip the container")
+        host.frameCompleted(generation: host.mountGeneration, played: true)
+        host.frameCompleted(generation: host.mountGeneration, played: true)
+        XCTAssertTrue(container.isRevealed, "the host flips picture and live layer together")
+        XCTAssertEqual(opacity(container.metal), 1)
+        XCTAssertNil(container.picture.animation(forKey: "hidden"), "the swap never fades")
+        let metalLayer: CALayer? = container.metal.layer
+        XCTAssertNil(metalLayer?.animation(forKey: "opacity"))
+        container.show(try XCTUnwrap(Yoji3DStaticView.image(for: .cheer)), side: 112)
+        XCTAssertTrue(container.picture.isHidden, "a mood change after the reveal keeps the picture hidden")
     }
     #endif
 

@@ -419,7 +419,6 @@ private typealias PlatformViewRepresentable = UIViewRepresentable
     @ObservationIgnored private(set) var isStopped = false
     @ObservationIgnored private var playedFramesCompleted = 0
     @ObservationIgnored private weak var currentView: MTKView?
-    var liveView: MTKView? { currentView }
     @ObservationIgnored private var lastDraw: CFTimeInterval?
     @ObservationIgnored private var lifecycleObservers: [NSObjectProtocol] = []
 
@@ -466,8 +465,7 @@ private typealias PlatformViewRepresentable = UIViewRepresentable
         return view
     }
 
-    /// Called from the representable's update, inside the SwiftUI transaction that removes the placeholder, so the
-    /// live layer and the placeholder swap in one commit with no implicit layer animation.
+    /// Sets the live layer's opacity with implicit layer actions disabled.
     static func setRevealed(_ revealed: Bool, on view: MTKView) {
         #if os(macOS)
         let layer = view.layer
@@ -495,9 +493,15 @@ private typealias PlatformViewRepresentable = UIViewRepresentable
         if playedFramesCompleted >= Self.playedFramesBeforeReveal { revealLiveLayer(generation: generation) }
     }
 
-    /// Marks the mount revealed; `Yoji3DMetalView` then shows the layer as SwiftUI drops the placeholder.
+    /// Swaps the static picture for the live layer in one Core Animation transaction: a SwiftUI state change commits
+    /// a frame apart from the layer, which showed both Yojis for a frame.
     func revealLiveLayer(generation: Int) {
-        guard generation == mountGeneration, !isStopped, !hasRenderedFirstFrame, currentView != nil else { return }
+        guard generation == mountGeneration, !isStopped, !hasRenderedFirstFrame, let view = currentView else { return }
+        if let container = view.superview as? Yoji3DLiveContainer {
+            container.reveal()
+        } else {
+            Self.setRevealed(true, on: view)
+        }
         revealedGeneration = generation
         Self.log.info("Yoji3DView revealed its live layer (mount \(generation), frames \(self.framesScheduled))")
     }
@@ -586,28 +590,117 @@ private typealias PlatformViewRepresentable = UIViewRepresentable
     }
 }
 
+#if os(macOS)
+typealias Yoji3DPlatformView = NSView
+#else
+typealias Yoji3DPlatformView = UIView
+#endif
+
+/// Holds the static picture as a layer next to the live `MTKView`, so the handoff flips both in one transaction.
 @available(iOS 18.0, macOS 15.0, *)
-private struct Yoji3DMetalView: PlatformViewRepresentable {
-    let host: Yoji3DRealityHost
-    /// Passed by value so SwiftUI cannot skip the update that reveals the layer.
-    let isRevealed: Bool
+final class Yoji3DLiveContainer: Yoji3DPlatformView {
+    let metal: MTKView
+    let picture = CALayer()
+    var pictureSide: CGFloat = 0
 
-    func makeCoordinator() -> Yoji3DRealityHost { host }
+    init(metal: MTKView) {
+        self.metal = metal
+        super.init(frame: .zero)
+        #if os(macOS)
+        wantsLayer = true
+        layer?.isOpaque = false
+        #else
+        isOpaque = false
+        backgroundColor = .clear
+        #endif
+        addSubview(metal)
+        picture.contentsGravity = .resizeAspect
+        picture.minificationFilter = .trilinear
+        #if os(macOS)
+        layer?.addSublayer(picture)
+        #else
+        layer.addSublayer(picture)
+        #endif
+    }
 
-    private static func dismantle(_ view: MTKView, _ coordinator: Yoji3DRealityHost) {
-        view.isPaused = true
-        view.delegate = nil
-        coordinator.teardown(view)
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    func show(_ image: CGImage?, side: CGFloat) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        picture.contents = image
+        pictureSide = side
+        place()
+        CATransaction.commit()
+    }
+
+    var isRevealed: Bool { picture.isHidden }
+
+    func reveal() {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        picture.isHidden = true
+        Yoji3DRealityHost.setRevealed(true, on: metal)
+        CATransaction.commit()
+    }
+
+    private func place() {
+        metal.frame = bounds
+        let side = pictureSide > 0 ? pictureSide : min(bounds.width, bounds.height)
+        picture.frame = CGRect(x: bounds.midX - side / 2, y: bounds.midY - side / 2, width: side, height: side)
     }
 
     #if os(macOS)
-    func makeNSView(context: Context) -> MTKView { context.coordinator.makeView() }
-    func updateNSView(_ view: MTKView, context: Context) { Yoji3DRealityHost.setRevealed(isRevealed && host.hasRenderedFirstFrame && view === host.liveView, on: view) }
-    static func dismantleNSView(_ view: MTKView, coordinator: Yoji3DRealityHost) { dismantle(view, coordinator) }
+    override func layout() {
+        super.layout()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        place()
+        CATransaction.commit()
+    }
     #else
-    func makeUIView(context: Context) -> MTKView { context.coordinator.makeView() }
-    func updateUIView(_ view: MTKView, context: Context) { Yoji3DRealityHost.setRevealed(isRevealed && host.hasRenderedFirstFrame && view === host.liveView, on: view) }
-    static func dismantleUIView(_ view: MTKView, coordinator: Yoji3DRealityHost) { dismantle(view, coordinator) }
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        place()
+        CATransaction.commit()
+    }
+    #endif
+}
+
+@available(iOS 18.0, macOS 15.0, *)
+private struct Yoji3DMetalView: PlatformViewRepresentable {
+    let host: Yoji3DRealityHost
+    let picture: CGImage?
+    let pictureSide: CGFloat
+
+    func makeCoordinator() -> Yoji3DRealityHost { host }
+
+    private func make(_ coordinator: Yoji3DRealityHost) -> Yoji3DLiveContainer {
+        let container = Yoji3DLiveContainer(metal: coordinator.makeView())
+        container.show(picture, side: pictureSide)
+        return container
+    }
+
+    private func update(_ container: Yoji3DLiveContainer) {
+        if !container.isRevealed { container.show(picture, side: pictureSide) }
+    }
+
+    private static func dismantle(_ container: Yoji3DLiveContainer, _ coordinator: Yoji3DRealityHost) {
+        container.metal.isPaused = true
+        container.metal.delegate = nil
+        coordinator.teardown(container.metal)
+    }
+
+    #if os(macOS)
+    func makeNSView(context: Context) -> Yoji3DLiveContainer { make(context.coordinator) }
+    func updateNSView(_ view: Yoji3DLiveContainer, context: Context) { update(view) }
+    static func dismantleNSView(_ view: Yoji3DLiveContainer, coordinator: Yoji3DRealityHost) { dismantle(view, coordinator) }
+    #else
+    func makeUIView(context: Context) -> Yoji3DLiveContainer { make(context.coordinator) }
+    func updateUIView(_ view: Yoji3DLiveContainer, context: Context) { update(view) }
+    static func dismantleUIView(_ view: Yoji3DLiveContainer, coordinator: Yoji3DRealityHost) { dismantle(view, coordinator) }
     #endif
 }
 
@@ -619,17 +712,22 @@ private struct Yoji3DRealityView: View {
     @State private var host: Yoji3DRealityHost?
 
     private var hasRenderedFirstFrame: Bool { host?.hasRenderedFirstFrame ?? false }
+    private var picture: CGImage? { Yoji3DStaticView.image(for: clips.placeholder.mood) }
+    /// The container draws the picture itself; without one SwiftUI keeps its placeholder until the reveal.
+    private var showsSwiftUIPlaceholder: Bool { host == nil || (picture == nil && !hasRenderedFirstFrame) }
 
     private static let log = Logger(subsystem: "JoyDesign", category: "Yoji3DRealityView")
     private static let firstFrameDeadline: Duration = .seconds(5)
 
     var body: some View {
         ZStack {
-            if let host { Yoji3DMetalView(host: host, isRevealed: hasRenderedFirstFrame) }
-            if !hasRenderedFirstFrame { clips.placeholder.accessibilityHidden(true).transition(.identity) }
+            if let host {
+                Yoji3DMetalView(host: host, picture: picture, pictureSide: YojiRigView.resolvedSize(clips.placeholder.size))
+            }
+            if showsSwiftUIPlaceholder { clips.placeholder.accessibilityHidden(true).transition(.identity) }
         }
-        // The swap is instant: a fade or a parent's spring would show the placeholder and the live Yoji together.
-        .transaction(value: hasRenderedFirstFrame) {
+        // The swap is instant: a fade or a parent's spring would show two Yojis, or a faint one.
+        .transaction(value: showsSwiftUIPlaceholder) {
             $0.animation = nil
             $0.disablesAnimations = true
         }
