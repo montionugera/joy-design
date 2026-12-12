@@ -295,19 +295,22 @@ struct Yoji3DClipDriver {
 private struct Yoji3DClipTasks: ViewModifier {
     let clips: Yoji3DClipContext
     let ready: Bool
+    /// False once the mount fell back, so a clip error after the deadline never fails a second time.
+    let isCurrent: @MainActor () -> Bool
     let play: @MainActor (Yoji3DClipManifest.Clip, TimeInterval) throws -> Void
 
     @State private var handledTaps = 0
 
     func body(content: Content) -> some View {
         content.task(id: "\(clips.driver.mood.rawValue)|\(ready)|\(clips.cheerTaps)") {
-            guard ready else { return }
+            guard ready, isCurrent() else { return }
             let tapped = clips.cheerTaps > handledTaps
             handledTaps = clips.cheerTaps
             do {
                 try await clips.driver.run(tapped ? "cheer_oneshot" : clips.driver.moodClip, play: play)
             } catch is CancellationError {
             } catch {
+                guard !Task.isCancelled, isCurrent() else { return }
                 clips.onFailure(error)
             }
         }
@@ -318,7 +321,8 @@ private struct Yoji3DClipTasks: ViewModifier {
 /// Loads each model URL once, sharing the in-flight load between views; views clone the prototype.
 @available(iOS 18.0, macOS 15.0, *)
 @MainActor final class Yoji3DModelCache {
-    static let shared = Yoji3DModelCache()
+    /// Replaced only by tests and the isolated simulator harness.
+    static var shared = Yoji3DModelCache()
 
     private let load: @MainActor (URL) async throws -> Entity
     private var loads: [URL: (id: UUID, task: Task<Entity, Error>)] = [:]
@@ -506,23 +510,40 @@ typealias Yoji3DPlatformView = UIView
     private var task: Task<Void, Never>?
     private(set) var hasExpired = false
 
-    init(duration: Duration = Yoji3DMountDeadline.firstFrame) {
-        self.duration = duration
+    /// Shortened only by tests.
+    static var defaultDuration: Duration = firstFrame
+
+    init(duration: Duration? = nil) {
+        self.duration = duration ?? Self.defaultDuration
     }
 
+    /// Advances on every start and cancel, so a timer or a load from an earlier appearance changes nothing.
+    private(set) var generation = 0
+
+    /// Does nothing while a deadline is already running or after it expired.
     func start(onExpire: @escaping @MainActor () -> Void) {
-        guard task == nil else { return }
-        let duration = duration
+        guard task == nil, !hasExpired else { return }
+        generation += 1
+        let generation = generation, duration = duration
         task = Task { @MainActor [weak self] in
             do { try await Task.sleep(for: duration) } catch { return }
-            guard let self, !self.hasExpired else { return }
+            guard let self, generation == self.generation, !Task.isCancelled, !self.hasExpired else { return }
             self.hasExpired = true
+            self.task = nil
             onExpire()
         }
     }
 
+    /// On disappear or reveal: a later appearance that is still unrevealed starts a fresh deadline.
     func cancel() {
         task?.cancel()
+        task = nil
+        generation += 1
+    }
+
+    /// A load or clip result counts only for the appearance that started it, before the deadline.
+    func accepts(_ generation: Int) -> Bool {
+        !hasExpired && !Task.isCancelled && generation == self.generation
     }
 }
 
@@ -655,6 +676,7 @@ final class Yoji3DLiveContainer: Yoji3DPlatformView {
         self.renderer = renderer
         self.stage = stage
         self.onFailure = onFailure
+        Self.created += 1
         renderer.entities.append(stage.root)
         renderer.activeCamera = stage.camera
     }
@@ -703,7 +725,9 @@ final class Yoji3DLiveContainer: Yoji3DPlatformView {
     /// Frames rendered after the first clip play that the GPU finished on this mount. The second one completing means
     /// the first was already presented, so the layer can only hold played frames: the iOS Simulator SDK has no
     /// `addPresentedHandler` to say so directly.
-    static let playedFramesBeforeReveal = 2
+    static var playedFramesBeforeReveal = 2
+    /// Hosts allocated, read by tests to prove a reappearing view keeps its attached host.
+    @ObservationIgnored static var created = 0
 
     /// `pose` is the pose generation the frame was drawn in, 0 before any clip played.
     func frameCompleted(generation: Int, pose: Int) {
@@ -848,7 +872,7 @@ private struct Yoji3DMetalView: PlatformViewRepresentable {
 }
 
 @available(iOS 18.0, macOS 15.0, *)
-private struct Yoji3DRealityView: View {
+struct Yoji3DRealityView: View {
     let url: URL
     let clips: Yoji3DClipContext
 
@@ -872,22 +896,22 @@ private struct Yoji3DRealityView: View {
             $0.disablesAnimations = true
         }
         .task {
-            deadline.start {
-                if let host {
-                    host.firstFrameDeadlineExpired()
-                } else {
-                    Self.log.error("Yoji3DView model did not load within 5 s; falling back")
-                    clips.onFailure(CocoaError(.featureUnsupported))
-                }
+            // Back from a NavigationStack push with @State kept: keep the attached host, and bound it by a fresh
+            // deadline only while it has not revealed.
+            if let host {
+                if !host.hasRenderedFirstFrame { armDeadline() }
+                return
             }
+            armDeadline()
+            let generation = deadline.generation
             do {
                 guard let device = MTLCreateSystemDefaultDevice() else {
                     Self.log.error("Yoji3DView found no Metal device")
                     throw CocoaError(.featureUnsupported)
                 }
                 let prototype = try await Yoji3DModelCache.shared.prototype(for: url)
-                // A load that lands after the deadline already fell back: never mount it.
-                guard !deadline.hasExpired, !Task.isCancelled else { return }
+                // A load that lands after the deadline or after this appearance ended never mounts.
+                guard deadline.accepts(generation) else { return }
                 // Attached here, before the MTKView mounts, so the stage is in a scene when the clip tasks start.
                 host = Yoji3DRealityHost(
                     device: device, renderer: try RealityRenderer(), stage: Yoji3DRealityStage(prototype: prototype),
@@ -895,15 +919,29 @@ private struct Yoji3DRealityView: View {
                 )
             } catch is CancellationError {
             } catch {
-                guard !deadline.hasExpired else { return }
+                guard deadline.accepts(generation) else { return }
                 clips.onFailure(error)
             }
         }
         .onDisappear { deadline.cancel() }
-        .modifier(Yoji3DClipTasks(clips: clips, ready: host != nil) { clip, crossfade in
+        .onChange(of: host?.hasRenderedFirstFrame == true) { _, revealed in
+            if revealed { deadline.cancel() }
+        }
+        .modifier(Yoji3DClipTasks(clips: clips, ready: host != nil, isCurrent: { !deadline.hasExpired }) { clip, crossfade in
             guard let host else { throw CocoaError(.featureUnsupported) }
             try host.play(clip, crossfade: crossfade)
         })
+    }
+
+    private func armDeadline() {
+        deadline.start {
+            if let host {
+                host.firstFrameDeadlineExpired()
+            } else {
+                Self.log.error("Yoji3DView model did not load within 5 s; falling back")
+                clips.onFailure(CocoaError(.featureUnsupported))
+            }
+        }
     }
 }
 #endif
@@ -1027,18 +1065,19 @@ final class Yoji3DSceneRenderState: @unchecked Sendable {
 
 /// SceneKit counterpart of `Yoji3DRealityHost`: the `SCNView` draws invisibly until two frames in the current pose
 /// rendered on this mount, then the container swaps picture for live view in one transaction.
-@MainActor final class Yoji3DSceneHost: NSObject, SCNSceneRendererDelegate {
+@Observable @MainActor final class Yoji3DSceneHost: NSObject, SCNSceneRendererDelegate {
     let stage: Yoji3DSceneStage
     private(set) var mountGeneration = 0
     private(set) var poseGeneration = 0
     private(set) var revealedGeneration = 0
     private(set) var isStopped = false
-    private var posedFramesRendered = 0
-    private weak var currentView: SCNView?
+    @ObservationIgnored private var posedFramesRendered = 0
+    @ObservationIgnored private weak var currentView: SCNView?
     private let onFailure: @MainActor (Error) -> Void
     nonisolated let renderState = Yoji3DSceneRenderState()
 
-    static let posedFramesBeforeReveal = 2
+    @ObservationIgnored static var posedFramesBeforeReveal = 2
+    @ObservationIgnored static var created = 0
     private static let log = Logger(subsystem: "JoyDesign", category: "Yoji3DSceneHost")
 
     var hasRenderedFirstFrame: Bool { revealedGeneration != 0 && revealedGeneration == mountGeneration }
@@ -1046,6 +1085,7 @@ final class Yoji3DSceneRenderState: @unchecked Sendable {
     init(stage: Yoji3DSceneStage, onFailure: @escaping @MainActor (Error) -> Void) {
         self.stage = stage
         self.onFailure = onFailure
+        Self.created += 1
     }
 
     func makeView() -> SCNView {
@@ -1111,7 +1151,10 @@ final class Yoji3DSceneRenderState: @unchecked Sendable {
     }
 }
 
-private struct Yoji3DSceneKitView: View {
+struct Yoji3DSceneKitView: View {
+    /// Replaced only by tests.
+    static var loadScene: @Sendable (URL) throws -> SCNScene = { try SCNScene(url: $0) }
+
     let url: URL
     let clips: Yoji3DClipContext
 
@@ -1131,24 +1174,37 @@ private struct Yoji3DSceneKitView: View {
             $0.disablesAnimations = true
         }
         .task {
-            deadline.start {
-                if let host { host.firstFrameDeadlineExpired() } else { clips.onFailure(CocoaError(.featureUnsupported)) }
+            if let host {
+                if !host.hasRenderedFirstFrame { armDeadline() }
+                return
             }
+            armDeadline()
+            let generation = deadline.generation
             do {
-                let scene = try await Task.detached { try SCNScene(url: url) }.value
-                guard !deadline.hasExpired, !Task.isCancelled else { return }
+                let load = Self.loadScene
+                let scene = try await Task.detached { try load(url) }.value
+                guard deadline.accepts(generation) else { return }
                 host = Yoji3DSceneHost(stage: try Yoji3DSceneStage(scene: scene), onFailure: clips.onFailure)
             } catch is CancellationError {
             } catch {
-                guard !deadline.hasExpired else { return }
+                guard deadline.accepts(generation) else { return }
                 clips.onFailure(error)
             }
         }
         .onDisappear { deadline.cancel() }
-        .modifier(Yoji3DClipTasks(clips: clips, ready: host != nil) { clip, crossfade in
+        .onChange(of: host?.hasRenderedFirstFrame == true) { _, revealed in
+            if revealed { deadline.cancel() }
+        }
+        .modifier(Yoji3DClipTasks(clips: clips, ready: host != nil, isCurrent: { !deadline.hasExpired }) { clip, crossfade in
             guard let host else { throw CocoaError(.featureUnsupported) }
             try host.play(clip, crossfade: crossfade)
         })
+    }
+
+    private func armDeadline() {
+        deadline.start {
+            if let host { host.firstFrameDeadlineExpired() } else { clips.onFailure(CocoaError(.featureUnsupported)) }
+        }
     }
 }
 
