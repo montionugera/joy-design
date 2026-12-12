@@ -129,8 +129,10 @@ public struct Yoji3DView: View {
                 .modifier(YojiAccessibility(text: label.trimmingCharacters(in: .whitespacesAndNewlines)))
                 .modifier(YojiTapGuard(interactive: interactive) { cheerTaps += 1 })
                 .allowsHitTesting(interactive)
+                .transition(.identity)
         } else {
-            Yoji3DStaticView(mood: mood, size: size, interactive: interactive, label: label)
+            // A parent's animated remount or fallback swaps Yoji at once: a fade would show two Yojis, or a faint one.
+            Yoji3DStaticView(mood: mood, size: size, interactive: interactive, label: label).transition(.identity)
         }
     }
 
@@ -398,12 +400,14 @@ private typealias PlatformViewRepresentable = UIViewRepresentable
     private(set) var hasRenderedFirstFrame = false
     @ObservationIgnored var hasPlayed = false
     @ObservationIgnored private(set) var framesScheduled = 0
+    /// Bumped per mounted `MTKView`, so Metal callbacks from an older mount change nothing.
+    @ObservationIgnored private(set) var mountGeneration = 0
 
     private let onFailure: @MainActor (Error) -> Void
     @ObservationIgnored private var inFlight = false
     @ObservationIgnored private var drawsWhileInFlight = 0
     @ObservationIgnored private(set) var isStopped = false
-    @ObservationIgnored private var firstFrameRequested = false
+    @ObservationIgnored private var playedFramesCompleted = 0
     @ObservationIgnored private weak var currentView: MTKView?
     @ObservationIgnored private var lastDraw: CFTimeInterval?
     @ObservationIgnored private var lifecycleObservers: [NSObjectProtocol] = []
@@ -424,8 +428,13 @@ private typealias PlatformViewRepresentable = UIViewRepresentable
 
     func makeView() -> MTKView {
         removeLifecycleObservers()
+        mountGeneration += 1
         isStopped = false
         lastDraw = nil
+        inFlight = false
+        drawsWhileInFlight = 0
+        playedFramesCompleted = 0
+        if hasRenderedFirstFrame { hasRenderedFirstFrame = false }
         let view = MTKView(frame: .zero, device: device)
         currentView = view
         view.colorPixelFormat = .bgra8Unorm_srgb
@@ -441,8 +450,44 @@ private typealias PlatformViewRepresentable = UIViewRepresentable
         view.layer.isOpaque = false
         pauseInBackground(view)
         #endif
+        // Invisible, not hidden or paused, so drawables keep flowing while the placeholder alone shows Yoji.
+        Self.layer(of: view)?.opacity = 0
         view.delegate = self
         return view
+    }
+
+    /// Optional on macOS, where the layer comes from `wantsLayer`.
+    private static func layer(of view: MTKView) -> CALayer? { view.layer }
+
+    /// Frames rendered after the first clip play that the GPU finished on this mount. The second one completing means
+    /// the first was already presented, so the layer can only hold played frames: the iOS Simulator SDK has no
+    /// `addPresentedHandler` to say so directly.
+    static let playedFramesBeforeReveal = 2
+
+    func frameCompleted(generation: Int, played: Bool) {
+        guard generation == mountGeneration else { return }
+        inFlight = false
+        guard played else { return }
+        playedFramesCompleted += 1
+        if playedFramesCompleted >= Self.playedFramesBeforeReveal { revealLiveLayer(generation: generation) }
+    }
+
+    /// Reveals the live layer in the same main-actor turn that drops the placeholder, so one Yoji shows in every frame.
+    func revealLiveLayer(generation: Int) {
+        guard generation == mountGeneration, !isStopped, !hasRenderedFirstFrame, let view = currentView else { return }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        Self.layer(of: view)?.opacity = 1
+        CATransaction.commit()
+        hasRenderedFirstFrame = true
+        Self.log.info("Yoji3DView revealed its live layer (mount \(generation), frames \(self.framesScheduled))")
+    }
+
+    /// No played frame on screen by the deadline: stop and fall back to one static Yoji rather than freeze.
+    func firstFrameDeadlineExpired() {
+        guard !hasRenderedFirstFrame, !isStopped else { return }
+        Self.log.error("Yoji3DView presented no played frame in time (played: \(self.hasPlayed), frames: \(self.framesScheduled)); falling back")
+        fail(currentView, CocoaError(.featureUnsupported))
     }
 
     #if !os(macOS)
@@ -494,8 +539,8 @@ private typealias PlatformViewRepresentable = UIViewRepresentable
         let elapsed = lastDraw.map { now - $0 } ?? Self.deltaTimeRange.lowerBound
         guard view.drawableSize.width > 0, view.drawableSize.height > 0, let drawable = view.currentDrawable else { return }
         lastDraw = now
-        let reportsFirstFrame = hasPlayed && !firstFrameRequested
-        firstFrameRequested = firstFrameRequested || reportsFirstFrame
+        let played = hasPlayed
+        let generation = mountGeneration
         inFlight = true
         drawsWhileInFlight = 0
         do {
@@ -503,16 +548,9 @@ private typealias PlatformViewRepresentable = UIViewRepresentable
             try renderer.updateAndRender(
                 deltaTime: min(max(elapsed, Self.deltaTimeRange.lowerBound), Self.deltaTimeRange.upperBound),
                 cameraOutput: output,
-                whenScheduled: { [weak self] _ in
-                    drawable.present()
-                    guard reportsFirstFrame else { return }
-                    Task { @MainActor in
-                        guard let self, !self.hasRenderedFirstFrame, !self.isStopped else { return }
-                        self.hasRenderedFirstFrame = true
-                    }
-                },
+                whenScheduled: { _ in drawable.present() },
                 onComplete: { [weak self] _ in
-                    Task { @MainActor in self?.inFlight = false }
+                    Task { @MainActor in self?.frameCompleted(generation: generation, played: played) }
                 }
             )
             framesScheduled += 1
@@ -521,10 +559,10 @@ private typealias PlatformViewRepresentable = UIViewRepresentable
         }
     }
 
-    private func fail(_ view: MTKView, _ error: Error) {
+    private func fail(_ view: MTKView?, _ error: Error) {
         inFlight = false
         isStopped = true
-        view.isPaused = true
+        view?.isPaused = true
         onFailure(error)
     }
 }
@@ -567,9 +605,13 @@ private struct Yoji3DRealityView: View {
     var body: some View {
         ZStack {
             if let host { Yoji3DMetalView(host: host) }
-            if !hasRenderedFirstFrame { clips.placeholder.accessibilityHidden(true).transition(.opacity) }
+            if !hasRenderedFirstFrame { clips.placeholder.accessibilityHidden(true).transition(.identity) }
         }
-        .animation(.easeOut(duration: 0.15), value: hasRenderedFirstFrame)
+        // The swap is instant: a fade or a parent's spring would show the placeholder and the live Yoji together.
+        .transaction(value: hasRenderedFirstFrame) {
+            $0.animation = nil
+            $0.disablesAnimations = true
+        }
         .task {
             do {
                 guard let device = MTLCreateSystemDefaultDevice() else {
@@ -589,9 +631,12 @@ private struct Yoji3DRealityView: View {
         }
         .task {
             do { try await Task.sleep(for: Self.firstFrameDeadline) } catch { return }
-            if !hasRenderedFirstFrame {
-                Self.log.error("Yoji3DView rendered no frame within 5 s (attached: \(host != nil), played: \(host?.hasPlayed ?? false), frames: \(host?.framesScheduled ?? 0)); still showing the placeholder")
+            guard let host else {
+                Self.log.error("Yoji3DView model did not load within 5 s; falling back")
+                clips.onFailure(CocoaError(.featureUnsupported))
+                return
             }
+            host.firstFrameDeadlineExpired()
         }
         .modifier(Yoji3DClipTasks(clips: clips, ready: host != nil) { clip, crossfade in
             guard let host else { throw CocoaError(.featureUnsupported) }

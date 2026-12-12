@@ -54,6 +54,82 @@ final class Yoji3DViewTests: XCTestCase {
         #endif
     }
 
+    #if canImport(MetalKit)
+    @available(iOS 18.0, macOS 15.0, *)
+    @MainActor private func handoffHost(failures: @escaping @MainActor (Error) -> Void) throws -> Yoji3DRealityHost {
+        guard let device = MTLCreateSystemDefaultDevice() else { throw XCTSkip("no Metal device") }
+        let stage = Yoji3DRealityStage(prototype: ModelEntity(mesh: .generateBox(size: 1)))
+        return Yoji3DRealityHost(device: device, renderer: try realityRenderer(), stage: stage, onFailure: failures)
+    }
+
+    private func opacity(_ view: MTKView) -> Float? {
+        #if os(macOS)
+        view.layer?.opacity
+        #else
+        view.layer.opacity
+        #endif
+    }
+
+    @MainActor func testLiveLayerShowsOnlyOncePlayedFramesOfItsOwnMountCompleted() throws {
+        guard #available(iOS 18.0, macOS 15.0, *) else { throw XCTSkip("RealityRenderer needs iOS 18 / macOS 15") }
+        var failures: [Error] = []
+        let host = try handoffHost { failures.append($0) }
+        let first = host.makeView()
+        let firstMount = host.mountGeneration
+        XCTAssertEqual(opacity(first), 0, "the placeholder alone shows Yoji before a played frame is on screen")
+        XCTAssertFalse(first.isPaused, "the invisible live view keeps drawing")
+
+        host.frameCompleted(generation: firstMount, played: false)
+        host.frameCompleted(generation: firstMount, played: false)
+        XCTAssertFalse(host.hasRenderedFirstFrame, "frames drawn before the first clip plays never show")
+        host.frameCompleted(generation: firstMount - 1, played: true)
+        host.frameCompleted(generation: firstMount - 1, played: true)
+        host.revealLiveLayer(generation: firstMount - 1)
+        XCTAssertFalse(host.hasRenderedFirstFrame, "callbacks from an older mount are ignored")
+        host.frameCompleted(generation: firstMount, played: true)
+        XCTAssertFalse(host.hasRenderedFirstFrame, "one played frame may not be on screen yet")
+        XCTAssertEqual(opacity(first), 0)
+        host.frameCompleted(generation: firstMount, played: true)
+        XCTAssertTrue(host.hasRenderedFirstFrame)
+        XCTAssertEqual(opacity(first), 1, "the live layer appears in the turn the placeholder leaves")
+
+        let second = host.makeView()
+        XCTAssertEqual(host.mountGeneration, firstMount + 1)
+        XCTAssertFalse(host.hasRenderedFirstFrame, "a remount shows the placeholder until its own frame is presented")
+        XCTAssertEqual(opacity(second), 0)
+        host.frameCompleted(generation: firstMount, played: true)
+        host.frameCompleted(generation: firstMount, played: true)
+        XCTAssertFalse(host.hasRenderedFirstFrame, "the replaced mount's late frames cannot reveal the new view")
+        XCTAssertEqual(opacity(second), 0)
+        host.frameCompleted(generation: host.mountGeneration, played: true)
+        XCTAssertFalse(host.hasRenderedFirstFrame, "the played-frame count restarts per mount")
+        host.frameCompleted(generation: host.mountGeneration, played: true)
+        XCTAssertEqual(opacity(second), 1)
+
+        host.firstFrameDeadlineExpired()
+        XCTAssertFalse(host.isStopped, "a presented mount never trips the deadline")
+        XCTAssertTrue(failures.isEmpty)
+    }
+
+    @MainActor func testFirstFrameDeadlineFailsClosedToTheStaticYojiOnce() throws {
+        guard #available(iOS 18.0, macOS 15.0, *) else { throw XCTSkip("RealityRenderer needs iOS 18 / macOS 15") }
+        var failures: [Error] = []
+        let host = try handoffHost { failures.append($0) }
+        let view = host.makeView()
+        host.hasPlayed = true
+        host.firstFrameDeadlineExpired()
+        XCTAssertEqual(failures.count, 1, "the view falls back instead of freezing on the placeholder")
+        XCTAssertTrue(host.isStopped)
+        XCTAssertTrue(view.isPaused)
+        host.firstFrameDeadlineExpired()
+        host.frameCompleted(generation: host.mountGeneration, played: true)
+        host.frameCompleted(generation: host.mountGeneration, played: true)
+        XCTAssertEqual(failures.count, 1, "the fallback fires once")
+        XCTAssertFalse(host.hasRenderedFirstFrame, "a stopped host never reveals the live layer")
+        XCTAssertEqual(opacity(view), 0)
+    }
+    #endif
+
     func testStaticFallbackForReducedMotionCompactAndInvalidSizes() {
         XCTAssertEqual(Yoji3DFallbackPolicy.compactThresholdPt, 44)
         XCTAssertTrue(Yoji3DFallbackPolicy.shouldUseStaticFallback(size: 112, reduceMotion: true))
