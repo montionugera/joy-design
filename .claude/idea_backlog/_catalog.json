@@ -847,5 +847,11 @@
     "title": "Yoji 3D warm lighting + PBR material upgrade (0.4.5)",
     "created_at": "2026-12-11T09:50:09.088063+00:00",
     "promoted_to": "F-128"
+  },
+  {
+    "id": "I-140",
+    "title": "Yoji3D exclusive live/static handoff: no double silhouette",
+    "created_at": "2026-12-12T07:33:36.820271+00:00",
+    "promoted_to": null
   }
 ]
