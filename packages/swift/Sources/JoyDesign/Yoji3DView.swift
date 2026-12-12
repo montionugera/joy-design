@@ -120,6 +120,13 @@ public struct Yoji3DView: View {
     }
 
     public var body: some View {
+        content.transaction(value: loadFailed) {
+            $0.animation = nil
+            $0.disablesAnimations = true
+        }
+    }
+
+    @ViewBuilder private var content: some View {
         if !loadFailed, !Yoji3DFallbackPolicy.shouldUseStaticFallback(size: size, reduceMotion: reduceMotion),
            let url = Yoji3DResources.fluffyModelURL, let manifest = Self.manifest,
            let live = liveView(url: url, manifest: manifest) {
@@ -397,7 +404,10 @@ private typealias PlatformViewRepresentable = UIViewRepresentable
     let device: MTLDevice
     let renderer: RealityRenderer
     let stage: Yoji3DRealityStage
-    private(set) var hasRenderedFirstFrame = false
+    /// The mount whose played frames are on screen; observed, so the reveal reaches SwiftUI as one state change.
+    private(set) var revealedGeneration = 0
+    /// True only for the current mount, so a remount shows the placeholder without writing state inside `makeView()`.
+    var hasRenderedFirstFrame: Bool { revealedGeneration != 0 && revealedGeneration == mountGeneration }
     @ObservationIgnored var hasPlayed = false
     @ObservationIgnored private(set) var framesScheduled = 0
     /// Bumped per mounted `MTKView`, so Metal callbacks from an older mount change nothing.
@@ -409,6 +419,7 @@ private typealias PlatformViewRepresentable = UIViewRepresentable
     @ObservationIgnored private(set) var isStopped = false
     @ObservationIgnored private var playedFramesCompleted = 0
     @ObservationIgnored private weak var currentView: MTKView?
+    var liveView: MTKView? { currentView }
     @ObservationIgnored private var lastDraw: CFTimeInterval?
     @ObservationIgnored private var lifecycleObservers: [NSObjectProtocol] = []
 
@@ -434,7 +445,6 @@ private typealias PlatformViewRepresentable = UIViewRepresentable
         inFlight = false
         drawsWhileInFlight = 0
         playedFramesCompleted = 0
-        if hasRenderedFirstFrame { hasRenderedFirstFrame = false }
         let view = MTKView(frame: .zero, device: device)
         currentView = view
         view.colorPixelFormat = .bgra8Unorm_srgb
@@ -451,13 +461,26 @@ private typealias PlatformViewRepresentable = UIViewRepresentable
         pauseInBackground(view)
         #endif
         // Invisible, not hidden or paused, so drawables keep flowing while the placeholder alone shows Yoji.
-        Self.layer(of: view)?.opacity = 0
+        Self.setRevealed(false, on: view)
         view.delegate = self
         return view
     }
 
-    /// Optional on macOS, where the layer comes from `wantsLayer`.
-    private static func layer(of view: MTKView) -> CALayer? { view.layer }
+    /// Called from the representable's update, inside the SwiftUI transaction that removes the placeholder, so the
+    /// live layer and the placeholder swap in one commit with no implicit layer animation.
+    static func setRevealed(_ revealed: Bool, on view: MTKView) {
+        #if os(macOS)
+        let layer = view.layer
+        #else
+        let layer: CALayer? = view.layer
+        #endif
+        let opacity: Float = revealed ? 1 : 0
+        guard let layer, layer.opacity != opacity else { return }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        layer.opacity = opacity
+        CATransaction.commit()
+    }
 
     /// Frames rendered after the first clip play that the GPU finished on this mount. The second one completing means
     /// the first was already presented, so the layer can only hold played frames: the iOS Simulator SDK has no
@@ -472,14 +495,10 @@ private typealias PlatformViewRepresentable = UIViewRepresentable
         if playedFramesCompleted >= Self.playedFramesBeforeReveal { revealLiveLayer(generation: generation) }
     }
 
-    /// Reveals the live layer in the same main-actor turn that drops the placeholder, so one Yoji shows in every frame.
+    /// Marks the mount revealed; `Yoji3DMetalView` then shows the layer as SwiftUI drops the placeholder.
     func revealLiveLayer(generation: Int) {
-        guard generation == mountGeneration, !isStopped, !hasRenderedFirstFrame, let view = currentView else { return }
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        Self.layer(of: view)?.opacity = 1
-        CATransaction.commit()
-        hasRenderedFirstFrame = true
+        guard generation == mountGeneration, !isStopped, !hasRenderedFirstFrame, currentView != nil else { return }
+        revealedGeneration = generation
         Self.log.info("Yoji3DView revealed its live layer (mount \(generation), frames \(self.framesScheduled))")
     }
 
@@ -570,6 +589,8 @@ private typealias PlatformViewRepresentable = UIViewRepresentable
 @available(iOS 18.0, macOS 15.0, *)
 private struct Yoji3DMetalView: PlatformViewRepresentable {
     let host: Yoji3DRealityHost
+    /// Passed by value so SwiftUI cannot skip the update that reveals the layer.
+    let isRevealed: Bool
 
     func makeCoordinator() -> Yoji3DRealityHost { host }
 
@@ -581,11 +602,11 @@ private struct Yoji3DMetalView: PlatformViewRepresentable {
 
     #if os(macOS)
     func makeNSView(context: Context) -> MTKView { context.coordinator.makeView() }
-    func updateNSView(_ view: MTKView, context: Context) {}
+    func updateNSView(_ view: MTKView, context: Context) { Yoji3DRealityHost.setRevealed(isRevealed && host.hasRenderedFirstFrame && view === host.liveView, on: view) }
     static func dismantleNSView(_ view: MTKView, coordinator: Yoji3DRealityHost) { dismantle(view, coordinator) }
     #else
     func makeUIView(context: Context) -> MTKView { context.coordinator.makeView() }
-    func updateUIView(_ view: MTKView, context: Context) {}
+    func updateUIView(_ view: MTKView, context: Context) { Yoji3DRealityHost.setRevealed(isRevealed && host.hasRenderedFirstFrame && view === host.liveView, on: view) }
     static func dismantleUIView(_ view: MTKView, coordinator: Yoji3DRealityHost) { dismantle(view, coordinator) }
     #endif
 }
@@ -604,7 +625,7 @@ private struct Yoji3DRealityView: View {
 
     var body: some View {
         ZStack {
-            if let host { Yoji3DMetalView(host: host) }
+            if let host { Yoji3DMetalView(host: host, isRevealed: hasRenderedFirstFrame) }
             if !hasRenderedFirstFrame { clips.placeholder.accessibilityHidden(true).transition(.identity) }
         }
         // The swap is instant: a fade or a parent's spring would show the placeholder and the live Yoji together.
@@ -629,7 +650,8 @@ private struct Yoji3DRealityView: View {
                 clips.onFailure(error)
             }
         }
-        .task {
+        // Re-armed when the host arrives, so each host gets its own 5 s to put a played frame on screen.
+        .task(id: host.map(ObjectIdentifier.init)) {
             do { try await Task.sleep(for: Self.firstFrameDeadline) } catch { return }
             guard let host else {
                 Self.log.error("Yoji3DView model did not load within 5 s; falling back")
@@ -754,7 +776,11 @@ private struct Yoji3DSceneKitView: View {
 
     var body: some View {
         Group {
-            if let stage { Yoji3DSCNView(stage: stage) } else { clips.placeholder.accessibilityHidden(true) }
+            if let stage {
+                Yoji3DSCNView(stage: stage).transition(.identity)
+            } else {
+                clips.placeholder.accessibilityHidden(true).transition(.identity)
+            }
         }
         .task {
             do {
