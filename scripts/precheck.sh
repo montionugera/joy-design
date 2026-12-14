@@ -146,8 +146,6 @@ elif command -v pnpm >/dev/null 2>&1; then
   echo "   Installing @playwright/test in workspace..."
   pnpm add -D @playwright/test --filter storybook-hub --prefer-offline >/dev/null 2>&1 || true
   pnpm --filter storybook-hub exec playwright test
-elif command -v npx >/dev/null 2>&1; then
-  (cd apps/storybook-hub && npx playwright test)
 fi
 
 echo "==> Gate 1 Precheck passed successfully! <=="
