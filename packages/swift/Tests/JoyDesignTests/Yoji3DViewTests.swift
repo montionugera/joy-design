@@ -54,6 +54,302 @@ final class Yoji3DViewTests: XCTestCase {
         #endif
     }
 
+    #if canImport(MetalKit)
+    @available(iOS 18.0, macOS 15.0, *)
+    @MainActor private func handoffHost(failures: @escaping @MainActor (Error) -> Void) throws -> Yoji3DRealityHost {
+        guard let device = MTLCreateSystemDefaultDevice() else { throw XCTSkip("no Metal device") }
+        let stage = Yoji3DRealityStage(prototype: ModelEntity(mesh: .generateBox(size: 1)))
+        return Yoji3DRealityHost(device: device, renderer: try realityRenderer(), stage: stage, onFailure: failures)
+    }
+
+    private func opacity(_ view: Yoji3DPlatformView) -> Float? {
+        #if os(macOS)
+        view.layer?.opacity
+        #else
+        view.layer.opacity
+        #endif
+    }
+
+    @MainActor func testLiveLayerShowsOnlyOncePlayedFramesOfItsOwnMountCompleted() throws {
+        guard #available(iOS 18.0, macOS 15.0, *) else { throw XCTSkip("RealityRenderer needs iOS 18 / macOS 15") }
+        var failures: [Error] = []
+        let host = try handoffHost { failures.append($0) }
+        let first = host.makeView()
+        let firstMount = host.mountGeneration
+        host.advancePose()
+        XCTAssertEqual(opacity(first), 0, "the placeholder alone shows Yoji before a played frame is on screen")
+        XCTAssertFalse(first.isPaused, "the invisible live view keeps drawing")
+
+        host.frameCompleted(generation: firstMount, pose: 0)
+        host.frameCompleted(generation: firstMount, pose: 0)
+        XCTAssertFalse(host.hasRenderedFirstFrame, "frames drawn before the first clip plays never show")
+        host.frameCompleted(generation: firstMount - 1, pose: host.poseGeneration)
+        host.frameCompleted(generation: firstMount - 1, pose: host.poseGeneration)
+        host.revealLiveLayer(generation: firstMount - 1)
+        XCTAssertFalse(host.hasRenderedFirstFrame, "callbacks from an older mount are ignored")
+        host.frameCompleted(generation: firstMount, pose: host.poseGeneration)
+        XCTAssertFalse(host.hasRenderedFirstFrame, "one played frame may not be on screen yet")
+        XCTAssertEqual(opacity(first), 0)
+        host.frameCompleted(generation: firstMount, pose: host.poseGeneration)
+        XCTAssertTrue(host.hasRenderedFirstFrame)
+        XCTAssertEqual(opacity(first), 1, "the live layer appears once two played frames completed")
+
+        let second = host.makeView()
+        XCTAssertEqual(host.mountGeneration, firstMount + 1)
+        XCTAssertFalse(host.hasRenderedFirstFrame, "a remount shows the placeholder until its own frame is presented")
+        XCTAssertEqual(opacity(second), 0)
+        host.frameCompleted(generation: firstMount, pose: host.poseGeneration)
+        host.frameCompleted(generation: firstMount, pose: host.poseGeneration)
+        XCTAssertFalse(host.hasRenderedFirstFrame, "the replaced mount's late frames cannot reveal the new view")
+        XCTAssertEqual(opacity(second), 0)
+        host.frameCompleted(generation: host.mountGeneration, pose: host.poseGeneration)
+        XCTAssertFalse(host.hasRenderedFirstFrame, "the played-frame count restarts per mount")
+        host.frameCompleted(generation: host.mountGeneration, pose: host.poseGeneration)
+        XCTAssertTrue(host.hasRenderedFirstFrame)
+        XCTAssertEqual(opacity(second), 1)
+
+        host.firstFrameDeadlineExpired()
+        XCTAssertFalse(host.isStopped, "a presented mount never trips the deadline")
+        XCTAssertTrue(failures.isEmpty)
+    }
+
+    @MainActor func testFirstFrameDeadlineFailsClosedToTheStaticYojiOnce() throws {
+        guard #available(iOS 18.0, macOS 15.0, *) else { throw XCTSkip("RealityRenderer needs iOS 18 / macOS 15") }
+        var failures: [Error] = []
+        let host = try handoffHost { failures.append($0) }
+        let view = host.makeView()
+        host.advancePose()
+        host.firstFrameDeadlineExpired()
+        XCTAssertEqual(failures.count, 1, "the view falls back instead of freezing on the placeholder")
+        XCTAssertTrue(host.isStopped)
+        XCTAssertTrue(view.isPaused)
+        host.firstFrameDeadlineExpired()
+        host.frameCompleted(generation: host.mountGeneration, pose: host.poseGeneration)
+        host.frameCompleted(generation: host.mountGeneration, pose: host.poseGeneration)
+        XCTAssertEqual(failures.count, 1, "the fallback fires once")
+        XCTAssertFalse(host.hasRenderedFirstFrame, "a stopped host never reveals the live layer")
+        XCTAssertEqual(opacity(view), 0)
+    }
+
+    @MainActor func testContainerSwapsThePictureForTheLiveLayerInOneTransaction() throws {
+        guard #available(iOS 18.0, macOS 15.0, *) else { throw XCTSkip("RealityRenderer needs iOS 18 / macOS 15") }
+        let host = try handoffHost { _ in }
+        let container = Yoji3DLiveContainer(live: host.makeView())
+        host.advancePose()
+        let picture = try XCTUnwrap(Yoji3DStaticView.image(for: .idle))
+        container.show(picture, side: 112)
+        container.frame = CGRect(x: 0, y: 0, width: 112, height: 112)
+        XCTAssertFalse(container.picture.isHidden, "the picture alone shows Yoji before the reveal")
+        XCTAssertEqual(opacity(container.live), 0)
+        XCTAssertEqual(container.picture.frame.size, CGSize(width: 112, height: 112))
+
+        host.frameCompleted(generation: host.mountGeneration - 1, pose: host.poseGeneration)
+        host.frameCompleted(generation: host.mountGeneration - 1, pose: host.poseGeneration)
+        XCTAssertFalse(container.isRevealed, "an older mount cannot flip the container")
+        host.frameCompleted(generation: host.mountGeneration, pose: host.poseGeneration)
+        host.frameCompleted(generation: host.mountGeneration, pose: host.poseGeneration)
+        XCTAssertTrue(container.isRevealed, "the host flips picture and live layer together")
+        XCTAssertEqual(opacity(container.live), 1)
+        XCTAssertNil(container.picture.animation(forKey: "hidden"), "the swap never fades")
+        let metalLayer: CALayer? = container.live.layer
+        XCTAssertNil(metalLayer?.animation(forKey: "opacity"))
+        container.show(try XCTUnwrap(Yoji3DStaticView.image(for: .cheer)), side: 112)
+        XCTAssertTrue(container.picture.isHidden, "a mood change after the reveal keeps the picture hidden")
+    }
+    #endif
+
+    func testHomeOptsOutOfTheLoadingPictureWhileTheDefaultKeepsIt() {
+        XCTAssertTrue(Yoji3DView().showsLoadingPlaceholder)
+        XCTAssertTrue(Yoji3DView(mood: .cheer, size: 96, interactive: true, label: "Yoji").showsLoadingPlaceholder)
+        let home = Yoji3DView(mood: .cheer, size: 96, interactive: true, label: "Yoji", showsLoadingPlaceholder: false)
+        XCTAssertFalse(home.showsLoadingPlaceholder)
+        XCTAssertEqual(home.mood, .cheer)
+        XCTAssertEqual(home.size, 96)
+        XCTAssertTrue(home.interactive)
+        XCTAssertFalse(Yoji3DView(showsLoadingPlaceholder: false).showsLoadingPlaceholder)
+    }
+
+    @MainActor func testMissingPictureStillGivesTheContainerOneAndHomeGetsNone() throws {
+        let saved = Yoji3DStaticView.images
+        defer { Yoji3DStaticView.images = saved }
+        Yoji3DStaticView.images[.idle] = .some(nil)
+        XCTAssertNil(Yoji3DStaticView.image(for: .idle))
+        XCTAssertNotNil(Yoji3DStaticView.picture(for: .idle, size: 112), "the 2D rig is drawn so the swap stays one layer flip")
+        let manifest = try Yoji3DClipManifest.load()
+        func context(_ shows: Bool) -> Yoji3DClipContext {
+            Yoji3DClipContext(
+                driver: Yoji3DClipDriver(manifest: manifest, mood: .idle), cheerTaps: 0,
+                placeholder: Yoji3DStaticView(mood: .idle, size: 112, interactive: false, label: ""),
+                showsPlaceholder: shows, onFailure: { _ in }
+            )
+        }
+        XCTAssertNotNil(context(true).containerPicture)
+        XCTAssertNil(context(false).containerPicture, "Home shows nothing until the first played frame")
+        XCTAssertEqual(context(false).pictureSide, 112)
+    }
+
+    @MainActor func testMountDeadlineRunsOnceFromLoadAndNeverRestarts() async throws {
+        let deadline = Yoji3DMountDeadline(duration: .milliseconds(400))
+        let started = ContinuousClock.now
+        var fired: [Duration] = []
+        deadline.start { fired.append(ContinuousClock.now - started) }
+        try await Task.sleep(for: .milliseconds(300))
+        deadline.start { fired.append(.seconds(99)) }
+        XCTAssertFalse(deadline.hasExpired, "a host arriving just before the deadline does not restart it")
+        try await Task.sleep(for: .milliseconds(400))
+        XCTAssertEqual(fired.count, 1)
+        XCTAssertLessThan(try XCTUnwrap(fired.first), .milliseconds(650), "fired 400 ms after the load started, not after the host")
+        XCTAssertTrue(deadline.hasExpired, "a late load sees the expiry and never mounts")
+        XCTAssertEqual(Yoji3DMountDeadline.firstFrame, .seconds(5))
+
+        let cancelled = Yoji3DMountDeadline(duration: .milliseconds(100))
+        cancelled.start { XCTFail("a dismantled mount never falls back") }
+        cancelled.cancel()
+        try await Task.sleep(for: .milliseconds(250))
+        XCTAssertFalse(cancelled.hasExpired)
+        let stale = cancelled.generation
+        var refired = 0
+        cancelled.start { refired += 1 }
+        XCTAssertGreaterThan(cancelled.generation, stale, "a returning unrevealed view arms a fresh deadline")
+        XCTAssertFalse(cancelled.accepts(stale), "a load from the earlier appearance is rejected")
+        XCTAssertTrue(cancelled.accepts(cancelled.generation))
+        try await Task.sleep(for: .milliseconds(250))
+        XCTAssertEqual(refired, 1)
+        XCTAssertFalse(cancelled.accepts(cancelled.generation), "nothing is accepted after the deadline")
+    }
+
+    #if canImport(MetalKit)
+    @MainActor func testEarlyCheerBeforeTheFirstFrameRestartsTheRevealInTheNewPose() throws {
+        guard #available(iOS 18.0, macOS 15.0, *) else { throw XCTSkip("RealityRenderer needs iOS 18 / macOS 15") }
+        let host = try handoffHost { _ in }
+        let view = host.makeView()
+        host.advancePose()
+        let idle = host.poseGeneration
+        host.frameCompleted(generation: host.mountGeneration, pose: idle)
+        host.advancePose()
+        XCTAssertNotEqual(host.poseGeneration, idle)
+        host.frameCompleted(generation: host.mountGeneration, pose: idle)
+        XCTAssertFalse(host.hasRenderedFirstFrame, "an idle frame still in flight cannot reveal the cheer")
+        host.frameCompleted(generation: host.mountGeneration, pose: host.poseGeneration)
+        XCTAssertFalse(host.hasRenderedFirstFrame, "the count restarted at the cheer")
+        host.frameCompleted(generation: host.mountGeneration, pose: host.poseGeneration)
+        XCTAssertTrue(host.hasRenderedFirstFrame)
+        XCTAssertEqual(opacity(view), 1)
+    }
+
+    @available(iOS 18.0, macOS 15.0, *)
+    @MainActor private final class GatedLoad {
+        var calls = 0
+        private var waiting: [CheckedContinuation<Entity, Error>] = []
+        func load(_ url: URL) async throws -> Entity {
+            calls += 1
+            return try await withCheckedThrowingContinuation { waiting.append($0) }
+        }
+        func finish(_ result: Result<Entity, Error>) {
+            waiting.forEach { $0.resume(with: result) }
+            waiting = []
+        }
+    }
+
+    @MainActor func testPreloadSharesOneLoadCancelsWaitersPromptlyAndRetriesAfterAFailure() async throws {
+        guard #available(iOS 18.0, macOS 15.0, *) else { throw XCTSkip("RealityKit loading needs iOS 18 / macOS 15") }
+        let gate = GatedLoad()
+        let cache = Yoji3DModelCache { try await gate.load($0) }
+        let url = URL(fileURLWithPath: "/yoji.usdz")
+        let kept = Task { try await cache.prototype(for: url) }
+        let dropped = Task { try await cache.prototype(for: url) }
+        while gate.calls == 0 { await Task.yield() }
+        dropped.cancel()
+        do {
+            _ = try await dropped.value
+            XCTFail("a cancelled waiter stops waiting")
+        } catch is CancellationError {}
+        XCTAssertEqual(cache.inFlightCount, 1, "cancelling one waiter leaves the shared load running")
+        let entity = Entity()
+        gate.finish(.success(entity))
+        let keptEntity = try await kept.value
+        XCTAssertTrue(keptEntity === entity)
+        XCTAssertEqual(gate.calls, 1)
+
+        let other = URL(fileURLWithPath: "/broken.usdz")
+        let failing = [Task { try await cache.prototype(for: other) }, Task { try await cache.prototype(for: other) }]
+        while gate.calls == 1 { await Task.yield() }
+        gate.finish(.failure(CocoaError(.fileReadCorruptFile)))
+        for task in failing {
+            do { _ = try await task.value; XCTFail("both callers see the failure") } catch is CocoaError {}
+        }
+        while cache.inFlightCount > 1 { await Task.yield() }
+        let retry = Task { try await cache.prototype(for: other) }
+        while gate.calls == 2 { await Task.yield() }
+        XCTAssertEqual(gate.calls, 3, "a failed load is cleared by its own identity, so the next call retries")
+        gate.finish(.success(entity))
+        let retried = try await retry.value
+        XCTAssertTrue(retried === entity)
+    }
+    #endif
+
+    #if canImport(SceneKit)
+    @MainActor private func syntheticSceneStage() throws -> Yoji3DSceneStage {
+        let scene = SCNScene()
+        let node = SCNNode(geometry: SCNSphere(radius: 1))
+        let bob = CABasicAnimation(keyPath: "position.y")
+        bob.fromValue = 0
+        bob.toValue = 1
+        bob.duration = 8
+        node.addAnimation(SCNAnimation(caAnimation: bob), forKey: "bob")
+        scene.rootNode.addChildNode(node)
+        return try Yoji3DSceneStage(scene: scene)
+    }
+
+    @MainActor func testSceneKitRevealsAtomicallyAfterTwoPosedFramesAndFailsOnceOnTheDeadline() async throws {
+        let wasUnrenderable = Yoji3DSceneStage.knownUnrenderable
+        defer { Yoji3DSceneStage.knownUnrenderable = wasUnrenderable }
+        Yoji3DSceneStage.knownUnrenderable = false
+        let clip = try XCTUnwrap(try Yoji3DClipManifest.load().clip(named: "cheer_oneshot"))
+        var failures: [Error] = []
+        let host = Yoji3DSceneHost(stage: try syntheticSceneStage()) { failures.append($0) }
+        let container = Yoji3DLiveContainer(live: host.makeView())
+        let view = try XCTUnwrap(container.live as? SCNView)
+        container.show(Yoji3DStaticView.picture(for: .idle, size: 112), side: 112)
+        XCTAssertEqual(opacity(view), 0, "the SCNView draws invisibly until its first posed frame")
+        XCTAssertTrue(view.delegate === host)
+
+        host.renderer(view, didRenderScene: view.scene!, atTime: 0)
+        for _ in 0..<5 { await Task.yield() }
+        XCTAssertFalse(container.isRevealed, "frames before any clip plays never count")
+        try host.play(clip, crossfade: 0.2)
+        host.frameRendered(generation: host.mountGeneration - 1, pose: host.poseGeneration)
+        host.frameRendered(generation: host.mountGeneration, pose: host.poseGeneration - 1)
+        XCTAssertFalse(container.isRevealed, "stale mounts and poses are ignored")
+        host.renderer(view, didRenderScene: view.scene!, atTime: 0)
+        host.renderer(view, didRenderScene: view.scene!, atTime: 0)
+        for _ in 0..<20 where !container.isRevealed { await Task.yield() }
+        XCTAssertTrue(container.isRevealed, "two render-thread frames hop to the main actor and reveal")
+        XCTAssertTrue(container.picture.isHidden)
+        XCTAssertEqual(opacity(view), 1)
+        host.firstFrameDeadlineExpired()
+        XCTAssertTrue(failures.isEmpty)
+
+        let stalled = Yoji3DSceneHost(stage: try syntheticSceneStage()) { failures.append($0) }
+        let stalledView = stalled.makeView()
+        try stalled.play(clip, crossfade: 0.2)
+        stalled.firstFrameDeadlineExpired()
+        stalled.firstFrameDeadlineExpired()
+        XCTAssertEqual(failures.count, 1, "the deadline falls back once")
+        XCTAssertFalse(stalledView.isPlaying)
+        stalled.frameRendered(generation: stalled.mountGeneration, pose: stalled.poseGeneration)
+        stalled.frameRendered(generation: stalled.mountGeneration, pose: stalled.poseGeneration)
+        XCTAssertFalse(stalled.hasRenderedFirstFrame, "a stopped host never reveals")
+
+        let replaced = host.makeView()
+        host.teardown(view)
+        XCTAssertFalse(host.isStopped, "dismantling a replaced view leaves the new one drawing")
+        XCTAssertNil(view.delegate)
+        host.teardown(replaced)
+        XCTAssertTrue(host.isStopped)
+    }
+    #endif
+
     func testStaticFallbackForReducedMotionCompactAndInvalidSizes() {
         XCTAssertEqual(Yoji3DFallbackPolicy.compactThresholdPt, 44)
         XCTAssertTrue(Yoji3DFallbackPolicy.shouldUseStaticFallback(size: 112, reduceMotion: true))
@@ -499,3 +795,265 @@ final class Yoji3DViewTests: XCTestCase {
         } catch {}
     }
 }
+
+#if os(macOS) && canImport(RealityKit) && canImport(MetalKit) && canImport(SceneKit)
+/// Hosts the live views in a real window where leaving and returning keeps `@State` while firing disappear and
+/// appear, as a NavigationStack push and pop does on Joy Quest's Home.
+@available(macOS 15.0, *)
+@MainActor final class Yoji3DReappearTests: XCTestCase {
+    enum Renderer { case reality, sceneKit }
+
+    final class Model: ObservableObject {
+        @Published var path: [Int] = []
+        @Published var mood: YojiRigView.Mood = .idle
+        var appeared = 0
+        var disappeared = 0
+    }
+
+    final class Failures { var errors: [Error] = [] }
+
+    final class RealityGate {
+        var calls = 0
+        private var waiting: [CheckedContinuation<Entity, Error>] = []
+        func load(_ url: URL) async throws -> Entity {
+            calls += 1
+            return try await withCheckedThrowingContinuation { waiting.append($0) }
+        }
+        func finish(_ result: Result<Entity, Error>) {
+            waiting.forEach { $0.resume(with: result) }
+            waiting = []
+        }
+    }
+
+    final class SceneGate: @unchecked Sendable {
+        private let lock = NSLock()
+        private let ready = DispatchSemaphore(value: 0)
+        private var result: Result<SCNScene, Error>?
+        private var released = false
+        func load(_ url: URL) throws -> SCNScene {
+            ready.wait()
+            ready.signal()
+            lock.lock(); defer { lock.unlock() }
+            return try result!.get()
+        }
+        func finish(_ result: Result<SCNScene, Error>) {
+            lock.lock()
+            guard !released else { lock.unlock(); return }
+            released = true
+            self.result = result
+            lock.unlock()
+            ready.signal()
+        }
+    }
+
+    struct Root: View {
+        @ObservedObject var model: Model
+        let renderer: Renderer
+        let clips: (YojiRigView.Mood) -> Yoji3DClipContext
+        let url = URL(fileURLWithPath: "/reappear.usdz")
+
+        /// A tab switch keeps the Yoji tab's `@State` while firing disappear and appear, like a NavigationStack push
+        /// and pop; a push in a headless macOS test window fires neither, so the simulator harness covers that one.
+        var body: some View {
+            TabView(selection: Binding(get: { model.path.isEmpty ? 0 : 1 }, set: { model.path = $0 == 0 ? [] : [1] })) {
+                Group {
+                    switch renderer {
+                    case .reality: Yoji3DRealityView(url: url, clips: clips(model.mood))
+                    case .sceneKit: Yoji3DSceneKitView(url: url, clips: clips(model.mood))
+                    }
+                }
+                .frame(width: 160, height: 160)
+                .onAppear { model.appeared += 1 }
+                .onDisappear { model.disappeared += 1 }
+                .tabItem { Text("Yoji") }
+                .tag(0)
+                Text("pushed").tabItem { Text("Other") }.tag(1)
+            }
+        }
+    }
+
+    private var windows: [NSWindow] = []
+    private var restore: [() -> Void] = []
+    private var realityGate = RealityGate()
+    private var sceneGate = SceneGate()
+
+    override func setUp() async throws {
+        let cache = Yoji3DModelCache.shared, duration = Yoji3DMountDeadline.defaultDuration
+        let played = Yoji3DRealityHost.playedFramesBeforeReveal, posed = Yoji3DSceneHost.posedFramesBeforeReveal
+        let loadScene = Yoji3DSceneKitView.loadScene, unrenderable = Yoji3DSceneStage.knownUnrenderable
+        restore = [{
+            Yoji3DModelCache.shared = cache
+            Yoji3DMountDeadline.defaultDuration = duration
+            Yoji3DRealityHost.playedFramesBeforeReveal = played
+            Yoji3DSceneHost.posedFramesBeforeReveal = posed
+            Yoji3DSceneKitView.loadScene = loadScene
+            Yoji3DSceneStage.knownUnrenderable = unrenderable
+        }]
+        let realityGate = RealityGate(), sceneGate = SceneGate()
+        self.realityGate = realityGate
+        self.sceneGate = sceneGate
+        Yoji3DModelCache.shared = Yoji3DModelCache { try await realityGate.load($0) }
+        Yoji3DSceneKitView.loadScene = { try sceneGate.load($0) }
+        Yoji3DSceneStage.knownUnrenderable = false
+        Yoji3DRealityHost.created = 0
+        Yoji3DSceneHost.created = 0
+    }
+
+    override func tearDown() async throws {
+        sceneGate.finish(.failure(CancellationError()))
+        realityGate.finish(.failure(CancellationError()))
+        windows.forEach { $0.orderOut(nil) }
+        windows = []
+        restore.forEach { $0() }
+    }
+
+    private static func syntheticScene() -> SCNScene {
+        let scene = SCNScene()
+        let node = SCNNode(geometry: SCNSphere(radius: 1))
+        let bob = CABasicAnimation(keyPath: "position.y")
+        bob.fromValue = 0
+        bob.toValue = 1
+        bob.duration = 8
+        node.addAnimation(SCNAnimation(caAnimation: bob), forKey: "bob")
+        scene.rootNode.addChildNode(node)
+        return scene
+    }
+
+    private func mount(_ renderer: Renderer, _ model: Model, _ failures: Failures) throws {
+        let manifest = try Yoji3DClipManifest.load()
+        let root = Root(model: model, renderer: renderer) { mood in
+            Yoji3DClipContext(
+                driver: Yoji3DClipDriver(manifest: manifest, mood: mood), cheerTaps: 0,
+                placeholder: Yoji3DStaticView(mood: mood, size: 160, interactive: false, label: ""),
+                showsPlaceholder: false, onFailure: { failures.errors.append($0) }
+            )
+        }
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 320, height: 320), styleMask: [.titled], backing: .buffered, defer: false)
+        window.contentViewController = NSHostingController(rootView: root)
+        window.orderFrontRegardless()
+        windows.append(window)
+    }
+
+    private func release(_ renderer: Renderer, success: Bool) throws {
+        switch renderer {
+        case .reality:
+            realityGate.finish(success ? .success(try Entity.load(contentsOf: XCTUnwrap(Yoji3DResources.fluffyModelURL))) : .failure(CocoaError(.fileReadCorruptFile)))
+        case .sceneKit:
+            sceneGate.finish(success ? .success(Self.syntheticScene()) : .failure(CocoaError(.fileReadCorruptFile)))
+        }
+    }
+
+    private func created(_ renderer: Renderer) -> Int { renderer == .reality ? Yoji3DRealityHost.created : Yoji3DSceneHost.created }
+
+    private func container() -> Yoji3DLiveContainer? {
+        func find(_ view: NSView) -> Yoji3DLiveContainer? {
+            if let found = view as? Yoji3DLiveContainer { return found }
+            for child in view.subviews { if let found = find(child) { return found } }
+            return nil
+        }
+        return windows.last?.contentView.flatMap(find)
+    }
+
+    private func attachedPose(_ renderer: Renderer) -> Int? {
+        guard let live = container()?.live else { return nil }
+        switch renderer {
+        case .reality: return ((live as? MTKView)?.delegate as? Yoji3DRealityHost)?.poseGeneration
+        case .sceneKit: return ((live as? SCNView)?.delegate as? Yoji3DSceneHost)?.poseGeneration
+        }
+    }
+
+    @discardableResult
+    private func until(_ seconds: Double, _ condition: () -> Bool) async -> Bool {
+        let end = Date().addingTimeInterval(seconds)
+        while !condition() {
+            if Date() > end { return false }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return true
+    }
+
+    private func pushAndPop(_ model: Model) async {
+        let appeared = model.appeared, disappeared = model.disappeared
+        model.path = [1]
+        await until(2) { model.disappeared > disappeared }
+        model.path = []
+        await until(2) { model.appeared > appeared }
+        XCTAssertGreaterThan(model.disappeared, disappeared, "the push hid the root")
+        XCTAssertGreaterThan(model.appeared, appeared, "the pop showed the root again")
+    }
+
+    private func popBeforeLoadRearmsTheDeadline(_ renderer: Renderer) async throws {
+        Yoji3DMountDeadline.defaultDuration = .milliseconds(1500)
+        let model = Model(), failures = Failures()
+        try mount(renderer, model, failures)
+        try await Task.sleep(for: .milliseconds(200))
+        await pushAndPop(model)
+        await until(4) { !failures.errors.isEmpty }
+        try await Task.sleep(for: .milliseconds(500))
+        XCTAssertEqual(failures.errors.count, 1, "returning before the load still falls back once at the deadline")
+        XCTAssertEqual(created(renderer), 0)
+    }
+
+    private func popAfterHostBeforeFirstDrawKeepsTheHost(_ renderer: Renderer) async throws {
+        Yoji3DMountDeadline.defaultDuration = .milliseconds(2500)
+        Yoji3DRealityHost.playedFramesBeforeReveal = 100_000
+        Yoji3DSceneHost.posedFramesBeforeReveal = 100_000
+        let model = Model(), failures = Failures()
+        try mount(renderer, model, failures)
+        try await Task.sleep(for: .milliseconds(100))
+        try release(renderer, success: true)
+        let met1 = await until(4) { created(renderer) == 1 }
+        XCTAssertTrue(met1)
+        await pushAndPop(model)
+        XCTAssertEqual(created(renderer), 1, "a reappearing view keeps its host instead of loading a second one")
+        await until(5) { !failures.errors.isEmpty }
+        try await Task.sleep(for: .milliseconds(500))
+        XCTAssertEqual(failures.errors.count, 1, "an unrevealed host returning from a push is still bounded by one deadline")
+    }
+
+    private func popAfterRevealKeepsMoodsOnTheAttachedHost(_ renderer: Renderer) async throws {
+        let model = Model(), failures = Failures()
+        try mount(renderer, model, failures)
+        try release(renderer, success: true)
+        guard await until(8, { container()?.isRevealed == true }) else {
+            throw XCTSkip("this test window never drew a frame, so the reveal case is left to the simulator harness")
+        }
+        await pushAndPop(model)
+        XCTAssertEqual(created(renderer), 1)
+        let before = try XCTUnwrap(attachedPose(renderer))
+        model.mood = .cheer
+        let met2 = await until(3) { (attachedPose(renderer) ?? 0) > before }
+        XCTAssertTrue(met2, "a mood after the pop drives the host on screen")
+        XCTAssertTrue(failures.errors.isEmpty)
+    }
+
+    private func lateResultsAfterTheDeadlineAreDropped(_ renderer: Renderer, success: Bool) async throws {
+        Yoji3DMountDeadline.defaultDuration = .milliseconds(500)
+        let model = Model(), failures = Failures()
+        try mount(renderer, model, failures)
+        let met3 = await until(3) { failures.errors.count == 1 }
+        XCTAssertTrue(met3)
+        try release(renderer, success: success)
+        try await Task.sleep(for: .milliseconds(800))
+        XCTAssertEqual(failures.errors.count, 1, "a late \(success ? "success" : "error") never fails twice")
+        XCTAssertEqual(created(renderer), 0, "a late load never mounts")
+    }
+
+    func testRealityPopBeforeLoadRearmsTheDeadline() async throws { try await popBeforeLoadRearmsTheDeadline(.reality) }
+    func testSceneKitPopBeforeLoadRearmsTheDeadline() async throws { try await popBeforeLoadRearmsTheDeadline(.sceneKit) }
+    func testRealityPopAfterHostBeforeFirstDrawKeepsTheHost() async throws { try await popAfterHostBeforeFirstDrawKeepsTheHost(.reality) }
+    func testSceneKitPopAfterHostBeforeFirstDrawKeepsTheHost() async throws { try await popAfterHostBeforeFirstDrawKeepsTheHost(.sceneKit) }
+    func testRealityPopAfterRevealKeepsMoodsOnTheAttachedHost() async throws { try await popAfterRevealKeepsMoodsOnTheAttachedHost(.reality) }
+    func testSceneKitPopAfterRevealKeepsMoodsOnTheAttachedHost() async throws { try await popAfterRevealKeepsMoodsOnTheAttachedHost(.sceneKit) }
+    func testRealityLateSuccessAndErrorAreDropped() async throws {
+        try await lateResultsAfterTheDeadlineAreDropped(.reality, success: true)
+        try await tearDown(); try await setUp()
+        try await lateResultsAfterTheDeadlineAreDropped(.reality, success: false)
+    }
+    func testSceneKitLateSuccessAndErrorAreDropped() async throws {
+        try await lateResultsAfterTheDeadlineAreDropped(.sceneKit, success: true)
+        try await tearDown(); try await setUp()
+        try await lateResultsAfterTheDeadlineAreDropped(.sceneKit, success: false)
+    }
+}
+#endif
