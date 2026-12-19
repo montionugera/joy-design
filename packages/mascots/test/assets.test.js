@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
@@ -27,6 +28,26 @@ test('70 WebP pictures: every character x pose x 1x/2x, right size, alpha kept',
   }
   assert.strictEqual(fs.readdirSync(assets).filter((f) => f.endsWith('.webp') && !f.startsWith('yoji-fluffy-') && !f.startsWith('yoji-velvet-')).length, 70);
   assert.ok(total < 2 * 1024 * 1024, `all pictures together are ${total} bytes, spec estimate is under 2 MB`);
+});
+
+const MOUTHLESS_YOJI_2D_SHA256 = {
+  'yoji-cheer.webp': 'c6bcb0f8b6c893584e5c14f6cccf5e27771336a10d2aa74dee906a97eaaedb87',
+  'yoji-cheer@2x.webp': '0001c488507c9ef4b280c47115f9025774bed95a8c4c97ef4c2f7cc36cd22bc5',
+  'yoji-idle.webp': '17f89dc91bd4a0c21a91e4a7752042ef8b580941ee08fc1bbc8c22213068078b',
+  'yoji-idle@2x.webp': '44e75ab3a484d731e2c32bf547108ac362b6f437a35540e1d37469f307dde701',
+  'yoji-sleepy.webp': 'f20aca58b3c05ae1384f17d9d873b76bbd717d71110aac4a8f151147f4543409',
+  'yoji-sleepy@2x.webp': 'c485956ed68d4a91588a0c5127cdf8ecbeb4fe39891e7e97b17d3d055f4c702f',
+  'yoji-thinking.webp': '9edd7c6174a995c883da3202ebd7fec268b2d89c42b2d4e550cb565dca3c9322',
+  'yoji-thinking@2x.webp': 'a2bd2fec4ee2c9e4aaa36a52ff60a7178179287bc8d2291e7daee969dbc2cd5d',
+  'yoji-try-again.webp': 'd3ad96ff6a132b802e3988da322df39491ccc8e7ccbb67d0dd22b7fd078d4a92',
+  'yoji-try-again@2x.webp': 'ebf49f07856bd15d21f52b3b4317d92d2ee9d67fd5a2f665a30a1ebce6bc0186',
+};
+
+test('10 mouthless 2D Yoji WebPs match the Umi-verified SHA-256 digests (F-130)', () => {
+  for (const [name, expected] of Object.entries(MOUTHLESS_YOJI_2D_SHA256)) {
+    const digest = crypto.createHash('sha256').update(fs.readFileSync(path.join(assets, name))).digest('hex');
+    assert.strictEqual(digest, expected, `${name} SHA-256 mismatch`);
+  }
 });
 
 test('assets.js maps all 70 pictures to bundler URLs (the .webp import stub in helpers.js stands in for Vite)', async () => {
