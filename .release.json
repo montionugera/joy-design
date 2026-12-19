@@ -1,10 +1,10 @@
 {
   "version": "3.45",
-  "in_progress": true,
+  "in_progress": false,
   "started_at": "2026-12-19T09:40:16.544943+00:00",
   "started_by": "claude-a6c35399",
-  "last_promoted_at": "2026-12-14T09:29:01.599278+00:00",
-  "last_promoted_version": "3.44",
+  "last_promoted_at": "2026-12-19T11:15:42.503973+00:00",
+  "last_promoted_version": "3.45",
   "gate_cache": {
     "enabled": true,
     "ttl_hours": 24
