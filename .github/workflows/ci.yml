@@ -35,6 +35,8 @@ jobs:
   # ── Detect what changed ───────────────────────────────────
   changes:
     name: 🔍 Detect changes
+    # Fork PRs must not run their code on our self-hosted runners; skipping here also skips resolve-docs.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ${{ fromJSON(vars.CI_RUNNER || '["self-hosted","linux"]') }}
     outputs:
       app: ${{ steps.filter.outputs.app }}
@@ -137,12 +139,13 @@ jobs:
     needs: [changes, resolve-docs, reuse-gate]
     # Run if app changes, or on PR, or if manually triggered, or if full run. A push to main whose tree already
     # passed Gate 1 on its PR (reuse-gate) skips it. !cancelled() lets the job run when reuse-gate was skipped.
+    # It also lets the job run when changes was skipped (fork PR), so changes must be checked for success.
     if: |
       !cancelled() && !failure() && (
         github.event_name == 'workflow_dispatch' ||
         needs.changes.outputs.app == 'true' ||
         github.event_name == 'pull_request'
-      ) && needs.reuse-gate.outputs.reuse != 'true'
+      ) && needs.reuse-gate.outputs.reuse != 'true' && needs.changes.result == 'success'
     steps:
       # Full history: publish-contract.test.mjs checks each package's version bump against its source commits.
       - name: Checkout

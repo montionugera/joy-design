@@ -34,3 +34,17 @@ test('only the allowlisted light jobs run on ubuntu-latest; every other job uses
 test('no workflow job runs on a GitHub-hosted macOS or Windows computer', () => {
   for (const [id, runsOn] of jobs) assert.doesNotMatch(String(runsOn), /macos-|windows-/, id);
 });
+
+test('a fork pull request is skipped before it reaches a self-hosted runner', () => {
+  const ci = fs.readFileSync(path.join(dir, 'ci.yml'), 'utf8');
+  const job = (name) => ci.split(new RegExp(`^  ${name}:$`, 'm'))[1].split(/^ {2}[\w-]+:$/m)[0];
+  assert.match(
+    job('changes'),
+    /^ {4}if: github\.event_name != 'pull_request' \|\| github\.event\.pull_request\.head\.repo\.full_name == github\.repository$/m,
+  );
+  // build uses !failure(), which a skipped need passes, so it must require changes to have succeeded.
+  assert.match(job('build'), /\) && needs\.reuse-gate\.outputs\.reuse != 'true' && needs\.changes\.result == 'success'\n/);
+  // resolve-docs stays skipped only while its if: has no status function (GitHub then implies success()).
+  assert.match(job('resolve-docs'), /^ {4}needs: changes$/m);
+  assert.doesNotMatch(job('resolve-docs'), /(always|cancelled|failure)\(\)/);
+});
