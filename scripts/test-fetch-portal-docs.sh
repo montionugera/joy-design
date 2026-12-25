@@ -23,6 +23,7 @@ head -c 60 "$fx/good.tgz" > "$fx/corrupt.tgz"
 cat > "$fx/bin/gh" <<'STUB'
 #!/usr/bin/env bash
 echo "$*" >> "$FAKE_GH_LOG"
+echo "${GH_TOKEN:-}" >> "$FAKE_GH_LOG.token"
 case "${FAKE_GH_MODE:-ok}" in
   notfound) echo "release not found" >&2; exit 1 ;;
   forbidden) echo "HTTP 403: Resource not accessible" >&2; exit 1 ;;
@@ -46,9 +47,9 @@ STUB
 chmod +x "$fx/bin/gh" "$fx/bin/cp"
 run() { # run <archive> <tag> [VAR=value...] -> sets $code, $out; bundle starts as an "old" snapshot
   local archive="$1" tag="$2"; shift 2
-  rm -rf "$fx/bundle" "$fx/count" "$fx/log" "$fx/ghout"; mkdir -p "$fx/bundle"; echo old > "$fx/bundle/index.html"
+  rm -rf "$fx/bundle" "$fx/count" "$fx/log" "$fx/log.token" "$fx/ghout"; mkdir -p "$fx/bundle"; echo old > "$fx/bundle/index.html"
   set +e
-  out=$(env PATH="$fx/bin:$PATH" GH_TOKEN=fake FAKE_GH_ARCHIVE="$fx/$archive.tgz" FAKE_GH_LOG="$fx/log" FAKE_GH_COUNT="$fx/count" \
+  out=$(env -u CLI_DOCS_READ_TOKEN PATH="$fx/bin:$PATH" GH_TOKEN=fake FAKE_GH_ARCHIVE="$fx/$archive.tgz" FAKE_GH_LOG="$fx/log" FAKE_GH_COUNT="$fx/count" \
     PORTAL_DOCS_BUNDLE_DIR="$fx/bundle" PORTAL_DOCS_RETRY_DELAY=0 GITHUB_OUTPUT="$fx/ghout" "$@" bash "$repo_root/scripts/fetch-portal-docs.sh" "${FETCH_REPO:-montionugera/cli-state-handler}" "${FETCH_NAME:-cli-state-handler}" $tag 2>&1)
   code=$?; set -e
 }
@@ -206,6 +207,30 @@ ok malformed_repo_rejected
 FETCH_NAME=../escape run good v0.2.0
 [ "$code" != 0 ] && echo "$out" | grep -q 'bundle name' && untouched && [ ! -e "$fx/log" ] || die malformed_bundle_name_rejected
 ok malformed_bundle_name_rejected
+
+# CLI_DOCS_READ_TOKEN replaces GH_TOKEN for cli-state-handler only; neither is ever printed.
+used() { sort -u "$fx/log.token" | tr '\n' ' '; }
+quiet() { ! echo "$out" | grep -qE 'gh-sekrit|docs-sekrit'; }
+
+run good "" GH_TOKEN=gh-sekrit CLI_DOCS_READ_TOKEN=docs-sekrit
+[ "$code" = 0 ] && [ "$(used)" = 'docs-sekrit ' ] && quiet || die cli_repo_uses_docs_read_token
+ok cli_repo_uses_docs_read_token
+
+run good v0.2.0 GH_TOKEN= CLI_DOCS_READ_TOKEN=docs-sekrit
+[ "$code" = 0 ] && [ "$(used)" = 'docs-sekrit ' ] && quiet || die cli_repo_needs_only_docs_read_token
+ok cli_repo_needs_only_docs_read_token
+
+run good v0.2.0 GH_TOKEN=gh-sekrit CLI_DOCS_READ_TOKEN=
+[ "$code" = 0 ] && [ "$(used)" = 'gh-sekrit ' ] && quiet || die empty_docs_read_token_falls_back_to_gh_token
+ok empty_docs_read_token_falls_back_to_gh_token
+
+FETCH_REPO=montionugera/node-server-decorator FETCH_NAME=server-decorator run good "" GH_TOKEN=gh-sekrit CLI_DOCS_READ_TOKEN=docs-sekrit
+[ "$code" = 0 ] && [ "$(used)" = 'gh-sekrit ' ] && quiet || die other_repo_never_uses_docs_read_token
+ok other_repo_never_uses_docs_read_token
+
+run good v0.2.0 GH_TOKEN=gh-sekrit CLI_DOCS_READ_TOKEN=docs-sekrit FAKE_GH_MODE=forbidden
+[ "$code" != 0 ] && quiet || die errors_never_print_tokens
+ok errors_never_print_tokens
 
 [ "$(git -C "$repo_root" status --porcelain apps/)" = "$before" ] || die no_work_files_left_in_repo
 ok no_work_files_left_in_repo

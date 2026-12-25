@@ -317,12 +317,14 @@ test('the built-in token and NODE_AUTH_TOKEN are used only where intended', () =
   // Both spellings name the same token.
   assert.strictEqual(count(code, /secrets\.GITHUB_TOKEN/g), 2, 'secrets.GITHUB_TOKEN is used only in the GitHub Packages publish and verify steps');
   assert.strictEqual(count(code, /github\.token/g), 1, 'github.token is used only by the gate');
-  assert.strictEqual(count(code, /\bsecrets\./g), 2, 'no stored secret is used');
+  assert.strictEqual(count(code, /\bsecrets\./g), 3, 'the only stored secret is CLI_DOCS_READ_TOKEN');
   assert.strictEqual(count(jobs.build, /secrets\.GITHUB_TOKEN/g), 0, 'the build job must not use secrets.GITHUB_TOKEN');
   assert.strictEqual(count(jobs.publish, /github\.token/g), 0, 'the publish job must not use github.token');
 
   const gate = step(buildSteps, (s) => s.block.includes('scripts/integration.sh'), 'gate');
   assert.ok(gate.block.includes('GH_TOKEN: ${{ github.token }}'), 'the gate downloads the portal docs with the read-only token');
+  assert.ok(gate.block.includes('CLI_DOCS_READ_TOKEN: ${{ secrets.CLI_DOCS_READ_TOKEN }}'), 'the gate reads the private cli docs');
+  assert.strictEqual(count(code, /secrets\.CLI_DOCS_READ_TOKEN/g), 1, 'no other step gets the docs token');
   const githubPublish = step(publishSteps, (s) => s.name.startsWith('Publish to GitHub Packages'), 'GitHub Packages publish');
   const verify = step(publishSteps, (s) => s.name.startsWith('Verify'), 'verify');
   for (const s of [githubPublish, verify]) {

@@ -58,8 +58,7 @@ test('build-push-image never runs on pull requests', () => {
   assert.ok(!cond.includes('pull_request'));
 });
 
-test('fetch step uses the built-in github.token as GH_TOKEN and no personal secret remains', () => {
-  assert.ok(!ci.includes('CLI_DOCS_READ_TOKEN'), 'the personal secret must no longer be referenced');
+test('fetch step uses the built-in github.token as GH_TOKEN', () => {
   const hits = ci.split('\n').filter((l) => l.includes('github.token'));
   assert.strictEqual(hits.length, 4, 'resolve step, fetch step, the Gate 1 step and the reuse-gate lookup only in ci.yml');
   for (const h of hits) assert.match(h, /^\s*GH_TOKEN: \$\{\{ github\.token \}\}/);
@@ -156,6 +155,27 @@ test('every workflow step running the gate scripts provides GH_TOKEN via env', (
     }
   }
   assert.ok(seen >= 3, `expected at least 3 gate steps, saw ${seen}`);
+});
+
+const DOCS_TOKEN_LINE = 'CLI_DOCS_READ_TOKEN: ${{ secrets.CLI_DOCS_READ_TOKEN }}';
+
+test('every fetching step gets CLI_DOCS_READ_TOKEN through env: and it appears nowhere else', () => {
+  const dir = path.join(root, '.github/workflows');
+  let seen = 0;
+  for (const f of fs.readdirSync(dir).filter((f) => /\.ya?ml$/.test(f))) {
+    const text = fs.readFileSync(path.join(dir, f), 'utf8');
+    for (const step of workflowSteps(text)) {
+      const at = step.search(/^\s*(- )?run:/m);
+      if (at < 0 || !/(precheck|integration|assemble-portal|fetch-portal-docs)\.sh/.test(step.slice(at))) continue;
+      seen++;
+      const env = step.match(/\n( +)env:\n((?:\1 +.*\n?)+)/)?.[2] ?? '';
+      assert.ok(env.split('\n').some((l) => l.trim().startsWith(DOCS_TOKEN_LINE)), `${f}: ${step.trim().split('\n')[0]} needs ${DOCS_TOKEN_LINE}`);
+    }
+    for (const line of text.split('\n').filter((l) => l.includes('CLI_DOCS_READ_TOKEN'))) {
+      assert.strictEqual(line.trim(), DOCS_TOKEN_LINE, `${f}: the secret may only be an env: value`);
+    }
+  }
+  assert.strictEqual(seen, 4, 'resolve-docs, Gate 1, image fetch and publish gate');
 });
 
 test('the Gate 1 step in ci.yml passes both tags so the gate checks the shipped docs versions', () => {
