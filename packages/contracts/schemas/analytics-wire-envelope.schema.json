@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://joymify.com/schemas/analytics-wire-envelope.schema.json",
+  "title": "JoySignal Analytics Wire Envelope",
+  "description": "1:1 wire contract for joy-signal POST /v1/events (MAX_EVENTS=100, BODY_LIMIT=65536 bytes, SDK safe cap=60000 UTF-8 bytes).",
+  "type": "object",
+  "required": ["app", "consent", "events"],
+  "additionalProperties": false,
+  "properties": {
+    "app": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{1,63}$"
+    },
+    "consent": {
+      "type": "string",
+      "enum": ["granted", "denied", "unknown"]
+    },
+    "sent_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "events": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "required": ["event_id", "name", "occurred_at", "subject"],
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^([a-z][a-z0-9_]{1,63}|\\$exposure)$"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "subject": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "anon_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "user_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              }
+            }
+          },
+          "path": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "utm": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "source": { "type": "string", "maxLength": 256 },
+              "medium": { "type": "string", "maxLength": 256 },
+              "campaign": { "type": "string", "maxLength": 256 },
+              "term": { "type": "string", "maxLength": 256 },
+              "content": { "type": "string", "maxLength": 256 }
+            }
+          },
+          "props": {
+            "type": "object",
+            "maxProperties": 20,
+            "propertyNames": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "additionalProperties": {
+              "oneOf": [
+                { "type": "string", "maxLength": 256 },
+                { "type": "number" },
+                { "type": "boolean" }
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

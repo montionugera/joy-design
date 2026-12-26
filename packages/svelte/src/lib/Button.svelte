@@ -17,6 +17,8 @@
     children?: Snippet;
     class?: string;
     ref?: HTMLButtonElement | null;
+    track?: string;
+    trackProps?: Record<string, string | number | boolean>;
   }
 
   let {
@@ -34,8 +36,19 @@
     children,
     class: className = '',
     ref = $bindable(null),
+    track,
+    trackProps,
     ...rest
   }: Props = $props();
+
+  const trackPropsJson = $derived.by(() => {
+    try {
+      return trackProps ? JSON.stringify(trackProps) : undefined;
+    } catch {
+      // Circular or BigInt values from untyped callers: omit the attribute, never break render
+      return undefined;
+    }
+  });
 </script>
 
 <button
@@ -44,6 +57,8 @@
   class="joy-button joy-button--{variant} joy-button--{size} {loading ? 'joy-button--loading' : ''} {block ? 'joy-button--block' : ''} {iconOnly ? 'joy-button--icon-only' : ''} {className}"
   disabled={disabled || loading}
   aria-busy={loading || undefined}
+  data-track={track || undefined}
+  data-track-props={trackPropsJson}
   {onclick}
   {...rest}
 >

@@ -1,0 +1,435 @@
+package com.joymify.analytics
+
+import java.io.File
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+
+private fun checkEq(actual: Any?, expected: Any?, msg: String) {
+    if (actual != expected) {
+        throw AssertionError("$msg\n  expected: $expected\n  actual:   $actual")
+    }
+}
+
+private fun checkTrue(cond: Boolean, msg: String) {
+    if (!cond) throw AssertionError(msg)
+}
+
+fun main() {
+    testBC1PiiFixtures()
+    testBC2ByteCapUnicode()
+    testBC3ConsentAndScrubbing()
+    testBC4RetryQueueCapAndOffCallerThread()
+    testServerOnlyEventsAndUiWrappers()
+    testThrowingTransportIsFailSilent()
+    testExecutorOwnership()
+    println("ALL KOTLIN JOY-ANALYTICS TESTS PASSED")
+}
+
+private fun testBC1PiiFixtures() {
+    val fixtureFile = File("packages/contracts/schemas/analytics-pii-fixtures.json")
+    checkTrue(fixtureFile.exists(), "Missing shared fixture file: ${fixtureFile.absolutePath}")
+    val text = fixtureFile.readText(Charsets.UTF_8)
+
+    // Verify fixture-driven forbidden exact + compound keys
+    val forbiddenKeys = listOf(
+        "email", "e_mail", "phone", "tel", "Tel", "name", "first_name", "last_name",
+        "address", "password", "passwd", "token", "secret", "ssn", "card", "credit_card",
+        "iban", "ip", "ua", "user_agent", "useragent", "authorization", "cookie",
+        "client_ip", "user_email", "contact_e_mail", "mobile_phone", "admin_password",
+        "passwd_reset", "api_token", "client_secret", "ip_address", "email_hash",
+        "secret_key", "token_id"
+    )
+    for (k in forbiddenKeys) {
+        checkTrue(text.contains("\"$k\"") || k == "Tel", "Key $k should be represented in fixtures")
+        val out = JoyAnalyticsSanitizer.sanitizeProps(mapOf(k to "safe", "plan" to "pro"))
+        checkEq(out, mapOf("plan" to AnalyticsPropValue.StringVal("pro")), "Expected forbidden key '$k' dropped")
+    }
+
+    // Full BC1 matrix matching analytics-pii-fixtures.json
+    val input = linkedMapOf<String, Any?>(
+        "first_name" to "Jane",
+        "last_name" to "Doe",
+        "client_ip" to "192.168.1.42",
+        "Tel" to "+66812345678",
+        "Email" to "jane@example.com",
+        "user_agent" to "Mozilla/5.0",
+        "api_token" to "tok_12345",
+        "client_secret" to "sec_abc",
+        "contact_note" to "Call 081-234-5678",
+        "host_v6" to "2001:0db8:85a3:0000:0000:8a2e:0370:7334",
+        "host_v6_short" to "2001:db8::1",
+        "host_v4" to "10.0.0.42",
+        "auth_blob" to "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U",
+        "header_val" to "Bearer abc123.def456-xyz",
+        "mail_text" to "Reach jane.doe+1@example.co.th today",
+        "dial_text" to "+14155552671",
+        "null_byte_val" to "clean\u0000value",
+        "jane@example.com" to "should_drop_key_with_pii",
+        "equipment_type" to "racket",
+        "plan" to "pro",
+        "count" to 3,
+        "enabled" to true
+    )
+    val expected = linkedMapOf<String, AnalyticsPropValue>(
+        "contact_note" to AnalyticsPropValue.StringVal("Call [redacted]"),
+        "host_v6" to AnalyticsPropValue.StringVal("[redacted]"),
+        "host_v6_short" to AnalyticsPropValue.StringVal("[redacted]"),
+        "host_v4" to AnalyticsPropValue.StringVal("[redacted]"),
+        "auth_blob" to AnalyticsPropValue.StringVal("[redacted]"),
+        "header_val" to AnalyticsPropValue.StringVal("[redacted]"),
+        "mail_text" to AnalyticsPropValue.StringVal("Reach [redacted] today"),
+        "dial_text" to AnalyticsPropValue.StringVal("[redacted]"),
+        "null_byte_val" to AnalyticsPropValue.StringVal("cleanvalue"),
+        "equipment_type" to AnalyticsPropValue.StringVal("racket"),
+        "plan" to AnalyticsPropValue.StringVal("pro"),
+        "count" to AnalyticsPropValue.NumberVal(3.0),
+        "enabled" to AnalyticsPropValue.BoolVal(true)
+    )
+    checkEq(JoyAnalyticsSanitizer.sanitizeProps(input), expected, "BC1 prop sanitization mismatch")
+
+    for ((raw, exp) in fixtureCases(text, "path_cases")) {
+        checkEq(JoyAnalyticsSanitizer.sanitizePath(raw), exp, "BC1 path sanitization mismatch for $raw")
+    }
+    for ((raw, exp) in fixtureCases(text, "subject_cases")) {
+        checkEq(JoyAnalyticsSanitizer.sanitizeSubjectId(raw), exp, "Subject ID sanitization mismatch for $raw")
+    }
+    for ((raw, exp) in fixtureCases(text, "pii_value_cases")) {
+        checkEq(JoyAnalyticsSanitizer.containsPiiValue(raw).toString(), exp, "PII detection mismatch for $raw")
+    }
+}
+
+/** Reads the flat {id, input, expected} cases of one fixture section (no JSON parser in this container). */
+private fun fixtureCases(text: String, section: String): List<Pair<String, String?>> {
+    val body = text.substringAfter("\"$section\": [").substringBefore("\n  ]")
+    val cases = Regex("\"input\":\\s*\"([^\"]*)\",\\s*\"expected\":\\s*(?:\"([^\"]*)\"|(\\w+))").findAll(body).map { m ->
+        val literal = m.groupValues[3]
+        val expected = if (literal.isEmpty()) m.groupValues[2] else literal.takeIf { it != "null" }
+        m.groupValues[1].replace("\\u0000", "\u0000") to expected
+    }.toList()
+    checkTrue(cases.isNotEmpty(), "No cases parsed for $section")
+    checkEq(cases.size, Regex("\"id\":").findAll(body).count(), "Every $section case must parse")
+    return cases
+}
+
+private fun testBC2ByteCapUnicode() {
+    val sent = mutableListOf<AnalyticsEnvelope>()
+    val exec = Executors.newSingleThreadExecutor()
+    try {
+        val client = JoyAnalyticsClient(
+            app = "joy-coach",
+            transports = listOf(object : AnalyticsTransport {
+                override fun send(envelope: AnalyticsEnvelope): TransportResult {
+                    sent.add(envelope)
+                    return TransportResult(ok = true, status = 202)
+                }
+            }),
+            initialConsent = ConsentState.GRANTED,
+            initialAnonId = "anon-kt",
+            executor = exec
+        )
+
+        val thaiVal = "ก".repeat(250)
+        val bigProps = linkedMapOf<String, Any?>()
+        for (i in 0 until 20) {
+            bigProps["prop_$i"] = thaiVal
+        }
+
+        var rawBytes = 0
+        for (i in 0 until 15) {
+            val props = LinkedHashMap(bigProps)
+            props["prop_0"] = "${i}_${"ก".repeat(240)}"
+            val ev = client.track("feature_used", props, "/th/coach")
+            checkTrue(ev != null, "Expected valid Unicode event")
+            rawBytes += JoyAnalyticsSanitizer.utf8ByteLength(
+                JoyAnalyticsJson.encodeEnvelope(AnalyticsEnvelope("joy-coach", ConsentState.GRANTED, events = listOf(ev!!)))
+            )
+        }
+        checkTrue(rawBytes > 65_536, "Expected > 65536 total bytes, got $rawBytes")
+
+        client.flush().get(5, TimeUnit.SECONDS)
+        checkTrue(sent.size > 1, "Expected batch split into multiple envelopes")
+        var delivered = 0
+        for (env in sent) {
+            val bytes = JoyAnalyticsSanitizer.utf8ByteLength(JoyAnalyticsJson.encodeEnvelope(env))
+            checkTrue(bytes <= JoyAnalyticsSanitizer.SAFE_ENVELOPE_BYTES, "Envelope bytes $bytes > 60000")
+            delivered += env.events.size
+        }
+        checkEq(delivered, 15, "Expected all 15 events delivered")
+
+        // Single event exceeding cap dropped fail-silent
+        val smallSent = mutableListOf<AnalyticsEnvelope>()
+        val smallClient = JoyAnalyticsClient(
+            app = "joy-coach",
+            transports = listOf(object : AnalyticsTransport {
+                override fun send(envelope: AnalyticsEnvelope): TransportResult {
+                    smallSent.add(envelope)
+                    return TransportResult(ok = true, status = 202)
+                }
+            }),
+            initialConsent = ConsentState.GRANTED,
+            maxBatchBytes = 500,
+            executor = exec
+        )
+        checkEq(smallClient.track("feature_used", bigProps), null, "Oversized single event must be dropped")
+        smallClient.flush().get(5, TimeUnit.SECONDS)
+        checkEq(smallSent.size, 0, "No envelope should be sent for dropped event")
+    } finally {
+        exec.shutdownNow()
+    }
+}
+
+private fun testBC3ConsentAndScrubbing() {
+    val sent = mutableListOf<AnalyticsEnvelope>()
+    val exec = Executors.newSingleThreadExecutor()
+    try {
+        val client = JoyAnalyticsClient(
+            app = "joy-android",
+            transports = listOf(object : AnalyticsTransport {
+                override fun send(envelope: AnalyticsEnvelope): TransportResult {
+                    sent.add(envelope)
+                    return TransportResult(ok = true, status = 202)
+                }
+            }),
+            initialConsent = ConsentState.UNKNOWN,
+            initialAnonId = "anon-secret",
+            initialUserId = "usr-1",
+            initialUtm = UtmParams(source = "android", medium = "app"),
+            executor = exec
+        )
+
+        // unknown == denied
+        client.track("page_view", mapOf("step" to 1), "/")
+        client.flush().get(5, TimeUnit.SECONDS)
+        checkEq(sent.size, 1, "Expected 1 envelope")
+        checkEq(sent[0].consent, ConsentState.UNKNOWN, "Expected unknown consent")
+        checkEq(sent[0].events[0].utm, null, "utm must be omitted when unknown")
+        checkEq(sent[0].events[0].subject.anonId, null, "anon_id must be omitted when unknown")
+        checkEq(sent[0].events[0].subject.userId, "usr-1", "user_id should be kept")
+
+        // granted -> queue -> denied scrubs anon_id/utm
+        client.setConsent(ConsentState.GRANTED)
+        client.track("cta_click", mapOf("cta" to "hero"), "/home")
+        client.setConsent(ConsentState.DENIED)
+        client.flush().get(5, TimeUnit.SECONDS)
+        checkEq(sent.size, 2, "Expected 2nd envelope")
+        checkEq(sent[1].consent, ConsentState.DENIED, "Queued consent must downgrade to denied")
+        checkEq(sent[1].events[0].utm, null, "utm must be omitted when denied")
+        checkEq(sent[1].events[0].subject.anonId, null, "anon_id must be scrubbed on revoke")
+
+        // Never mix denied & granted; identify(null) clears user_id
+        client.identify(null)
+        client.track("page_view", mapOf("p" to "a"), "/a")
+        client.setConsent(ConsentState.GRANTED)
+        client.track("page_view", mapOf("p" to "b"), "/b")
+        client.flush().get(5, TimeUnit.SECONDS)
+        checkEq(sent.size, 4, "Must split denied and granted into separate envelopes")
+        checkEq(sent[2].consent, ConsentState.DENIED, "3rd envelope must be denied")
+        checkEq(sent[2].events[0].subject.userId, null, "identify(null) must clear user_id")
+        checkEq(sent[3].consent, ConsentState.GRANTED, "4th envelope must be granted")
+        checkEq(sent[3].events[0].utm, UtmParams(source = "android", medium = "app"), "utm should be present when granted")
+        checkEq(sent[3].events[0].subject.anonId, "anon-secret", "anon_id should be present when granted")
+
+        // joy-signal rejects any other root key (e.g. utm) with HTTP 422
+        for (env in sent) {
+            val json = JoyAnalyticsJson.encodeEnvelope(env)
+            val root = json.substringBefore("\"events\":[")
+            checkEq(
+                Regex("\"(\\w+)\":").findAll(root).map { it.groupValues[1] }.toList(),
+                listOf("app", "consent", "sent_at"),
+                "Unexpected envelope root keys"
+            )
+            checkTrue(json.endsWith("}]}"), "events must be the last root key")
+        }
+        checkTrue(
+            JoyAnalyticsJson.encodeEnvelope(sent[3]).substringAfter("\"events\":[")
+                .contains("\"utm\":{\"source\":\"android\",\"medium\":\"app\"}"),
+            "utm must be encoded inside events[]"
+        )
+    } finally {
+        exec.shutdownNow()
+    }
+}
+
+private fun testBC4RetryQueueCapAndOffCallerThread() {
+    val callerThreadId = Thread.currentThread().threadId()
+    val exec = Executors.newSingleThreadExecutor { r -> Thread(r, "test-io-thread") }
+    try {
+        val statuses = ArrayDeque(listOf(503, 429, 202))
+        val seenEventIds = mutableListOf<String>()
+        var transportThreadId: Long = -1L
+        var seenHeaders: Map<String, String> = emptyMap()
+
+        val httpTransport = JoySignalHttpTransport(
+            endpoint = "https://signal.joymify.com/v1/events",
+            signalKey = "sk_kt_test",
+            sender = { _, headers, body ->
+                transportThreadId = Thread.currentThread().threadId()
+                seenHeaders = headers
+                val json = String(body, Charsets.UTF_8)
+                val match = Regex("\"event_id\":\"([^\"]+)\"").find(json)
+                if (match != null) seenEventIds.add(match.groupValues[1])
+                if (statuses.isEmpty()) 202 else statuses.removeFirst()
+            }
+        )
+
+        val client = JoyAnalyticsClient(
+            app = "joy-android",
+            transports = listOf(httpTransport),
+            initialConsent = ConsentState.GRANTED,
+            baseRetryDelayMs = 1L,
+            executor = exec,
+            sleepFn = {}
+        )
+
+        val ev = client.track("button_click", mapOf("id" to "buy"))
+        checkTrue(ev != null, "Expected tracked event")
+        client.flush().get(5, TimeUnit.SECONDS)
+
+        checkTrue(transportThreadId != -1L && transportThreadId != callerThreadId, "Kotlin transport must never run on caller thread")
+        checkEq(seenHeaders["X-Signal-Key"], "sk_kt_test", "Missing X-Signal-Key header")
+        checkEq(seenHeaders["Origin"], null, "Native Kotlin transport must never send a spoofed Origin header")
+        checkEq(seenEventIds.size, 3, "Expected 3 attempts (503, 429, 202)")
+        checkEq(seenEventIds[0], ev!!.eventId, "event_id must be preserved on attempt 1")
+        checkEq(seenEventIds[1], ev.eventId, "event_id must be preserved on attempt 2")
+        checkEq(seenEventIds[2], ev.eventId, "event_id must be preserved on attempt 3")
+
+        // Non-retryable 400/403/413/422 drop without retry
+        for (code in listOf(400, 403, 413, 422)) {
+            var calls = 0
+            val dropTransport = JoySignalHttpTransport(
+                endpoint = "https://signal.joymify.com/v1/events",
+                signalKey = "sk_drop",
+                sender = { _, _, _ ->
+                    calls++
+                    code
+                }
+            )
+            val c = JoyAnalyticsClient(
+                app = "joy-android",
+                transports = listOf(dropTransport),
+                initialConsent = ConsentState.GRANTED,
+                baseRetryDelayMs = 1L,
+                executor = exec,
+                sleepFn = {}
+            )
+            c.track("button_click")
+            c.flush().get(5, TimeUnit.SECONDS)
+            checkEq(calls, 1, "HTTP $code must not be retried")
+        }
+
+        // Queue overflow: 350 -> capped <= 200
+        val capSent = mutableListOf<AnalyticsEnvelope>()
+        val capClient = JoyAnalyticsClient(
+            app = "joy-android",
+            transports = listOf(object : AnalyticsTransport {
+                override fun send(envelope: AnalyticsEnvelope): TransportResult {
+                    capSent.add(envelope)
+                    return TransportResult(ok = true, status = 202)
+                }
+            }),
+            initialConsent = ConsentState.GRANTED,
+            executor = exec
+        )
+        for (i in 0 until 350) {
+            capClient.track("button_click", mapOf("idx" to i))
+        }
+        checkEq(capClient.getQueueLength(), 200, "Queue must cap at 200")
+        capClient.flush().get(5, TimeUnit.SECONDS)
+        checkEq(capSent.sumOf { it.events.size }, 200, "Expected 200 events delivered")
+    } finally {
+        exec.shutdownNow()
+    }
+}
+
+private class RecordingTransport : AnalyticsTransport {
+    val events = mutableListOf<AnalyticsEvent>()
+    override fun send(envelope: AnalyticsEnvelope): TransportResult {
+        events.addAll(envelope.events)
+        return TransportResult(ok = true, status = 202)
+    }
+}
+
+private fun testServerOnlyEventsAndUiWrappers() {
+    val catalog = File("packages/contracts/schemas/analytics-event-catalog.json").readText(Charsets.UTF_8)
+    val serverOnly = Regex("\"(\\w+)\"")
+        .findAll(catalog.substringAfter("\"server_only_events\": [").substringBefore("]"))
+        .map { it.groupValues[1] }.toList()
+    checkTrue(serverOnly.isNotEmpty(), "No server-only events parsed from the catalog")
+
+    val transport = RecordingTransport()
+    val client = JoyAnalyticsClient(
+        app = "joy-android",
+        transports = listOf(transport),
+        initialConsent = ConsentState.GRANTED
+    )
+    try {
+        for (name in serverOnly) {
+            checkEq(client.track(name), null, "Server-only event $name must be dropped")
+        }
+        checkEq(client.getQueueLength(), 0, "Server-only events must not be queued")
+
+        var delegated = 0
+        val tap = client.onTap("cta_click", mapOf("cta" to "hero"), "/home?x=1") { delegated++ }
+        checkEq(client.getQueueLength(), 0, "onTap must not track until invoked")
+        tap()
+        checkEq(delegated, 1, "onTap must call its delegate once")
+        client.onScreen("pricing", mapOf("plan" to "pro"))
+        client.flush().get(5, TimeUnit.SECONDS)
+
+        checkEq(transport.events.map { it.name }, listOf("cta_click", "screen_view"), "Wrapper event names")
+        checkEq(transport.events[0].path, "/home", "onTap path must be sanitized")
+        checkEq(transport.events[0].props, mapOf("cta" to AnalyticsPropValue.StringVal("hero")), "onTap props")
+        checkEq(transport.events[1].path, "pricing", "onScreen path")
+        checkEq(
+            transport.events[1].props,
+            mapOf("plan" to AnalyticsPropValue.StringVal("pro"), "screen" to AnalyticsPropValue.StringVal("pricing")),
+            "onScreen props"
+        )
+    } finally {
+        client.shutdown()
+    }
+}
+
+private fun testThrowingTransportIsFailSilent() {
+    var throwingCalls = 0
+    val sibling = RecordingTransport()
+    val client = JoyAnalyticsClient(
+        app = "joy-android",
+        transports = listOf(
+            object : AnalyticsTransport {
+                override fun send(envelope: AnalyticsEnvelope): TransportResult {
+                    throwingCalls++
+                    throw IllegalStateException("transport_corrupted")
+                }
+            },
+            sibling
+        ),
+        initialConsent = ConsentState.GRANTED
+    )
+    try {
+        client.track("page_view")
+        client.flush().get(5, TimeUnit.SECONDS)
+        client.track("cta_click")
+        client.flush().get(5, TimeUnit.SECONDS)
+        checkEq(throwingCalls, 2, "A throwing transport drops each batch without retrying")
+        checkEq(sibling.events.map { it.name }, listOf("page_view", "cta_click"), "Sibling must receive every event")
+        checkEq(client.getQueueLength(), 0, "Queue must drain")
+    } finally {
+        client.shutdown()
+    }
+}
+
+private fun testExecutorOwnership() {
+    val owned = JoyAnalyticsClient(app = "joy-android", transports = emptyList())
+    owned.shutdown()
+    checkTrue(owned.executor.isShutdown, "shutdown() must stop the default executor")
+    owned.flush().get(5, TimeUnit.SECONDS) // must not throw RejectedExecutionException
+
+    val exec = Executors.newSingleThreadExecutor()
+    try {
+        JoyAnalyticsClient(app = "joy-android", transports = emptyList(), executor = exec).shutdown()
+        checkTrue(!exec.isShutdown, "shutdown() must not stop a caller-supplied executor")
+    } finally {
+        exec.shutdownNow()
+    }
+}

@@ -17,6 +17,8 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   onClick?: React.MouseEventHandler<HTMLButtonElement>;
   children?: React.ReactNode;
   className?: string;
+  track?: string;
+  trackProps?: Record<string, string | number | boolean>;
 }
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
@@ -35,16 +37,26 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       onClick,
       children,
       className = '',
+      track,
+      trackProps,
       ...rest
     },
     ref
   ) => {
+    let trackPropsJson: string | undefined;
+    try {
+      trackPropsJson = trackProps ? JSON.stringify(trackProps) : undefined;
+    } catch {
+      // Circular or BigInt values from untyped callers: omit the attribute, never break render
+    }
     return (
       <button
         ref={ref}
         type={type}
         disabled={disabled || loading}
         aria-busy={loading || undefined}
+        data-track={track || undefined}
+        data-track-props={trackPropsJson}
         onClick={onClick}
         className={cx(
           'joy-button',

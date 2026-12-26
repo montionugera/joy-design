@@ -36,6 +36,7 @@
 
 6. **No New npm Packages**:
    - Do not create new npm packages. Shared assets are subpath exports of an existing package (brand for identity assets incl. SFX, mascots for characters). The original reason (npmjs.org trusted publishing needs the package to exist) no longer applies since publishing moved to GitHub Packages only; ask the owner before relaxing this rule.
+   - **Owner Waiver (`owner-waiver-2026-12-26-1491-new-npm-pkg-and-kotlin-container`)**: On 2026-12-26 the owner waived rule 6 for `#1491` to add `@montionugera/joy-analytics` (initially `private: true`) and to run Kotlin tests in container `joy-kotlinc:2.1.20`.
 
 
 ## Wave Team
