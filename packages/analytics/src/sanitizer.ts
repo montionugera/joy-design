@@ -55,9 +55,12 @@ const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 // Alphanumeric bounds (like joy-signal's \b) keep `std::collections` and `Foo::bar` non-PII; the Thai phone one keeps UUIDs.
 const IPV6_RE =
   /(?<![0-9A-Za-z])(?:(?:[0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|(?:[0-9a-fA-F]{1,4}:){1,7}:|(?:[0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|(?:[0-9a-fA-F]{1,4}:){1,5}(?::[0-9a-fA-F]{1,4}){1,2}|(?:[0-9a-fA-F]{1,4}:){1,4}(?::[0-9a-fA-F]{1,4}){1,3}|(?:[0-9a-fA-F]{1,4}:){1,3}(?::[0-9a-fA-F]{1,4}){1,4}|(?:[0-9a-fA-F]{1,4}:){1,2}(?::[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:(?::[0-9a-fA-F]{1,4}){1,6}|:(?::[0-9a-fA-F]{1,4}){1,7})(?![0-9A-Za-z:])/g;
+// joy-signal pii.rs also flags 6+ bare hex groups and any `hex::` prefix; runs after the full IPv6 match above.
+const IPV6_SERVER_RE =
+  /(?<![0-9A-Za-z])(?:(?:[0-9a-fA-F]{1,4}:){5,7}[0-9a-fA-F]{1,4}(?![0-9A-Za-z])|(?:[0-9a-fA-F]{1,4}:){1,6}:)/g;
 const IPV4_RE =
-  /\b(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\b/g;
-const INTL_PHONE_RE = /(?<!\d)\+[1-9][0-9]{7,14}\b/g;
+  /(?<![0-9A-Za-z])(?:(?:25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])\.){3}(?:25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])(?![0-9A-Za-z])/g;
+const INTL_PHONE_RE = /\+[1-9][0-9]{7,14}/g;
 const THAI_PHONE_RE = /(?<![0-9A-Za-z])0[689][0-9]?[- ]?[0-9]{3}[- ]?[0-9]{4}(?![0-9A-Za-z])/g;
 
 const PII_VALUE_REGEXES = [
@@ -65,6 +68,7 @@ const PII_VALUE_REGEXES = [
   BEARER_RE,
   EMAIL_RE,
   IPV6_RE,
+  IPV6_SERVER_RE,
   IPV4_RE,
   INTL_PHONE_RE,
   THAI_PHONE_RE,
@@ -72,6 +76,11 @@ const PII_VALUE_REGEXES = [
 
 export function stripNullBytes(input: string): string {
   return input.replace(/\0/g, '');
+}
+
+/** Caps by Unicode scalar count, so a surrogate pair is never split. */
+function truncateScalars(input: string, max: number): string {
+  return input.length > max ? [...input].slice(0, max).join('') : input;
 }
 
 export function containsPiiValue(input: string): boolean {
@@ -89,15 +98,12 @@ export function redactPiiString(input: string, maxLength?: number): string {
     re.lastIndex = 0;
     out = out.replace(re, REDACTED);
   }
-  if (typeof maxLength === 'number' && out.length > maxLength) {
-    out = out.slice(0, maxLength);
-  }
-  return out;
+  return typeof maxLength === 'number' ? truncateScalars(out, maxLength) : out;
 }
 
 export function isForbiddenKey(rawKey: string): boolean {
   const key = stripNullBytes(rawKey);
-  if (key.length === 0 || key.length > MAX_PROP_KEY_LENGTH) return true;
+  if (key.length === 0 || truncateScalars(key, MAX_PROP_KEY_LENGTH) !== key) return true;
   const lower = key.toLowerCase();
   if (FORBIDDEN_EXACT_KEYS.has(lower)) return true;
   if (COMPOUND_PII_KEY_RE.test(lower)) return true;
@@ -161,11 +167,7 @@ export function sanitizePath(raw?: string): string | undefined {
 
   // Redact PII per segment
   const segments = value.split('/').map((seg) => redactPiiString(seg));
-  let cleaned = segments.join('/');
-  if (cleaned.length > MAX_PATH_LENGTH) {
-    cleaned = cleaned.slice(0, MAX_PATH_LENGTH);
-  }
-  return cleaned;
+  return truncateScalars(segments.join('/'), MAX_PATH_LENGTH);
 }
 
 export function sanitizeUtm(raw?: UtmParams): UtmParams | undefined {
@@ -190,9 +192,7 @@ export function sanitizeSubjectId(raw?: string | null): string | undefined {
   if (typeof raw !== 'string') return undefined;
   const cleaned = stripNullBytes(raw).trim();
   if (cleaned.length === 0 || containsPiiValue(cleaned)) return undefined;
-  return cleaned.length > MAX_SUBJECT_ID_LENGTH
-    ? cleaned.slice(0, MAX_SUBJECT_ID_LENGTH)
-    : cleaned;
+  return truncateScalars(cleaned, MAX_SUBJECT_ID_LENGTH);
 }
 
 export function utf8ByteLength(input: string): number {

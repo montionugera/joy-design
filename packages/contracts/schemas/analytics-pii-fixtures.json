@@ -140,6 +140,26 @@
       "id": "bc_r2_4_protocol_relative_host_only",
       "input": "//alice:pw@host.com",
       "expected": "/"
+    },
+    {
+      "id": "bc_r3_2_intl_phone_underscore_bounds",
+      "input": "/u/acct_+66812345678_ext/x",
+      "expected": "/u/acct_[redacted]_ext/x"
+    },
+    {
+      "id": "bc_r3_2_intl_phone_trailing_letters",
+      "input": "/call +66812345678ext",
+      "expected": "/call [redacted]ext"
+    },
+    {
+      "id": "bc_r3_2_ipv4_leading_zero",
+      "input": "/nodes/01.2.3.4/status",
+      "expected": "/nodes/[redacted]/status"
+    },
+    {
+      "id": "bc_r3_2_ipv6_six_groups",
+      "input": "/nodes/1:2:3:4:5:6/status",
+      "expected": "/nodes/[redacted]/status"
     }
   ],
   "subject_cases": [
@@ -150,6 +170,10 @@
     { "id": "ipv6", "input": "2001:db8::1", "expected": null },
     { "id": "jwt", "input": "eyJhbGciOiJIUzI1NiJ9.eyJ1IjoxfQ.sig12345", "expected": null },
     { "id": "embedded_email", "input": "usr:jane.doe@example.com", "expected": null },
+    { "id": "intl_phone_underscore_bounds", "input": "acct_+66812345678_ext", "expected": null },
+    { "id": "intl_phone_trailing_letters", "input": "call +66812345678ext", "expected": null },
+    { "id": "ipv4_leading_zero", "input": "01.2.3.4", "expected": null },
+    { "id": "ipv6_six_groups", "input": "1:2:3:4:5:6", "expected": null },
     { "id": "clean_anon", "input": "anon_abc123", "expected": "anon_abc123" },
     { "id": "clean_user", "input": "usr_9f8e7d", "expected": "usr_9f8e7d" },
     { "id": "clean_uuid_with_phone_like_digits", "input": "3f2504e0-4f89-41d3-9a0c-0812345678ab", "expected": "3f2504e0-4f89-41d3-9a0c-0812345678ab" }
@@ -162,6 +186,14 @@
     { "id": "ipv6_bracketed_port", "input": "http://[2001:db8::1]:443", "expected": true },
     { "id": "ipv6_label_prefix", "input": "IPv6:2001:db8::1", "expected": true },
     { "id": "thai_phone_after_thai_text", "input": "โทร0812345678", "expected": true },
+    { "id": "intl_phone_underscore_bounds", "input": "acct_+66812345678_ext", "expected": true },
+    { "id": "intl_phone_trailing_letters", "input": "call +66812345678ext", "expected": true },
+    { "id": "intl_phone_after_digit", "input": "1+66812345678", "expected": true },
+    { "id": "ipv4_leading_zero", "input": "01.2.3.4", "expected": true },
+    { "id": "ipv4_after_thai_text", "input": "ไอพี10.0.0.42", "expected": true },
+    { "id": "ipv6_six_groups", "input": "1:2:3:4:5:6", "expected": true },
+    { "id": "ipv6_six_groups_trailing_colon", "input": "1:2:3:4:5:6:", "expected": true },
+    { "id": "ipv6_compressed_before_word", "input": "abc::foo", "expected": true },
     { "id": "rust_path", "input": "std::collections", "expected": false },
     { "id": "ruby_path", "input": "Foo::bar", "expected": false },
     { "id": "clock_time", "input": "10:30:00", "expected": false },

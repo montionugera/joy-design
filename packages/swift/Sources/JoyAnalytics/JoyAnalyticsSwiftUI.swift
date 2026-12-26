@@ -25,7 +25,8 @@ public extension View {
         self.onAppear {
             Task {
                 var merged = props ?? [:]
-                merged["screen"] = .string(screen)
+                // Same cleaning as path: a screen can be a URL carrying credentials
+                merged["screen"] = JoyAnalyticsSanitizer.sanitizePath(screen).map { .string($0) }
                 await client.track("screen_view", props: merged, path: screen)
             }
         }

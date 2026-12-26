@@ -31,6 +31,19 @@ function defaultSleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+/** Clamps a configured limit to 1..max; a missing or NaN limit means max. */
+function clampLimit(value: number | undefined, max: number): number {
+  const limit = Math.trunc(value ?? max);
+  return Number.isNaN(limit) ? max : Math.min(Math.max(limit, 1), max);
+}
+
+/** Copy of an event without the fields that need granted consent. */
+function scrubEvent(event: AnalyticsEvent): AnalyticsEvent {
+  const { utm: _utm, ...rest } = event;
+  const { anon_id: _anonId, ...subject } = event.subject;
+  return { ...rest, subject };
+}
+
 export class JoyAnalyticsClient {
   private readonly app: string;
   private readonly transports: AnalyticsTransport[];
@@ -61,9 +74,9 @@ export class JoyAnalyticsClient {
     this.anonId = sanitizeSubjectId(config.anonId);
     this.userId = sanitizeSubjectId(config.userId);
     this.utm = sanitizeUtm(config.utm);
-    this.maxQueueSize = config.maxQueueSize ?? MAX_QUEUE_SIZE;
-    this.maxBatchEvents = Math.min(config.maxBatchEvents ?? MAX_EVENTS_PER_BATCH, MAX_EVENTS_PER_BATCH);
-    this.maxBatchBytes = Math.min(config.maxBatchBytes ?? SAFE_ENVELOPE_BYTES, SAFE_ENVELOPE_BYTES);
+    this.maxQueueSize = clampLimit(config.maxQueueSize, MAX_QUEUE_SIZE);
+    this.maxBatchEvents = clampLimit(config.maxBatchEvents, MAX_EVENTS_PER_BATCH);
+    this.maxBatchBytes = clampLimit(config.maxBatchBytes, SAFE_ENVELOPE_BYTES);
     this.maxRetries = config.maxRetries ?? 3;
     this.baseRetryDelayMs = config.baseRetryDelayMs ?? 250;
     this.jitterRatio = config.jitterRatio ?? 0.2;
@@ -107,8 +120,7 @@ export class JoyAnalyticsClient {
       // nothing leaks them or hits GA4 once consent is revoked.
       for (const item of this.queue) {
         item.consent = next;
-        delete item.event.subject.anon_id;
-        delete item.event.utm;
+        item.event = scrubEvent(item.event);
       }
     }
     for (const transport of this.transports) {
@@ -168,7 +180,8 @@ export class JoyAnalyticsClient {
       this.queue.splice(0, this.queue.length - this.maxQueueSize + 1);
     }
     this.queue.push({ consent: this.consent, event });
-    return event;
+    // Detached copy: a caller mutating it must not bypass the checks above
+    return JSON.parse(JSON.stringify(event)) as AnalyticsEvent;
   }
 
   flush(): Promise<void> {
@@ -225,12 +238,19 @@ export class JoyAnalyticsClient {
     return this.buildEnvelope(batchConsent, selected, sentAt);
   }
 
+  /** Downgrades and scrubs a granted envelope when consent was revoked after it was built. */
+  private applyCurrentConsent(envelope: AnalyticsEnvelope): AnalyticsEnvelope {
+    if (envelope.consent !== 'granted' || this.consent === 'granted') return envelope;
+    return { ...envelope, consent: this.consent, events: envelope.events.map(scrubEvent) };
+  }
+
   private async sendWithRetry(
     transport: AnalyticsTransport,
     envelope: AnalyticsEnvelope
   ): Promise<void> {
     let attempt = 0;
     while (true) {
+      envelope = this.applyCurrentConsent(envelope);
       try {
         const result = await transport.send(envelope);
         if (result.ok || !result.retryable) {

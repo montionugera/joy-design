@@ -15,6 +15,10 @@ private data class QueuedItem(
     var event: AnalyticsEvent
 )
 
+/** Copy without the fields that need granted consent. */
+private fun AnalyticsEvent.scrubbed(): AnalyticsEvent =
+    copy(subject = subject.copy(anonId = null), utm = null)
+
 class JoyAnalyticsClient(
     val app: String,
     private val transports: List<AnalyticsTransport>,
@@ -22,7 +26,7 @@ class JoyAnalyticsClient(
     initialAnonId: String? = null,
     initialUserId: String? = null,
     initialUtm: UtmParams? = null,
-    private val maxQueueSize: Int = JoyAnalyticsSanitizer.MAX_QUEUE_SIZE,
+    maxQueueSize: Int = JoyAnalyticsSanitizer.MAX_QUEUE_SIZE,
     maxBatchEvents: Int = JoyAnalyticsSanitizer.MAX_EVENTS_PER_BATCH,
     maxBatchBytes: Int = JoyAnalyticsSanitizer.SAFE_ENVELOPE_BYTES,
     private val maxRetries: Int = 3,
@@ -30,8 +34,9 @@ class JoyAnalyticsClient(
     executor: ExecutorService? = null,
     private val sleepFn: (Long) -> Unit = { ms -> Thread.sleep(ms) }
 ) {
-    private val maxBatchEvents: Int = minOf(maxBatchEvents, JoyAnalyticsSanitizer.MAX_EVENTS_PER_BATCH)
-    private val maxBatchBytes: Int = minOf(maxBatchBytes, JoyAnalyticsSanitizer.SAFE_ENVELOPE_BYTES)
+    private val maxQueueSize: Int = maxQueueSize.coerceIn(1, JoyAnalyticsSanitizer.MAX_QUEUE_SIZE)
+    private val maxBatchEvents: Int = maxBatchEvents.coerceIn(1, JoyAnalyticsSanitizer.MAX_EVENTS_PER_BATCH)
+    private val maxBatchBytes: Int = maxBatchBytes.coerceIn(1, JoyAnalyticsSanitizer.SAFE_ENVELOPE_BYTES)
 
     private val ownsExecutor: Boolean = executor == null
     internal val executor: ExecutorService = executor ?: Executors.newSingleThreadExecutor { r ->
@@ -39,6 +44,12 @@ class JoyAnalyticsClient(
     }
 
     private val lock = Any()
+
+    /** Held for a whole drain, so flushes never overlap on a multi-thread executor. */
+    private val drainLock = Any()
+
+    @Volatile
+    private var isShutdown = false
     private var consent: ConsentState = initialConsent
     private var anonId: String? = JoyAnalyticsSanitizer.sanitizeSubjectId(initialAnonId)
     private var userId: String? = JoyAnalyticsSanitizer.sanitizeSubjectId(initialUserId)
@@ -77,10 +88,7 @@ class JoyAnalyticsClient(
             if (next != ConsentState.GRANTED) {
                 for (item in queue) {
                     item.consent = next
-                    item.event = item.event.copy(
-                        subject = item.event.subject.copy(anonId = null),
-                        utm = null
-                    )
+                    item.event = item.event.scrubbed()
                 }
             }
         }
@@ -145,23 +153,31 @@ class JoyAnalyticsClient(
     ) {
         val merged = LinkedHashMap<String, Any?>()
         if (props != null) merged.putAll(props)
-        merged["screen"] = screen
+        // Same cleaning as path: a screen can be a URL carrying credentials
+        merged["screen"] = JoyAnalyticsSanitizer.sanitizePath(screen)
         track("screen_view", merged, screen)
     }
 
     /**
      * Dispatches flush work onto the background ExecutorService so the caller thread never performs I/O.
-     * Multiple calls serialize cleanly on the single-threaded executor.
+     * Multiple calls serialize on [drainLock], whatever executor the caller supplies.
      * After shutdown this is a no-op, so a late flush never throws into app code.
      */
-    fun flush(): Future<Unit> = try {
-        executor.submit(Callable { drainQueue() })
-    } catch (_: RejectedExecutionException) {
-        CompletableFuture.completedFuture(Unit)
+    fun flush(): Future<Unit> {
+        if (isShutdown) return CompletableFuture.completedFuture(Unit)
+        return try {
+            executor.submit(Callable { drainQueue() })
+        } catch (_: RejectedExecutionException) {
+            CompletableFuture.completedFuture(Unit)
+        }
     }
 
-    /** Stops the default executor (queued flushes finish first); a caller-supplied one is left running. */
+    /**
+     * Makes later flushes a no-op; flushes accepted before it still finish.
+     * Stops the default executor; a caller-supplied one is left running.
+     */
     fun shutdown() {
+        isShutdown = true
         if (ownsExecutor) {
             executor.shutdown()
         }
@@ -179,10 +195,12 @@ class JoyAnalyticsClient(
     )
 
     private fun drainQueue() {
-        while (true) {
-            val batch = takeNextBatch() ?: break
-            for (transport in transports) {
-                sendWithRetry(transport, batch)
+        synchronized(drainLock) {
+            while (true) {
+                val batch = takeNextBatch() ?: break
+                for (transport in transports) {
+                    sendWithRetry(transport, batch)
+                }
             }
         }
     }
@@ -213,9 +231,18 @@ class JoyAnalyticsClient(
         if (selected.isEmpty()) null else buildEnvelopeLocked(batchConsent, selected, sentAt)
     }
 
-    private fun sendWithRetry(transport: AnalyticsTransport, envelope: AnalyticsEnvelope) {
+    /** Downgrades and scrubs a granted envelope when consent was revoked after it was built. */
+    private fun applyCurrentConsent(envelope: AnalyticsEnvelope): AnalyticsEnvelope {
+        val current = getConsent()
+        if (envelope.consent != ConsentState.GRANTED || current == ConsentState.GRANTED) return envelope
+        return envelope.copy(consent = current, events = envelope.events.map { it.scrubbed() })
+    }
+
+    private fun sendWithRetry(transport: AnalyticsTransport, batch: AnalyticsEnvelope) {
+        var envelope = batch
         var attempt = 0
         while (true) {
+            envelope = applyCurrentConsent(envelope)
             val result = try {
                 transport.send(envelope)
             } catch (_: Exception) {

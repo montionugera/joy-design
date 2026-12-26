@@ -64,11 +64,11 @@
             "type": "object",
             "additionalProperties": false,
             "properties": {
-              "source": { "type": "string", "maxLength": 256 },
-              "medium": { "type": "string", "maxLength": 256 },
-              "campaign": { "type": "string", "maxLength": 256 },
-              "term": { "type": "string", "maxLength": 256 },
-              "content": { "type": "string", "maxLength": 256 }
+              "source": { "type": "string", "minLength": 1, "maxLength": 256 },
+              "medium": { "type": "string", "minLength": 1, "maxLength": 256 },
+              "campaign": { "type": "string", "minLength": 1, "maxLength": 256 },
+              "term": { "type": "string", "minLength": 1, "maxLength": 256 },
+              "content": { "type": "string", "minLength": 1, "maxLength": 256 }
             }
           },
           "props": {

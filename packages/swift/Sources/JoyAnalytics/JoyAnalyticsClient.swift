@@ -3,6 +3,21 @@ import Foundation
 private struct QueuedItem: Codable, Sendable {
     var consent: ConsentState
     var event: AnalyticsEvent
+
+    mutating func downgrade(to next: ConsentState) {
+        consent = next
+        event = event.scrubbed()
+    }
+}
+
+private extension AnalyticsEvent {
+    /// Copy without the fields that need granted consent.
+    func scrubbed() -> AnalyticsEvent {
+        var copy = self
+        copy.subject.anon_id = nil
+        copy.utm = nil
+        return copy
+    }
 }
 
 public actor JoyAnalyticsClient {
@@ -43,9 +58,9 @@ public actor JoyAnalyticsClient {
         self.anonId = JoyAnalyticsSanitizer.sanitizeSubjectId(anonId)
         self.userId = JoyAnalyticsSanitizer.sanitizeSubjectId(userId)
         self.utm = JoyAnalyticsSanitizer.sanitizeUtm(utm)
-        self.maxQueueSize = maxQueueSize
-        self.maxBatchEvents = min(maxBatchEvents, JoyAnalyticsSanitizer.maxEventsPerBatch)
-        self.maxBatchBytes = min(maxBatchBytes, JoyAnalyticsSanitizer.safeEnvelopeBytes)
+        self.maxQueueSize = min(max(maxQueueSize, 1), JoyAnalyticsSanitizer.maxQueueSize)
+        self.maxBatchEvents = min(max(maxBatchEvents, 1), JoyAnalyticsSanitizer.maxEventsPerBatch)
+        self.maxBatchBytes = min(max(maxBatchBytes, 1), JoyAnalyticsSanitizer.safeEnvelopeBytes)
         self.maxRetries = maxRetries
         self.baseRetryDelayNs = baseRetryDelayMs * 1_000_000
         self.queueFileURL = queueFileURL
@@ -53,7 +68,15 @@ public actor JoyAnalyticsClient {
         if let url = queueFileURL,
            let data = try? Data(contentsOf: url),
            let loaded = try? JSONDecoder().decode([QueuedItem].self, from: data) {
-            self.queue = Array(loaded.suffix(maxQueueSize))
+            var restored = Array(loaded.suffix(self.maxQueueSize))
+            if consent != .granted {
+                // The previous run may have queued these under granted consent
+                for i in restored.indices {
+                    restored[i].downgrade(to: consent)
+                }
+                Self.persist(restored, to: url)
+            }
+            self.queue = restored
         }
     }
 
@@ -81,9 +104,7 @@ public actor JoyAnalyticsClient {
         consent = next
         if next != .granted {
             for i in queue.indices {
-                queue[i].consent = next
-                queue[i].event.subject.anon_id = nil
-                queue[i].event.utm = nil
+                queue[i].downgrade(to: next)
             }
             persistQueue()
         }
@@ -199,12 +220,25 @@ public actor JoyAnalyticsClient {
         return buildEnvelope(consent: batchConsent, events: selected, sentAt: sentAt)
     }
 
+    /// Downgrades and scrubs a granted envelope when consent was revoked after it was built.
+    private func applyCurrentConsent(_ envelope: AnalyticsEnvelope) -> AnalyticsEnvelope {
+        guard envelope.consent == .granted, consent != .granted else { return envelope }
+        return AnalyticsEnvelope(
+            app: envelope.app,
+            consent: consent,
+            sent_at: envelope.sent_at,
+            events: envelope.events.map { $0.scrubbed() }
+        )
+    }
+
     private func sendWithRetry(
         transport: any AnalyticsTransport,
         envelope: AnalyticsEnvelope
     ) async {
+        var envelope = envelope
         var attempt = 0
         while true {
+            envelope = applyCurrentConsent(envelope)
             let result = await transport.send(envelope)
             if result.ok || !result.retryable {
                 return
@@ -225,6 +259,10 @@ public actor JoyAnalyticsClient {
 
     private func persistQueue() {
         guard let url = queueFileURL else { return }
+        Self.persist(queue, to: url)
+    }
+
+    private static func persist(_ queue: [QueuedItem], to url: URL) {
         if let data = try? JSONEncoder().encode(queue) {
             try? data.write(to: url, options: .atomic)
         }

@@ -81,7 +81,8 @@ export function installAutoTrack(
 
   const teardown = (): void => {
     root.removeEventListener('click', handler, { capture: true });
-    activeTeardowns.delete(root);
+    // A stale teardown must not unregister a newer install on the same root
+    if (activeTeardowns.get(root) === teardown) activeTeardowns.delete(root);
   };
 
   activeTeardowns.set(root, teardown);

@@ -44,8 +44,12 @@ object JoyAnalyticsSanitizer {
         Regex(
             "(?<![0-9A-Za-z])(?:(?:[0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|(?:[0-9a-fA-F]{1,4}:){1,7}:|(?:[0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|(?:[0-9a-fA-F]{1,4}:){1,5}(?::[0-9a-fA-F]{1,4}){1,2}|(?:[0-9a-fA-F]{1,4}:){1,4}(?::[0-9a-fA-F]{1,4}){1,3}|(?:[0-9a-fA-F]{1,4}:){1,3}(?::[0-9a-fA-F]{1,4}){1,4}|(?:[0-9a-fA-F]{1,4}:){1,2}(?::[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:(?::[0-9a-fA-F]{1,4}){1,6}|:(?::[0-9a-fA-F]{1,4}){1,7})(?![0-9A-Za-z:])"
         ),
-        Regex("\\b(?:(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\.){3}(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\b"),
-        Regex("(?<!\\d)\\+[1-9][0-9]{7,14}\\b"),
+        // joy-signal pii.rs also flags 6+ bare hex groups and any `hex::` prefix; runs after the full IPv6 match above.
+        Regex(
+            "(?<![0-9A-Za-z])(?:(?:[0-9a-fA-F]{1,4}:){5,7}[0-9a-fA-F]{1,4}(?![0-9A-Za-z])|(?:[0-9a-fA-F]{1,4}:){1,6}:)"
+        ),
+        Regex("(?<![0-9A-Za-z])(?:(?:25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])\\.){3}(?:25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])(?![0-9A-Za-z])"),
+        Regex("\\+[1-9][0-9]{7,14}"),
         Regex("(?<![0-9A-Za-z])0[689][0-9]?[- ]?[0-9]{3}[- ]?[0-9]{4}(?![0-9A-Za-z])")
     )
 
@@ -59,6 +63,11 @@ object JoyAnalyticsSanitizer {
 
     fun stripNullBytes(input: String): String = input.replace("\u0000", "")
 
+    /** Caps by Unicode scalar count, so a surrogate pair is never split. */
+    private fun truncateScalars(input: String, max: Int): String =
+        if (input.codePointCount(0, input.length) <= max) input
+        else input.substring(0, input.offsetByCodePoints(0, max))
+
     fun containsPiiValue(input: String): Boolean {
         val clean = stripNullBytes(input)
         return PII_VALUE_REGEXES.any { it.containsMatchIn(clean) }
@@ -69,15 +78,12 @@ object JoyAnalyticsSanitizer {
         for (re in PII_VALUE_REGEXES) {
             out = re.replace(out, REDACTED)
         }
-        if (maxLength != null && out.length > maxLength) {
-            out = out.substring(0, maxLength)
-        }
-        return out
+        return if (maxLength != null) truncateScalars(out, maxLength) else out
     }
 
     fun isForbiddenKey(rawKey: String): Boolean {
         val key = stripNullBytes(rawKey)
-        if (key.isEmpty() || key.length > MAX_PROP_KEY_LENGTH) return true
+        if (key.isEmpty() || key.codePointCount(0, key.length) > MAX_PROP_KEY_LENGTH) return true
         val lower = key.lowercase()
         if (FORBIDDEN_EXACT_KEYS.contains(lower)) return true
         if (COMPOUND_KEY_RE.containsMatchIn(lower)) return true
@@ -135,7 +141,7 @@ object JoyAnalyticsSanitizer {
         if (value.isEmpty()) value = "/"
 
         val cleaned = value.split('/').joinToString("/") { seg -> redactPiiString(seg) }
-        return if (cleaned.length > MAX_PATH_LENGTH) cleaned.substring(0, MAX_PATH_LENGTH) else cleaned
+        return truncateScalars(cleaned, MAX_PATH_LENGTH)
     }
 
     fun sanitizeUtm(raw: UtmParams?): UtmParams? {
@@ -163,7 +169,7 @@ object JoyAnalyticsSanitizer {
         if (raw == null) return null
         val cleaned = stripNullBytes(raw).trim()
         if (cleaned.isEmpty() || containsPiiValue(cleaned)) return null
-        return if (cleaned.length > MAX_SUBJECT_ID_LENGTH) cleaned.substring(0, MAX_SUBJECT_ID_LENGTH) else cleaned
+        return truncateScalars(cleaned, MAX_SUBJECT_ID_LENGTH)
     }
 
     fun generateUuidV7(nowMs: Long = System.currentTimeMillis()): String {

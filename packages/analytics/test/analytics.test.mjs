@@ -16,6 +16,7 @@ import {
   utf8ByteLength,
   SAFE_ENVELOPE_BYTES,
   MAX_QUEUE_SIZE,
+  MAX_EVENTS_PER_BATCH,
 } from '../dist/index.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -628,4 +629,128 @@ test('BC-R2-3: flush recovers after a drain that rejected', async () => {
   await client.flush();
   assert.equal(sent.at(-1).events[0].name, 'cta_click');
   assert.equal(client.getQueueLength(), 0);
+});
+
+test('BC-R3-3: consent revoked mid-delivery scrubs every later attempt and transport', async () => {
+  const sent = [];
+  const ga4Calls = [];
+  const statuses = [503, 503, 202];
+  // Revoke during the first backoff, re-grant during the second
+  const consentDuringBackoff = ['denied', 'granted'];
+  const client = new JoyAnalyticsClient({
+    app: 'joy-portal',
+    consent: 'granted',
+    anonId: 'anon_abc',
+    userId: 'usr_1',
+    utm: { source: 'ads' },
+    transports: [
+      new JoySignalTransport({
+        endpoint: 'https://signal.joymify.com/v1/events',
+        signalKey: 'sk_test',
+        fetchImpl: async (_url, init) => {
+          sent.push(JSON.parse(init.body));
+          const status = statuses.shift();
+          return { ok: status < 300, status };
+        },
+      }),
+    ],
+    sleep: async () => client.setConsent(consentDuringBackoff.shift()),
+  });
+  const ev = client.track('page_view');
+  await client.flush();
+
+  assert.deepEqual(sent.map((e) => e.consent), ['granted', 'denied', 'denied']);
+  assert.equal(sent[0].events[0].subject.anon_id, 'anon_abc');
+  for (const env of sent.slice(1)) {
+    assertMatchesWireSchema(env);
+    assert.equal(env.events[0].event_id, ev.event_id);
+    assert.deepEqual(env.events[0].subject, { user_id: 'usr_1' });
+    assert.ok(!('utm' in env.events[0]));
+  }
+
+  // Revoked while transport 1 is sending: transport 2 (GA4) must drop the batch
+  const revoking = new JoyAnalyticsClient({
+    app: 'joy-portal',
+    consent: 'granted',
+    transports: [
+      {
+        send: async () => {
+          revoking.setConsent('denied');
+          return { ok: true };
+        },
+      },
+      new GA4Transport({ gtag: (cmd) => ga4Calls.push(cmd) }),
+    ],
+  });
+  revoking.track('page_view');
+  await revoking.flush();
+  assert.deepEqual(ga4Calls.filter((cmd) => cmd === 'event'), []);
+});
+
+test('R2-M1: mutating the event returned by track() never reaches the queue', async () => {
+  const sent = [];
+  const client = new JoyAnalyticsClient({
+    app: 'joy-portal',
+    consent: 'granted',
+    utm: { source: 'ads' },
+    transports: [{ send: async (env) => (sent.push(env), { ok: true }) }],
+  });
+  const ev = client.track('page_view', { plan: 'pro' });
+  ev.name = 'user_created';
+  ev.subject.anon_id = 'leaked_anon';
+  ev.utm.source = 'leak';
+  ev.props.email = 'leak@example.com';
+  await client.flush();
+  const queued = sent[0].events[0];
+  assert.equal(queued.name, 'page_view');
+  assert.deepEqual([queued.subject, queued.utm, queued.props], [{}, { source: 'ads' }, { plan: 'pro' }]);
+});
+
+test('R2-M3: truncation counts Unicode scalars and never splits a surrogate pair', () => {
+  const emoji = '\u{1F600}';
+  assert.equal(sanitizeProps({ note: 'a' + emoji.repeat(300) }).note, 'a' + emoji.repeat(255));
+  assert.equal(sanitizeProps({ note: emoji.repeat(256) }).note, emoji.repeat(256));
+  assert.equal(sanitizePath('/' + emoji.repeat(600)), '/' + emoji.repeat(511));
+  assert.equal(sanitizeSubjectId('a' + emoji.repeat(200)), 'a' + emoji.repeat(127));
+  assert.deepEqual(sanitizeProps({ [emoji.repeat(64)]: 1, [emoji.repeat(65)]: 2 }), { [emoji.repeat(64)]: 1 });
+});
+
+test('R2-M4: queue and batch limits are clamped at construction', async () => {
+  const run = async (limits) => {
+    const sent = [];
+    const client = new JoyAnalyticsClient({
+      app: 'joy-portal',
+      transports: [{ send: async (env) => (sent.push(env.events.length), { ok: true }) }],
+      ...limits,
+    });
+    for (let i = 0; i < 350; i++) client.track('page_view');
+    const queued = client.getQueueLength();
+    await client.flush();
+    return { queued, sent };
+  };
+  for (const big of [500, Infinity, NaN]) {
+    const { queued, sent } = await run({ maxQueueSize: big, maxBatchEvents: big, maxBatchBytes: big });
+    assert.equal(queued, MAX_QUEUE_SIZE, `maxQueueSize ${big}`);
+    if (big !== 500) assert.deepEqual(sent, [MAX_EVENTS_PER_BATCH, MAX_EVENTS_PER_BATCH]);
+  }
+  for (const small of [0, -5]) {
+    assert.deepEqual(await run({ maxQueueSize: small, maxBatchEvents: small }), { queued: 1, sent: [1] });
+    assert.deepEqual(await run({ maxBatchBytes: small }), { queued: 0, sent: [] });
+  }
+});
+
+test('R2-M5: every utm field requires at least one character, like joy-signal', () => {
+  const utm = wireSchema.properties.events.items.properties.utm.properties;
+  assert.deepEqual(Object.values(utm).map((f) => f.minLength), [1, 1, 1, 1, 1]);
+});
+
+test('R2-L1: a stale installAutoTrack teardown keeps the newer registration', () => {
+  const root = new EventTarget();
+  const client = new JoyAnalyticsClient({ app: 'joy-portal', transports: [] });
+  const stale = installAutoTrack(client, { root });
+  stale();
+  const current = installAutoTrack(client, { root });
+  stale();
+  assert.equal(installAutoTrack(client, { root }), current);
+  current();
 });

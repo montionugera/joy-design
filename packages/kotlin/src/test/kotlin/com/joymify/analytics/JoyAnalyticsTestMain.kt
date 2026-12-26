@@ -1,8 +1,10 @@
 package com.joymify.analytics
 
 import java.io.File
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 private fun checkEq(actual: Any?, expected: Any?, msg: String) {
     if (actual != expected) {
@@ -22,6 +24,11 @@ fun main() {
     testServerOnlyEventsAndUiWrappers()
     testThrowingTransportIsFailSilent()
     testExecutorOwnership()
+    testRevokeMidDeliveryScrubsLaterAttemptsAndTransports()
+    testOnScreenNeverLeaksUrlSecrets()
+    testMultiThreadExecutorSerializesAndStopsAfterShutdown()
+    testTruncationCountsUnicodeScalars()
+    testLimitsAreClampedAtConstruction()
     println("ALL KOTLIN JOY-ANALYTICS TESTS PASSED")
 }
 
@@ -432,4 +439,156 @@ private fun testExecutorOwnership() {
     } finally {
         exec.shutdownNow()
     }
+}
+
+private fun testRevokeMidDeliveryScrubsLaterAttemptsAndTransports() {
+    val statuses = ArrayDeque(listOf(503, 202))
+    val first = mutableListOf<AnalyticsEnvelope>()
+    val second = mutableListOf<AnalyticsEnvelope>()
+    lateinit var client: JoyAnalyticsClient
+    client = JoyAnalyticsClient(
+        app = "joy-android",
+        transports = listOf(
+            object : AnalyticsTransport {
+                override fun send(envelope: AnalyticsEnvelope): TransportResult {
+                    first.add(envelope)
+                    val status = statuses.removeFirst()
+                    return TransportResult(ok = status < 300, status = status, retryable = status >= 500)
+                }
+            },
+            object : AnalyticsTransport {
+                override fun send(envelope: AnalyticsEnvelope): TransportResult {
+                    second.add(envelope)
+                    return TransportResult(ok = true, status = 202)
+                }
+            }
+        ),
+        initialConsent = ConsentState.GRANTED,
+        initialAnonId = "anon_abc",
+        initialUserId = "usr-1",
+        initialUtm = UtmParams(source = "ads"),
+        sleepFn = { client.setConsent(ConsentState.DENIED) }
+    )
+    try {
+        val event = client.track("page_view")!!
+        client.flush().get(5, TimeUnit.SECONDS)
+        checkEq(first.map { it.consent }, listOf(ConsentState.GRANTED, ConsentState.DENIED), "Consent per attempt")
+        checkEq(second.map { it.consent }, listOf(ConsentState.DENIED), "Consent at the next transport")
+        checkEq(first[0].events, listOf(event), "Attempt 1 is sent as tracked")
+        val scrubbed = event.copy(subject = EventSubject(userId = "usr-1"), utm = null)
+        for (envelope in listOf(first[1], second[0])) {
+            checkEq(envelope.events, listOf(scrubbed), "anon_id/utm must be scrubbed after a revoke")
+        }
+    } finally {
+        client.shutdown()
+    }
+}
+
+private fun testOnScreenNeverLeaksUrlSecrets() {
+    val transport = RecordingTransport()
+    val client = JoyAnalyticsClient(
+        app = "joy-android",
+        transports = listOf(transport),
+        initialConsent = ConsentState.GRANTED
+    )
+    try {
+        client.onScreen("//alice:pw@localhost/profile?token=secret123#frag")
+        client.flush().get(5, TimeUnit.SECONDS)
+        checkEq(
+            transport.events.single().props,
+            mapOf("screen" to AnalyticsPropValue.StringVal("/profile")),
+            "onScreen must sanitize the screen prop"
+        )
+        val json = JoyAnalyticsJson.encodeEnvelope(
+            AnalyticsEnvelope("joy-android", ConsentState.GRANTED, events = transport.events)
+        )
+        for (secret in listOf("alice", "pw", "localhost", "token", "secret123", "frag")) {
+            checkTrue(!json.contains(secret), "$secret leaked in $json")
+        }
+    } finally {
+        client.shutdown()
+    }
+}
+
+private fun testMultiThreadExecutorSerializesAndStopsAfterShutdown() {
+    val pool = Executors.newFixedThreadPool(2)
+    try {
+        val active = AtomicInteger()
+        val maxActive = AtomicInteger()
+        val calls = AtomicInteger()
+        val firstStarted = CountDownLatch(1)
+        val client = JoyAnalyticsClient(
+            app = "joy-android",
+            transports = listOf(object : AnalyticsTransport {
+                override fun send(envelope: AnalyticsEnvelope): TransportResult {
+                    val now = active.incrementAndGet()
+                    maxActive.accumulateAndGet(now, ::maxOf)
+                    calls.incrementAndGet()
+                    firstStarted.countDown()
+                    Thread.sleep(200)
+                    active.decrementAndGet()
+                    return TransportResult(ok = true, status = 202)
+                }
+            }),
+            executor = pool
+        )
+        client.track("page_view")
+        val first = client.flush()
+        checkTrue(firstStarted.await(5, TimeUnit.SECONDS), "First flush must start")
+        client.track("cta_click")
+        val second = client.flush()
+        // Flushes accepted before shutdown() still finish
+        client.shutdown()
+        first.get(5, TimeUnit.SECONDS)
+        second.get(5, TimeUnit.SECONDS)
+        checkEq(maxActive.get(), 1, "Concurrent flushes must never overlap")
+        checkEq(calls.get(), 2, "Both flushes must deliver")
+
+        client.track("nav_click")
+        client.flush().get(5, TimeUnit.SECONDS)
+        checkEq(calls.get(), 2, "flush() after shutdown() must not deliver")
+    } finally {
+        pool.shutdownNow()
+    }
+}
+
+private fun testTruncationCountsUnicodeScalars() {
+    val emoji = "\uD83D\uDE00"
+    checkEq(
+        JoyAnalyticsSanitizer.redactPiiString("a" + emoji.repeat(300), 256),
+        "a" + emoji.repeat(255),
+        "Prop values must cap at 256 scalars"
+    )
+    checkEq(JoyAnalyticsSanitizer.sanitizePath("/" + emoji.repeat(600)), "/" + emoji.repeat(511), "Path cap")
+    checkEq(JoyAnalyticsSanitizer.sanitizeSubjectId("a" + emoji.repeat(200)), "a" + emoji.repeat(127), "Subject cap")
+    checkTrue(!JoyAnalyticsSanitizer.isForbiddenKey(emoji.repeat(64)), "A 64-scalar key is allowed")
+    checkTrue(JoyAnalyticsSanitizer.isForbiddenKey(emoji.repeat(65)), "A 65-scalar key is dropped")
+}
+
+private fun testLimitsAreClampedAtConstruction() {
+    for ((limit, batches) in listOf(500 to listOf(100, 100), 0 to listOf(1), -5 to listOf(1))) {
+        val sent = mutableListOf<Int>()
+        val client = JoyAnalyticsClient(
+            app = "joy-android",
+            transports = listOf(object : AnalyticsTransport {
+                override fun send(envelope: AnalyticsEnvelope): TransportResult {
+                    sent.add(envelope.events.size)
+                    return TransportResult(ok = true, status = 202)
+                }
+            }),
+            maxQueueSize = limit,
+            maxBatchEvents = limit
+        )
+        try {
+            repeat(350) { client.track("page_view") }
+            checkEq(client.getQueueLength(), batches.sum(), "maxQueueSize $limit")
+            client.flush().get(5, TimeUnit.SECONDS)
+            checkEq(sent, batches, "maxBatchEvents $limit")
+        } finally {
+            client.shutdown()
+        }
+    }
+    val tiny = JoyAnalyticsClient(app = "joy-android", transports = emptyList(), maxBatchBytes = -5)
+    checkEq(tiny.track("page_view"), null, "maxBatchBytes clamps to 1, which drops every event")
+    tiny.shutdown()
 }

@@ -41,10 +41,14 @@ public enum JoyAnalyticsSanitizer {
         try! NSRegularExpression(
             pattern: "(?<![0-9A-Za-z])(?:(?:[0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|(?:[0-9a-fA-F]{1,4}:){1,7}:|(?:[0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|(?:[0-9a-fA-F]{1,4}:){1,5}(?::[0-9a-fA-F]{1,4}){1,2}|(?:[0-9a-fA-F]{1,4}:){1,4}(?::[0-9a-fA-F]{1,4}){1,3}|(?:[0-9a-fA-F]{1,4}:){1,3}(?::[0-9a-fA-F]{1,4}){1,4}|(?:[0-9a-fA-F]{1,4}:){1,2}(?::[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:(?::[0-9a-fA-F]{1,4}){1,6}|:(?::[0-9a-fA-F]{1,4}){1,7})(?![0-9A-Za-z:])"
         ),
+        // joy-signal pii.rs also flags 6+ bare hex groups and any `hex::` prefix; runs after the full IPv6 match above.
         try! NSRegularExpression(
-            pattern: "\\b(?:(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\.){3}(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\b"
+            pattern: "(?<![0-9A-Za-z])(?:(?:[0-9a-fA-F]{1,4}:){5,7}[0-9a-fA-F]{1,4}(?![0-9A-Za-z])|(?:[0-9a-fA-F]{1,4}:){1,6}:)"
         ),
-        try! NSRegularExpression(pattern: "(?<!\\d)\\+[1-9][0-9]{7,14}\\b"),
+        try! NSRegularExpression(
+            pattern: "(?<![0-9A-Za-z])(?:(?:25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])\\.){3}(?:25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])(?![0-9A-Za-z])"
+        ),
+        try! NSRegularExpression(pattern: "\\+[1-9][0-9]{7,14}"),
         try! NSRegularExpression(pattern: "(?<![0-9A-Za-z])0[689][0-9]?[- ]?[0-9]{3}[- ]?[0-9]{4}(?![0-9A-Za-z])")
     ]
 
@@ -61,6 +65,11 @@ public enum JoyAnalyticsSanitizer {
 
     public static func stripNullBytes(_ input: String) -> String {
         input.replacingOccurrences(of: "\0", with: "")
+    }
+
+    /// Caps by Unicode scalar count (the wire limit), not by grapheme cluster.
+    private static func truncateScalars(_ input: String, _ max: Int) -> String {
+        String(String.UnicodeScalarView(input.unicodeScalars.prefix(max)))
     }
 
     public static func containsPiiValue(_ input: String) -> Bool {
@@ -80,15 +89,12 @@ public enum JoyAnalyticsSanitizer {
             let range = NSRange(out.startIndex..<out.endIndex, in: out)
             out = regex.stringByReplacingMatches(in: out, range: range, withTemplate: redacted)
         }
-        if let maxLength, out.count > maxLength {
-            out = String(out.prefix(maxLength))
-        }
-        return out
+        return maxLength.map { truncateScalars(out, $0) } ?? out
     }
 
     public static func isForbiddenKey(_ rawKey: String) -> Bool {
         let key = stripNullBytes(rawKey)
-        if key.isEmpty || key.count > maxPropKeyLength { return true }
+        if key.isEmpty || key.unicodeScalars.count > maxPropKeyLength { return true }
         let lower = key.lowercased()
         if forbiddenExactKeys.contains(lower) { return true }
         let range = NSRange(lower.startIndex..<lower.endIndex, in: lower)
@@ -153,11 +159,7 @@ public enum JoyAnalyticsSanitizer {
         let segments = value.split(separator: "/", omittingEmptySubsequences: false).map { seg in
             redactPiiString(String(seg))
         }
-        var cleaned = segments.joined(separator: "/")
-        if cleaned.count > maxPathLength {
-            cleaned = String(cleaned.prefix(maxPathLength))
-        }
-        return cleaned
+        return truncateScalars(segments.joined(separator: "/"), maxPathLength)
     }
 
     public static func sanitizeUtm(_ raw: UtmParams?) -> UtmParams? {
@@ -185,7 +187,7 @@ public enum JoyAnalyticsSanitizer {
         guard let raw else { return nil }
         let cleaned = stripNullBytes(raw).trimmingCharacters(in: .whitespacesAndNewlines)
         if cleaned.isEmpty || containsPiiValue(cleaned) { return nil }
-        return cleaned.count > maxSubjectIdLength ? String(cleaned.prefix(maxSubjectIdLength)) : cleaned
+        return truncateScalars(cleaned, maxSubjectIdLength)
     }
 
     public static func generateUuidV7(nowMs: Int64 = Int64(Date().timeIntervalSince1970 * 1000.0)) -> String {
@@ -219,6 +221,8 @@ public enum JoyAnalyticsSanitizer {
     }
 
     public static func formatRFC3339(_ date: Date) -> String {
-        date.ISO8601Format(.iso8601.year().month().day().time(includingFractionalSeconds: true))
+        date.ISO8601Format(
+            .iso8601.year().month().day().time(includingFractionalSeconds: true).timeZone(separator: .colon)
+        )
     }
 }
