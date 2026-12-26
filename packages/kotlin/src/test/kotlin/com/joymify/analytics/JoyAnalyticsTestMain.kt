@@ -29,6 +29,11 @@ fun main() {
     testMultiThreadExecutorSerializesAndStopsAfterShutdown()
     testTruncationCountsUnicodeScalars()
     testLimitsAreClampedAtConstruction()
+    testRevokeThenRegrantKeepsInFlightBatchDenied()
+    testTrackAfterShutdownIsDropped()
+    testG1C3NulBoundaryAndSpanningTokenRedaction()
+    testTruncationThatExposesPiiIsRedactedAgain()
+    testG1C5SubjectIdPostTruncationRejection()
     println("ALL KOTLIN JOY-ANALYTICS TESTS PASSED")
 }
 
@@ -591,4 +596,151 @@ private fun testLimitsAreClampedAtConstruction() {
     val tiny = JoyAnalyticsClient(app = "joy-android", transports = emptyList(), maxBatchBytes = -5)
     checkEq(tiny.track("page_view"), null, "maxBatchBytes clamps to 1, which drops every event")
     tiny.shutdown()
+}
+
+private fun testRevokeThenRegrantKeepsInFlightBatchDenied() {
+    for (revoked in listOf(ConsentState.DENIED, ConsentState.UNKNOWN)) {
+        val statuses = ArrayDeque(listOf(503, 202, 202))
+        val first = mutableListOf<AnalyticsEnvelope>()
+        val second = mutableListOf<AnalyticsEnvelope>()
+        lateinit var client: JoyAnalyticsClient
+        client = JoyAnalyticsClient(
+            app = "joy-android",
+            transports = listOf(
+                object : AnalyticsTransport {
+                    override fun send(envelope: AnalyticsEnvelope): TransportResult {
+                        first.add(envelope)
+                        val status = statuses.removeFirst()
+                        return TransportResult(ok = status < 300, status = status, retryable = status >= 500)
+                    }
+                },
+                object : AnalyticsTransport {
+                    override fun send(envelope: AnalyticsEnvelope): TransportResult {
+                        second.add(envelope)
+                        return TransportResult(ok = true, status = 202)
+                    }
+                }
+            ),
+            initialConsent = ConsentState.GRANTED,
+            initialAnonId = "anon_abc",
+            initialUserId = "usr-1",
+            initialUtm = UtmParams(source = "ads"),
+            sleepFn = {
+                client.setConsent(revoked)
+                client.setConsent(ConsentState.GRANTED)
+            }
+        )
+        try {
+            client.track("page_view")
+            client.flush().get(5, TimeUnit.SECONDS)
+            checkEq(first.map { it.consent }, listOf(ConsentState.GRANTED, ConsentState.DENIED), "Consent per attempt")
+            checkEq(second.map { it.consent }, listOf(ConsentState.DENIED), "Consent at the sibling transport")
+            for (envelope in listOf(first[1], second[0])) {
+                checkEq(envelope.events[0].subject, EventSubject(userId = "usr-1"), "anon_id must stay scrubbed")
+                checkEq(envelope.events[0].utm, null, "utm must stay scrubbed")
+            }
+
+            // A batch tracked after the re-grant is delivered as granted again
+            val event = client.track("cta_click")
+            client.flush().get(5, TimeUnit.SECONDS)
+            checkEq(second[1].consent, ConsentState.GRANTED, "Consent after the re-grant")
+            checkEq(second[1].events, listOf(event), "Events after the re-grant are sent as tracked")
+            checkEq(second[1].events[0].subject.anonId, "anon_abc", "anon_id after the re-grant")
+        } finally {
+            client.shutdown()
+        }
+    }
+}
+
+private fun testTrackAfterShutdownIsDropped() {
+    val sending = CountDownLatch(1)
+    val release = CountDownLatch(1)
+    val sent = mutableListOf<String>()
+    val client = JoyAnalyticsClient(
+        app = "joy-android",
+        transports = listOf(object : AnalyticsTransport {
+            override fun send(envelope: AnalyticsEnvelope): TransportResult {
+                sent.addAll(envelope.events.map { it.name })
+                sending.countDown()
+                release.await(5, TimeUnit.SECONDS)
+                return TransportResult(ok = true, status = 202)
+            }
+        })
+    )
+    client.track("page_view")
+    val flush = client.flush()
+    checkTrue(sending.await(5, TimeUnit.SECONDS), "The flush must be in flight")
+    client.shutdown()
+    val late = client.track("nav_click")
+    release.countDown()
+    flush.get(5, TimeUnit.SECONDS)
+    checkEq(late, null, "track() after shutdown() must return null")
+    checkEq(client.getQueueLength(), 0, "track() after shutdown() must not queue")
+    checkEq(sent, listOf("page_view"), "The in-flight drain must not send a post-shutdown event")
+}
+
+private fun testG1C3NulBoundaryAndSpanningTokenRedaction() {
+    for ((input, expected) in listOf(
+        "acct\u00000812345678" to "acct[redacted]",
+        "081\u00002345678" to "[redacted]",
+        "Bearer tok\u0000ensecret" to "[redacted]",
+        "081\u00002345678 or acct\u00000812345678" to "[redacted] or acct[redacted]"
+    )) {
+        checkTrue(JoyAnalyticsSanitizer.containsPiiValue(input), "PII across a NUL must be detected: $expected")
+        checkEq(JoyAnalyticsSanitizer.redactPiiString(input), expected, "Redaction across a NUL")
+        checkEq(
+            JoyAnalyticsSanitizer.sanitizeProps(mapOf("note" to input)),
+            mapOf("note" to AnalyticsPropValue.StringVal(expected)),
+            "Prop value across a NUL"
+        )
+        checkEq(JoyAnalyticsSanitizer.sanitizeSubjectId(input), null, "Subject ID across a NUL")
+    }
+    checkTrue(!JoyAnalyticsSanitizer.containsPiiValue("clean\u0000value"), "A NUL alone is not PII")
+    checkEq(JoyAnalyticsSanitizer.redactPiiString("clean\u0000value"), "cleanvalue", "NULs are stripped")
+    checkEq(JoyAnalyticsSanitizer.sanitizeSubjectId("usr\u0000_1"), "usr_1", "NULs are stripped from a clean ID")
+
+    // A raw key is checked before its NULs go; no surviving prop means null, not an empty map
+    checkTrue(JoyAnalyticsSanitizer.isForbiddenKey("acct\u00000812345678"), "Raw key with PII is forbidden")
+    checkEq(JoyAnalyticsSanitizer.sanitizeProps(mapOf("acct\u00000812345678" to "ok")), null, "Only prop dropped")
+    checkEq(
+        JoyAnalyticsSanitizer.sanitizeProps(mapOf("acct\u00000812345678" to "ok", "plan" to "pro")),
+        mapOf("plan" to AnalyticsPropValue.StringVal("pro")),
+        "Sibling prop survives"
+    )
+
+    for ((input, expected) in listOf(
+        "/u/acct\u00000812345678" to "/u/acct[redacted]",
+        "http\u0000s://alice:pw@evil.com/x" to "/x",
+        "\u0000 https:\u0000/\u0000/alice:pw@evil.com/x \u0000" to "/x",
+        "/a\u0000b?token=secret" to "/ab",
+        "\u0000 \u0000" to null
+    )) {
+        checkEq(JoyAnalyticsSanitizer.sanitizePath(input), expected, "Path with NULs")
+    }
+}
+
+private fun testTruncationThatExposesPiiIsRedactedAgain() {
+    val value = JoyAnalyticsSanitizer.redactPiiString("x".repeat(117) + " 0812345678ext", 128)
+    checkEq(value, "x".repeat(117) + " [redacted]", "Value redacted again after the cut")
+    checkTrue(!JoyAnalyticsSanitizer.containsPiiValue(value), "No PII after the cut")
+    // The replacement is longer than the value here, so it must be capped again
+    checkEq(
+        JoyAnalyticsSanitizer.redactPiiString("x".repeat(120) + " 1.2.3.4567", 128),
+        "x".repeat(120) + " [redact",
+        "Capped again after the second redaction"
+    )
+    checkEq(
+        JoyAnalyticsSanitizer.sanitizePath("/" + "x".repeat(500) + "/0812345678ext"),
+        "/" + "x".repeat(500) + "/[redacted]",
+        "Path segment redacted again after the cut"
+    )
+}
+
+private fun testG1C5SubjectIdPostTruncationRejection() {
+    checkEq(
+        JoyAnalyticsSanitizer.sanitizeSubjectId("x".repeat(117) + " 0812345678ext"),
+        null,
+        "A subject ID that becomes PII once cut must be rejected"
+    )
+    checkEq(JoyAnalyticsSanitizer.sanitizeSubjectId("x".repeat(200)), "x".repeat(128), "Clean IDs are only cut")
 }

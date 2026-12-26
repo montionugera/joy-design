@@ -10,6 +10,15 @@ private struct QueuedItem: Codable, Sendable {
     }
 }
 
+/// Decodes to nil instead of throwing, so one malformed element never drops its siblings.
+private struct LossyItem: Decodable {
+    let item: QueuedItem?
+
+    init(from decoder: Decoder) {
+        item = try? QueuedItem(from: decoder)
+    }
+}
+
 private extension AnalyticsEvent {
     /// Copy without the fields that need granted consent.
     func scrubbed() -> AnalyticsEvent {
@@ -35,6 +44,8 @@ public actor JoyAnalyticsClient {
     private var userId: String?
     private var utm: UtmParams?
     private var queue: [QueuedItem] = []
+    /// Counts revocations, so a batch taken before one stays downgraded after a re-grant.
+    private var revocationEpoch = 0
     private var activeFlushTask: Task<Void, Never>?
 
     public init(
@@ -67,17 +78,59 @@ public actor JoyAnalyticsClient {
 
         if let url = queueFileURL,
            let data = try? Data(contentsOf: url),
-           let loaded = try? JSONDecoder().decode([QueuedItem].self, from: data) {
-            var restored = Array(loaded.suffix(self.maxQueueSize))
-            if consent != .granted {
-                // The previous run may have queued these under granted consent
-                for i in restored.indices {
-                    restored[i].downgrade(to: consent)
-                }
-                Self.persist(restored, to: url)
+           let loaded = try? JSONDecoder().decode([LossyItem].self, from: data) {
+            let byteCap = self.maxBatchBytes
+            let valid = loaded.compactMap { entry in
+                entry.item.flatMap { Self.restore($0, app: app, consent: consent, maxBytes: byteCap) }
             }
-            self.queue = restored
+            self.queue = Array(valid.suffix(self.maxQueueSize))
+            // Always rewritten, so nothing dropped or scrubbed above stays on disk
+            Self.persist(self.queue, to: url)
         }
+    }
+
+    /// Applies the `track()` rules to an item read from disk; nil when it must not be sent.
+    private static func restore(
+        _ item: QueuedItem,
+        app: String,
+        consent: ConsentState,
+        maxBytes: Int
+    ) -> QueuedItem? {
+        let event = item.event
+        guard JoyAnalyticsSanitizer.isValidEventName(event.name),
+              JoyAnalyticsSanitizer.isValidUuidV7(event.event_id),
+              JoyAnalyticsSanitizer.isValidRFC3339(event.occurred_at) else { return nil }
+
+        var restored = QueuedItem(
+            consent: item.consent,
+            event: AnalyticsEvent(
+                event_id: event.event_id,
+                name: event.name,
+                occurred_at: event.occurred_at,
+                subject: EventSubject(
+                    anon_id: JoyAnalyticsSanitizer.sanitizeSubjectId(event.subject.anon_id),
+                    user_id: JoyAnalyticsSanitizer.sanitizeSubjectId(event.subject.user_id)
+                ),
+                path: JoyAnalyticsSanitizer.sanitizePath(event.path),
+                utm: JoyAnalyticsSanitizer.sanitizeUtm(event.utm),
+                props: JoyAnalyticsSanitizer.sanitizeProps(event.props)
+            )
+        )
+        if consent != .granted {
+            // The previous run may have queued this under granted consent
+            restored.downgrade(to: consent)
+        } else if item.consent != .granted {
+            restored.downgrade(to: item.consent)
+        }
+
+        let probe = AnalyticsEnvelope(
+            app: app,
+            consent: restored.consent,
+            sent_at: event.occurred_at,
+            events: [restored.event]
+        )
+        guard let encoded = try? JSONEncoder().encode(probe), encoded.count <= maxBytes else { return nil }
+        return restored
     }
 
     public func getConsent() -> ConsentState {
@@ -103,6 +156,7 @@ public actor JoyAnalyticsClient {
     public func setConsent(_ next: ConsentState) {
         consent = next
         if next != .granted {
+            revocationEpoch += 1
             for i in queue.indices {
                 queue[i].downgrade(to: next)
             }
@@ -181,9 +235,14 @@ public actor JoyAnalyticsClient {
     private func drainQueue() async {
         while !queue.isEmpty {
             guard let batch = takeNextBatch() else { break }
+            let batchRevocationEpoch = revocationEpoch
             persistQueue()
             for transport in transports {
-                await sendWithRetry(transport: transport, envelope: batch)
+                await sendWithRetry(
+                    transport: transport,
+                    envelope: batch,
+                    batchRevocationEpoch: batchRevocationEpoch
+                )
             }
         }
     }
@@ -220,12 +279,16 @@ public actor JoyAnalyticsClient {
         return buildEnvelope(consent: batchConsent, events: selected, sentAt: sentAt)
     }
 
-    /// Downgrades and scrubs a granted envelope when consent was revoked after it was built.
-    private func applyCurrentConsent(_ envelope: AnalyticsEnvelope) -> AnalyticsEnvelope {
-        guard envelope.consent == .granted, consent != .granted else { return envelope }
+    /// Downgrades and scrubs a granted envelope when consent was revoked after it was built, even if re-granted since.
+    private func applyCurrentConsent(
+        _ envelope: AnalyticsEnvelope,
+        batchRevocationEpoch: Int
+    ) -> AnalyticsEnvelope {
+        guard envelope.consent == .granted,
+              consent != .granted || revocationEpoch != batchRevocationEpoch else { return envelope }
         return AnalyticsEnvelope(
             app: envelope.app,
-            consent: consent,
+            consent: consent == .granted ? .denied : consent,
             sent_at: envelope.sent_at,
             events: envelope.events.map { $0.scrubbed() }
         )
@@ -233,12 +296,13 @@ public actor JoyAnalyticsClient {
 
     private func sendWithRetry(
         transport: any AnalyticsTransport,
-        envelope: AnalyticsEnvelope
+        envelope: AnalyticsEnvelope,
+        batchRevocationEpoch: Int
     ) async {
         var envelope = envelope
         var attempt = 0
         while true {
-            envelope = applyCurrentConsent(envelope)
+            envelope = applyCurrentConsent(envelope, batchRevocationEpoch: batchRevocationEpoch)
             let result = await transport.send(envelope)
             if result.ok || !result.retryable {
                 return

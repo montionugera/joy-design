@@ -26,12 +26,21 @@ public enum JoyAnalyticsSanitizer {
     ]
 
     private static let appNameRegex = try! NSRegularExpression(pattern: "^[a-z][a-z0-9-]{1,63}$")
-    private static let eventNameRegex = try! NSRegularExpression(pattern: "^([a-z][a-z0-9_]{1,63}|\\$exposure)$")
+    private static let eventNameRegex = try! NSRegularExpression(pattern: "^([a-z][a-z0-9_]{1,63}|\\$exposure)\\z")
     private static let compoundKeyRegex = try! NSRegularExpression(
         pattern: "(?:^|_)(?:ip|email|e_mail|phone|passw[a-z]*|token|secret)(?:_|$)",
         options: [.caseInsensitive]
     )
-    private static let schemeRegex = try! NSRegularExpression(pattern: "^(?:[a-zA-Z][a-zA-Z0-9+.-]*:)?//")
+    // NULs must not hide the scheme
+    private static let schemeRegex = try! NSRegularExpression(
+        pattern: "^(?:[a-zA-Z][a-zA-Z0-9+.\\u0000-]*:\\u0000*)?/\\u0000*/"
+    )
+    private static let uuidV7Regex = try! NSRegularExpression(
+        pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\z"
+    )
+    private static let rfc3339Regex = try! NSRegularExpression(
+        pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]+)?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])\\z"
+    )
 
     private static let piiValueRegexes: [NSRegularExpression] = [
         try! NSRegularExpression(pattern: "\\beyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\b"),
@@ -63,8 +72,25 @@ public enum JoyAnalyticsSanitizer {
         return eventNameRegex.firstMatch(in: name, range: range) != nil
     }
 
+    static func isValidUuidV7(_ id: String) -> Bool {
+        uuidV7Regex.firstMatch(in: id, range: NSRange(location: 0, length: id.utf16.count)) != nil
+    }
+
+    /// Accepts `Z` or an offset, with or without fractional seconds.
+    static func isValidRFC3339(_ stamp: String) -> Bool {
+        guard rfc3339Regex.firstMatch(in: stamp, range: NSRange(location: 0, length: stamp.utf16.count)) != nil else {
+            return false
+        }
+        // ISO8601DateFormatter rolls 02-30 over to March, so check the calendar day directly
+        let day = stamp.prefix(10).split(separator: "-").compactMap { Int($0) }
+        return DateComponents(
+            calendar: Calendar(identifier: .gregorian), year: day[0], month: day[1], day: day[2]
+        ).isValidDate
+    }
+
+    /// Works on scalars: `replacingOccurrences` skips a NUL that a combining mark follows.
     public static func stripNullBytes(_ input: String) -> String {
-        input.replacingOccurrences(of: "\0", with: "")
+        String(String.UnicodeScalarView(input.unicodeScalars.filter { $0 != "\0" }))
     }
 
     /// Caps by Unicode scalar count (the wire limit), not by grapheme cluster.
@@ -72,24 +98,52 @@ public enum JoyAnalyticsSanitizer {
         String(String.UnicodeScalarView(input.unicodeScalars.prefix(max)))
     }
 
+    /// Checks the raw text (a NUL can bound a match) and the NUL-stripped text (a NUL can split one).
     public static func containsPiiValue(_ input: String) -> Bool {
-        let clean = stripNullBytes(input)
-        let range = NSRange(clean.startIndex..<clean.endIndex, in: clean)
-        for regex in piiValueRegexes {
-            if regex.firstMatch(in: clean, range: range) != nil {
-                return true
-            }
+        [input, stripNullBytes(input)].contains { text in
+            let range = NSRange(text.startIndex..<text.endIndex, in: text)
+            return piiValueRegexes.contains { $0.firstMatch(in: text, range: range) != nil }
         }
-        return false
+    }
+
+    /// Redacts the union of the matches on the raw and the NUL-stripped text; other NULs stay for the next regex.
+    private static func redactAcrossNuls(_ input: String, _ regex: NSRegularExpression) -> String {
+        func matches(_ text: String) -> [Range<Int>] {
+            regex.matches(in: text, range: NSRange(text.startIndex..<text.endIndex, in: text))
+                .compactMap { Range($0.range) }
+        }
+        let raw = Array(input.utf16)
+        // Raw index of each UTF-16 unit of the stripped text
+        let kept = raw.indices.filter { raw[$0] != 0 }
+        let spans = matches(input) + matches(stripNullBytes(input)).map {
+            kept[$0.lowerBound]..<(kept[$0.upperBound - 1] + 1)
+        }
+
+        var out = ""
+        var pos = 0
+        for span in spans.sorted(by: { $0.lowerBound < $1.lowerBound }) {
+            if span.lowerBound >= pos {
+                out += String(decoding: raw[pos..<span.lowerBound], as: UTF16.self) + redacted
+            }
+            pos = max(pos, span.upperBound)
+        }
+        return out + String(decoding: raw[pos...], as: UTF16.self)
     }
 
     public static func redactPiiString(_ input: String, maxLength: Int? = nil) -> String {
-        var out = stripNullBytes(input)
+        var out = input
         for regex in piiValueRegexes {
-            let range = NSRange(out.startIndex..<out.endIndex, in: out)
-            out = regex.stringByReplacingMatches(in: out, range: range, withTemplate: redacted)
+            if out.unicodeScalars.contains("\0") {
+                out = redactAcrossNuls(out, regex)
+            } else {
+                let range = NSRange(out.startIndex..<out.endIndex, in: out)
+                out = regex.stringByReplacingMatches(in: out, range: range, withTemplate: redacted)
+            }
         }
-        return maxLength.map { truncateScalars(out, $0) } ?? out
+        out = stripNullBytes(out)
+        guard let maxLength, out.unicodeScalars.count > maxLength else { return out }
+        // The cut can drop the trailing text that kept a value from matching
+        return truncateScalars(redactPiiString(truncateScalars(out, maxLength)), maxLength)
     }
 
     public static func isForbiddenKey(_ rawKey: String) -> Bool {
@@ -99,7 +153,7 @@ public enum JoyAnalyticsSanitizer {
         if forbiddenExactKeys.contains(lower) { return true }
         let range = NSRange(lower.startIndex..<lower.endIndex, in: lower)
         if compoundKeyRegex.firstMatch(in: lower, range: range) != nil { return true }
-        if containsPiiValue(key) { return true }
+        if containsPiiValue(rawKey) { return true }
         return false
     }
 
@@ -110,7 +164,7 @@ public enum JoyAnalyticsSanitizer {
         for rawKey in raw.keys.sorted() {
             if out.count >= maxProps { break }
             let key = stripNullBytes(rawKey)
-            if isForbiddenKey(key) { continue }
+            if isForbiddenKey(rawKey) { continue }
             guard let val = raw[rawKey] else { continue }
             switch val {
             case .string(let s):
@@ -128,38 +182,42 @@ public enum JoyAnalyticsSanitizer {
 
     public static func sanitizePath(_ raw: String?) -> String? {
         guard let raw else { return nil }
-        var value = stripNullBytes(raw).trimmingCharacters(in: .whitespacesAndNewlines)
+        // Inner NULs stay until redaction, because they can bound PII
+        var value = raw.trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: "\0")))
         if value.isEmpty { return nil }
 
+        // Delimiters are found as scalars: a combining mark after one hides it from a Character search
         let fullRange = NSRange(value.startIndex..<value.endIndex, in: value)
         if let match = schemeRegex.firstMatch(in: value, range: fullRange),
            let swiftRange = Range(match.range, in: value) {
-            let afterScheme = String(value[swiftRange.upperBound...])
-            if let slashIdx = afterScheme.firstIndex(where: { $0 == "/" || $0 == "?" || $0 == "#" }) {
-                if afterScheme[slashIdx] == "/" {
-                    value = String(afterScheme[slashIdx...])
-                } else {
-                    value = "/"
-                }
+            let afterScheme = value.unicodeScalars[swiftRange.upperBound...]
+            if let idx = afterScheme.firstIndex(where: { $0 == "/" || $0 == "?" || $0 == "#" }),
+               afterScheme[idx] == "/" {
+                value = String(afterScheme[idx...])
             } else {
                 value = "/"
             }
         }
 
-        if let qIdx = value.firstIndex(of: "?") {
-            value = String(value[..<qIdx])
-        }
-        if let hIdx = value.firstIndex(of: "#") {
-            value = String(value[..<hIdx])
+        let view = value.unicodeScalars
+        if let cutIdx = view.firstIndex(where: { $0 == "?" || $0 == "#" }) {
+            value = String(view[..<cutIdx])
         }
         if value.isEmpty {
             value = "/"
         }
 
-        let segments = value.split(separator: "/", omittingEmptySubsequences: false).map { seg in
-            redactPiiString(String(seg))
-        }
-        return truncateScalars(segments.joined(separator: "/"), maxPathLength)
+        let clean = redactSegments(value)
+        guard clean.unicodeScalars.count > maxPathLength else { return clean }
+        // The cut can drop the trailing text that kept a segment from matching
+        return truncateScalars(redactSegments(truncateScalars(clean, maxPathLength)), maxPathLength)
+    }
+
+    private static func redactSegments(_ path: String) -> String {
+        path.unicodeScalars
+            .split(separator: "/", omittingEmptySubsequences: false)
+            .map { redactPiiString(String($0)) }
+            .joined(separator: "/")
     }
 
     public static func sanitizeUtm(_ raw: UtmParams?) -> UtmParams? {
@@ -186,8 +244,10 @@ public enum JoyAnalyticsSanitizer {
     public static func sanitizeSubjectId(_ raw: String?) -> String? {
         guard let raw else { return nil }
         let cleaned = stripNullBytes(raw).trimmingCharacters(in: .whitespacesAndNewlines)
-        if cleaned.isEmpty || containsPiiValue(cleaned) { return nil }
-        return truncateScalars(cleaned, maxSubjectIdLength)
+        if cleaned.isEmpty || containsPiiValue(raw) { return nil }
+        let cut = truncateScalars(cleaned, maxSubjectIdLength)
+        // The cut can drop the trailing text that kept a value from matching
+        return containsPiiValue(cut) ? nil : cut
     }
 
     public static func generateUuidV7(nowMs: Int64 = Int64(Date().timeIntervalSince1970 * 1000.0)) -> String {

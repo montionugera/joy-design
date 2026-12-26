@@ -83,22 +83,47 @@ function truncateScalars(input: string, max: number): string {
   return input.length > max ? [...input].slice(0, max).join('') : input;
 }
 
+/** Checks the raw text (a NUL can bound a match) and the NUL-stripped text (a NUL can split one). */
 export function containsPiiValue(input: string): boolean {
   const clean = stripNullBytes(input);
-  for (const re of PII_VALUE_REGEXES) {
-    re.lastIndex = 0;
-    if (re.test(clean)) return true;
+  return PII_VALUE_REGEXES.some((re) => input.search(re) !== -1 || clean.search(re) !== -1);
+}
+
+/** Redacts the union of the matches on the raw and the NUL-stripped text; other NULs stay for the next regex. */
+function redactAcrossNuls(input: string, re: RegExp): string {
+  // Raw index of each char of the stripped text
+  const kept: number[] = [];
+  for (let i = 0; i < input.length; i++) {
+    if (input[i] !== '\0') kept.push(i);
   }
-  return false;
+  const spans: Array<[number, number]> = [];
+  for (const m of input.matchAll(re)) {
+    spans.push([m.index, m.index + m[0].length]);
+  }
+  for (const m of stripNullBytes(input).matchAll(re)) {
+    spans.push([kept[m.index], kept[m.index + m[0].length - 1] + 1]);
+  }
+  spans.sort((a, b) => a[0] - b[0]);
+
+  let out = '';
+  let pos = 0;
+  for (const [start, end] of spans) {
+    if (start >= pos) out += input.slice(pos, start) + REDACTED;
+    pos = Math.max(pos, end);
+  }
+  return out + input.slice(pos);
 }
 
 export function redactPiiString(input: string, maxLength?: number): string {
-  let out = stripNullBytes(input);
+  let out = input;
   for (const re of PII_VALUE_REGEXES) {
-    re.lastIndex = 0;
-    out = out.replace(re, REDACTED);
+    out = out.includes('\0') ? redactAcrossNuls(out, re) : out.replace(re, REDACTED);
   }
-  return typeof maxLength === 'number' ? truncateScalars(out, maxLength) : out;
+  out = stripNullBytes(out);
+  if (typeof maxLength !== 'number') return out;
+  const cut = truncateScalars(out, maxLength);
+  // The cut can drop the trailing text that kept a value from matching
+  return cut === out ? out : truncateScalars(redactPiiString(cut), maxLength);
 }
 
 export function isForbiddenKey(rawKey: string): boolean {
@@ -107,7 +132,7 @@ export function isForbiddenKey(rawKey: string): boolean {
   const lower = key.toLowerCase();
   if (FORBIDDEN_EXACT_KEYS.has(lower)) return true;
   if (COMPOUND_PII_KEY_RE.test(lower)) return true;
-  if (containsPiiValue(key)) return true;
+  if (containsPiiValue(rawKey)) return true;
   return false;
 }
 
@@ -119,7 +144,7 @@ export function sanitizeProps(raw?: Record<string, unknown>): AnalyticsProps | u
   for (const [rawKey, rawVal] of Object.entries(raw)) {
     if (count >= MAX_PROPS) break;
     const key = stripNullBytes(rawKey);
-    if (isForbiddenKey(key)) continue;
+    if (isForbiddenKey(rawKey)) continue;
 
     if (typeof rawVal === 'string') {
       out[key] = redactPiiString(rawVal, MAX_PROP_VALUE_LENGTH);
@@ -140,11 +165,14 @@ export function sanitizeProps(raw?: Record<string, unknown>): AnalyticsProps | u
 
 export function sanitizePath(raw?: string): string | undefined {
   if (typeof raw !== 'string') return undefined;
-  let value = stripNullBytes(raw).trim();
+  // Inner NULs stay until redaction, because they can bound PII
+  let end = raw.length;
+  while (end > 0 && /[\s\0]/.test(raw[end - 1])) end--;
+  let value = raw.slice(0, end).replace(/^[\s\0]+/, '');
   if (value.length === 0) return undefined;
 
-  // Strip scheme:// or protocol-relative //, plus userinfo@host[:port]
-  const schemeMatch = /^(?:[a-zA-Z][a-zA-Z0-9+.-]*:)?\/\//.exec(value);
+  // Strip scheme:// or protocol-relative //, plus userinfo@host[:port]; NULs must not hide the scheme
+  const schemeMatch = /^(?:[a-zA-Z][a-zA-Z0-9+.\0-]*:\0*)?\/\0*\//.exec(value);
   if (schemeMatch) {
     const afterScheme = value.slice(schemeMatch[0].length);
     const pathStart = afterScheme.search(/[/?#]/);
@@ -166,8 +194,17 @@ export function sanitizePath(raw?: string): string | undefined {
   if (value.length === 0) value = '/';
 
   // Redact PII per segment
-  const segments = value.split('/').map((seg) => redactPiiString(seg));
-  return truncateScalars(segments.join('/'), MAX_PATH_LENGTH);
+  const clean = redactSegments(value);
+  const cut = truncateScalars(clean, MAX_PATH_LENGTH);
+  // The cut can drop the trailing text that kept a segment from matching
+  return cut === clean ? clean : truncateScalars(redactSegments(cut), MAX_PATH_LENGTH);
+}
+
+function redactSegments(path: string): string {
+  return path
+    .split('/')
+    .map((seg) => redactPiiString(seg))
+    .join('/');
 }
 
 export function sanitizeUtm(raw?: UtmParams): UtmParams | undefined {
@@ -191,8 +228,10 @@ export function sanitizeUtm(raw?: UtmParams): UtmParams | undefined {
 export function sanitizeSubjectId(raw?: string | null): string | undefined {
   if (typeof raw !== 'string') return undefined;
   const cleaned = stripNullBytes(raw).trim();
-  if (cleaned.length === 0 || containsPiiValue(cleaned)) return undefined;
-  return truncateScalars(cleaned, MAX_SUBJECT_ID_LENGTH);
+  if (cleaned.length === 0 || containsPiiValue(raw)) return undefined;
+  const cut = truncateScalars(cleaned, MAX_SUBJECT_ID_LENGTH);
+  // The cut can drop the trailing text that kept a value from matching
+  return containsPiiValue(cut) ? undefined : cut;
 }
 
 export function utf8ByteLength(input: string): number {

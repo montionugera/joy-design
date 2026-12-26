@@ -62,6 +62,8 @@ export class JoyAnalyticsClient {
   private userId?: string;
   private utm?: UtmParams;
   private queue: QueuedItem[] = [];
+  /** Counts revocations, so a batch taken before one stays downgraded after a re-grant. */
+  private revocationEpoch = 0;
   private flushChain: Promise<void> = Promise.resolve();
 
   constructor(config: AnalyticsConfig) {
@@ -116,6 +118,7 @@ export class JoyAnalyticsClient {
   setConsent(next: ConsentState): void {
     this.consent = next;
     if (next !== 'granted') {
+      this.revocationEpoch++;
       // Scrub anon_id and utm on all queued events and downgrade queued consent so
       // nothing leaks them or hits GA4 once consent is revoked.
       for (const item of this.queue) {
@@ -141,6 +144,10 @@ export class JoyAnalyticsClient {
     }
 
     const tsMs = this.now();
+    // Caller getters run in here and may call setConsent(), so sanitize before reading consent state
+    const cleanPath = sanitizePath(rawPath);
+    const cleanProps = sanitizeProps(rawProps);
+
     const subject: EventSubject = {};
     if (this.consent === 'granted' && this.anonId) {
       subject.anon_id = this.anonId;
@@ -156,7 +163,6 @@ export class JoyAnalyticsClient {
       subject,
     };
 
-    const cleanPath = sanitizePath(rawPath);
     if (cleanPath !== undefined) {
       event.path = cleanPath;
     }
@@ -165,7 +171,6 @@ export class JoyAnalyticsClient {
       event.utm = { ...this.utm };
     }
 
-    const cleanProps = sanitizeProps(rawProps);
     if (cleanProps !== undefined) {
       event.props = cleanProps;
     }
@@ -201,7 +206,15 @@ export class JoyAnalyticsClient {
     while (this.queue.length > 0) {
       const batch = this.takeNextBatch();
       if (!batch) break;
-      await Promise.all(this.transports.map((t) => this.sendWithRetry(t, batch)));
+      const batchRevocationEpoch = this.revocationEpoch;
+      // Sequential, like Swift and Kotlin: a revoke during one transport's backoff also covers the next ones
+      for (const transport of this.transports) {
+        try {
+          await this.sendWithRetry(transport, batch, batchRevocationEpoch);
+        } catch {
+          // Fail-silent: a rejecting sleep drops this transport's batch, never its siblings
+        }
+      }
     }
   }
 
@@ -238,19 +251,25 @@ export class JoyAnalyticsClient {
     return this.buildEnvelope(batchConsent, selected, sentAt);
   }
 
-  /** Downgrades and scrubs a granted envelope when consent was revoked after it was built. */
-  private applyCurrentConsent(envelope: AnalyticsEnvelope): AnalyticsEnvelope {
-    if (envelope.consent !== 'granted' || this.consent === 'granted') return envelope;
-    return { ...envelope, consent: this.consent, events: envelope.events.map(scrubEvent) };
+  /** Downgrades and scrubs a granted envelope when consent was revoked after it was built, even if re-granted since. */
+  private applyCurrentConsent(
+    envelope: AnalyticsEnvelope,
+    batchRevocationEpoch: number
+  ): AnalyticsEnvelope {
+    if (envelope.consent !== 'granted') return envelope;
+    if (this.consent === 'granted' && this.revocationEpoch === batchRevocationEpoch) return envelope;
+    const consent = this.consent === 'granted' ? 'denied' : this.consent;
+    return { ...envelope, consent, events: envelope.events.map(scrubEvent) };
   }
 
   private async sendWithRetry(
     transport: AnalyticsTransport,
-    envelope: AnalyticsEnvelope
+    envelope: AnalyticsEnvelope,
+    batchRevocationEpoch: number
   ): Promise<void> {
     let attempt = 0;
     while (true) {
-      envelope = this.applyCurrentConsent(envelope);
+      envelope = this.applyCurrentConsent(envelope, batchRevocationEpoch);
       try {
         const result = await transport.send(envelope);
         if (result.ok || !result.retryable) {
