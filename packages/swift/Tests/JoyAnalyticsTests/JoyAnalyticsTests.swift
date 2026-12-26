@@ -37,6 +37,17 @@ private final class RecordingTransport: AnalyticsTransport, @unchecked Sendable 
     }
 }
 
+/// `hasActiveFlushTask` at the end of each drain.
+private actor DrainLog {
+    private(set) var active: [Bool] = []
+
+    /// Returns how many drains have finished.
+    func next(active isActive: Bool) -> Int {
+        active.append(isActive)
+        return active.count
+    }
+}
+
 private final class StubURLProtocol: URLProtocol, @unchecked Sendable {
     nonisolated(unsafe) static var handler: ((URLRequest) throws -> (HTTPURLResponse, Data))?
 
@@ -70,7 +81,7 @@ private struct PiiFixtures: Decodable {
     struct PathCase: Decodable {
         let id: String
         let input: String
-        let expected: String
+        let expected: String?
     }
     struct SubjectCase: Decodable {
         let id: String
@@ -129,7 +140,7 @@ final class JoyAnalyticsTests: XCTestCase {
         }
 
         for pc in fixtures.path_cases {
-            XCTAssertEqual(JoyAnalyticsSanitizer.sanitizePath(pc.input), pc.expected, "path case \(pc.id)")
+            assertPath(pc.input, pc.expected)
         }
 
         for sc in fixtures.subject_cases {
@@ -689,6 +700,7 @@ final class JoyAnalyticsTests: XCTestCase {
         XCTAssertFalse(Sanitizer.containsPiiValue("clean\u{0}value"))
         XCTAssertEqual(Sanitizer.redactPiiString("clean\u{0}value"), "cleanvalue")
         XCTAssertEqual(Sanitizer.sanitizeSubjectId("usr\u{0}_1"), "usr_1")
+        XCTAssertEqual(Sanitizer.sanitizeSubjectId("\u{FEFF} usr_1\u{85}"), "usr_1")
         // A combining mark after the NUL must not keep it in the output
         XCTAssertEqual(
             Array(Sanitizer.redactPiiString("081\u{0}2345678 a\u{0}\u{301}").unicodeScalars),
@@ -858,5 +870,161 @@ final class JoyAnalyticsTests: XCTestCase {
     func testR2L1AppNameRejectsTrailingNewline() {
         XCTAssertTrue(JoyAnalyticsSanitizer.isValidAppName("joy-portal"))
         XCTAssertFalse(JoyAnalyticsSanitizer.isValidAppName("joy-portal\n"))
+    }
+
+    func testG1C3ConcurrentFlushSingleFlightKillsM1() async {
+        let transport = RecordingTransport()
+        transport.onSend = { await Task.yield() }
+        let client = JoyAnalyticsClient(app: "joy-ios", transports: [transport], maxBatchEvents: 1)
+        var expected: [String] = []
+        for name in ["page_view", "cta_click", "nav_click"] {
+            await client.track(name)
+            expected.append(name)
+        }
+
+        let log = DrainLog()
+        // Runs while every flush still waits for the finished drain, so no resume order can hide a stale task
+        await client.setOnDrainFinished {
+            switch await log.next(active: await client.hasActiveFlushTask) {
+            case 1:
+                await client.track("late_one")
+                await client.flush()
+            case 2:
+                // No flush here: the one that waits has to start another drain
+                await client.track("late_two")
+            default:
+                break
+            }
+        }
+
+        let done = expectation(description: "8 concurrent flushes finish")
+        Task {
+            await withTaskGroup(of: Void.self) { group in
+                for _ in 0..<8 { group.addTask { await client.flush() } }
+            }
+            done.fulfill()
+        }
+        guard await XCTWaiter().fulfillment(of: [done], timeout: 5) == .completed else {
+            // The client can be stuck, so nothing here may wait for it
+            return XCTFail("concurrent flush() never finished")
+        }
+
+        XCTAssertEqual(transport.envelopes.flatMap(\.events).map(\.name), expected + ["late_one", "late_two"])
+        let active = await log.active
+        XCTAssertEqual(active, [false, false, false])
+        let hasActiveFlushTask = await client.hasActiveFlushTask
+        XCTAssertFalse(hasActiveFlushTask)
+        let left = await client.getQueueLength()
+        XCTAssertEqual(left, 0)
+    }
+
+    func testL1EventNameRejectsTrailingNewline() {
+        // `payment_succeeded` is not server-only, so only the end anchor can reject it
+        XCTAssertTrue(JoyAnalyticsSanitizer.isValidEventName("payment_succeeded"))
+        for name in ["payment_succeeded\n", "checkout_completed\n"] {
+            XCTAssertFalse(JoyAnalyticsSanitizer.isValidEventName(name), name)
+        }
+    }
+
+    /// Sanitizes twice, because `restore()` sanitizes a stored path again. Compares scalars, not canonical equivalents.
+    private func assertPath(_ input: String, _ expected: String?, file: StaticString = #filePath, line: UInt = #line) {
+        func scalars(_ s: String?) -> [Unicode.Scalar]? { s.map { Array($0.unicodeScalars) } }
+        let once = JoyAnalyticsSanitizer.sanitizePath(input)
+        XCTAssertEqual(scalars(once), scalars(expected), input, file: file, line: line)
+        XCTAssertEqual(
+            scalars(JoyAnalyticsSanitizer.sanitizePath(once)), scalars(expected), "second pass of \(input)",
+            file: file, line: line
+        )
+    }
+
+    func testBC2PercentEncodedPiiNeverSurvivesSanitizePath() throws {
+        // Every UTF-8 length decodes
+        assertPath("/%41%C3%A9%E0%B8%81%F0%9F%98%80", "/A\u{E9}\u{E01}\u{1F600}")
+        assertPath("/%F5%80%80%80%F4%90%80%80", "/%F5%80%80%80%F4%90%80%80")
+        // A combining mark or a CR LF pair is one Character with its neighbour
+        assertPath("/a%25\u{301}40b%3F\u{301}token=sample", "/a%\u{301}40b")
+        assertPath("https:/%0D%0A/alice:pw@localhost/x%0D%0A", "/x")
+        for input in [
+            "/%FF%2B66812345678/" + String(repeating: "x", count: 600),
+            "/" + String(repeating: "%20", count: 600) + "x",
+            "/" + String(repeating: "x ", count: 400)
+        ] {
+            let once = try XCTUnwrap(JoyAnalyticsSanitizer.sanitizePath(input))
+            XCTAssertLessThanOrEqual(once.unicodeScalars.count, 512)
+            XCTAssertEqual(JoyAnalyticsSanitizer.sanitizePath(once), once)
+        }
+    }
+
+    func testG1C1SanitizePathIdempotencyAndEncodedWhitespace() {
+        let tail = String(repeating: "x", count: 520)
+        assertPath("%20https://alice:pw@localhost/x", "/x")
+        assertPath("%20%09%00", nil)
+        assertPath("/u/jane%252540example.com", "/u/[redacted]")
+        assertPath("/docs%25253Ftoken=sample", "/docs")
+        assertPath("/docs%25253Ftoken=sample" + tail, "/docs")
+        assertPath("/u/jane%252540example.com/" + tail, "/u/[redacted]/" + tail.prefix(498))
+        assertPath("/u/jane%\u{0}40example.com", "/u/[redacted]")
+        // 8 passes decode this; one more level is not decoded, so nothing of it is kept
+        func escaped(_ levels: Int) -> String { "%" + String(repeating: "25", count: levels) }
+        assertPath("/u/jane" + escaped(7) + "40example.com", "/u/[redacted]")
+        assertPath("/u/jane" + escaped(8) + "40example.com", "/[redacted]")
+        assertPath("https:" + escaped(8) + "2F/alice:pw@localhost/x", "/[redacted]")
+    }
+
+    func testBC2RestoredPathIsDecodedAndStable() async throws {
+        let path = "https:%252F%252Falice:pw@localhost/u/jane%252540example.com%253Ftoken=sample"
+        let first = try await restore([diskItem(1, ["path": path])])
+        XCTAssertEqual(first.sent.flatMap(\.events).map(\.path), ["/u/[redacted]"])
+        for secret in ["alice", "jane", "token"] {
+            XCTAssertFalse(first.disk.contains(secret), first.disk)
+        }
+        let stored = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(first.disk.utf8)) as? [Any])
+        let second = try await restore(stored)
+        XCTAssertEqual(second.sent.flatMap(\.events).map(\.path), ["/u/[redacted]"])
+    }
+
+    /// 20 NUL runs, which used to use up every cut.
+    private let manyNuls = String(repeating: "a\u{0}", count: 20)
+    private let twentyAs = String(repeating: "a", count: 20)
+
+    func testBC4PiiBehindMoreThan16NulRunsIsRedacted() {
+        func x(_ count: Int) -> String { String(repeating: "x", count: count) }
+        let emoji = String(repeating: "\u{1F600}", count: 300)
+        for (input, expected) in [
+            (manyNuls + "acct\u{0}081\u{0}2345678", twentyAs + "acct[redacted]"),
+            (
+                ["acct", "08", "12", "34", "56", "78", "z"].joined(separator: "\u{0}")
+                    + String(repeating: "x\u{0}", count: 20) + "x",
+                "acct[redacted]z" + x(21)
+            ),
+            ("acct\u{0}0\u{0}8\u{0}1\u{0}2\u{0}3\u{0}4\u{0}5\u{0}6\u{0}7\u{0}8\u{0}xyz", "acct[redacted]xyz"),
+            (manyNuls + "acct\u{0}081\u{0}2345678 " + x(600), twentyAs + "acct[redacted] " + x(600)),
+            // The 512 cap of a tail view falls inside a surrogate pair
+            (manyNuls + "acct\u{0}081\u{0}2345678 " + emoji, twentyAs + "acct[redacted] " + emoji),
+            // A token longer than the 512 cap that starts at one of the first cuts
+            (
+                "acct\u{0}Bearer " + String(repeating: "t", count: 600) + String(repeating: " x\u{0}", count: 20),
+                "acct[redacted]" + String(repeating: " x", count: 20)
+            )
+        ] {
+            XCTAssertTrue(JoyAnalyticsSanitizer.containsPiiValue(input), expected)
+            XCTAssertEqual(JoyAnalyticsSanitizer.redactPiiString(input), expected)
+            XCTAssertNil(JoyAnalyticsSanitizer.sanitizeSubjectId(input), expected)
+        }
+    }
+
+    func testG1C2LateMultiSplitPhoneAfter20NulRuns() {
+        for phone in ["0812345678", "081-234-5678"] {
+            let input = manyNuls + (["acct"] + phone.map(String.init) + ["xyz"]).joined(separator: "\u{0}")
+            XCTAssertTrue(JoyAnalyticsSanitizer.containsPiiValue(input), phone)
+            XCTAssertEqual(JoyAnalyticsSanitizer.redactPiiString(input), twentyAs + "acct[redacted]xyz")
+            XCTAssertNil(JoyAnalyticsSanitizer.sanitizeSubjectId(input), phone)
+        }
+        let block = String(repeating: "x", count: 63)
+        let big = String(repeating: block + "\u{0}", count: 64)
+        let elapsed = ContinuousClock().measure {
+            XCTAssertEqual(JoyAnalyticsSanitizer.redactPiiString(big), String(repeating: block, count: 64))
+        }
+        XCTAssertLessThan(elapsed, .milliseconds(500), "4 KB with 64 NULs")
     }
 }

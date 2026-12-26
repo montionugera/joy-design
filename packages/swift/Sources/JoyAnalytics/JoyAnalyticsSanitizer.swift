@@ -33,8 +33,12 @@ public enum JoyAnalyticsSanitizer {
     )
     // NULs and the tab, CR and LF that URL parsers skip must not hide the scheme
     private static let schemeRegex = try! NSRegularExpression(
-        pattern: "^(?:[a-zA-Z][a-zA-Z0-9+.\\u0000\\t\\r\\n-]*:[\\u0000\\t\\r\\n]*)?/[\\u0000\\t\\r\\n]*/"
+        pattern: "^[a-zA-Z][a-zA-Z0-9+.\\u0000\\t\\r\\n-]*:[\\u0000\\t\\r\\n]*"
     )
+    // JavaScript `\s`, U+0085 and NUL, because Foundation's whitespace set differs from the other SDKs
+    private static let trimSet = CharacterSet(
+        charactersIn: "\0\t\n\u{B}\u{C}\r \u{85}\u{A0}\u{1680}\u{2028}\u{2029}\u{202F}\u{205F}\u{3000}\u{FEFF}"
+    ).union(CharacterSet(charactersIn: "\u{2000}"..."\u{200A}"))
     private static let uuidV7Regex = try! NSRegularExpression(
         pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\z"
     )
@@ -42,9 +46,13 @@ public enum JoyAnalyticsSanitizer {
         pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]+)?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])\\z"
     )
 
+    // Not `\b` or `\s`: with non-ASCII text they differ between the SDKs
     private static let piiValueRegexes: [NSRegularExpression] = [
-        try! NSRegularExpression(pattern: "\\beyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\b"),
-        try! NSRegularExpression(pattern: "\\bBearer\\s+[A-Za-z0-9._~+/-]+=*", options: [.caseInsensitive]),
+        try! NSRegularExpression(pattern: "(?<![A-Za-z0-9_])eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]*[A-Za-z0-9_]"),
+        try! NSRegularExpression(
+            pattern: "(?<![A-Za-z0-9_])Bearer[\\t-\\r \\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]+[A-Za-z0-9._~+/-]+=*",
+            options: [.caseInsensitive]
+        ),
         try! NSRegularExpression(pattern: "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}"),
         // Alphanumeric bounds (like joy-signal's \b) keep `std::collections` and `Foo::bar` non-PII; the Thai phone one keeps UUIDs.
         try! NSRegularExpression(
@@ -61,9 +69,7 @@ public enum JoyAnalyticsSanitizer {
         try! NSRegularExpression(pattern: "(?<![0-9A-Za-z])0[689][0-9]?[- ]?[0-9]{3}[- ]?[0-9]{4}(?![0-9A-Za-z])")
     ]
     // Only these can match between two NULs without a match in the whole stripped text; the email one is too slow to repeat
-    private static let boundaryRegexes = piiValueRegexes.filter {
-        $0.pattern.contains("\\b") || $0.pattern.contains("(?<")
-    }
+    private static let boundaryRegexes = piiValueRegexes.filter { $0.pattern.contains("(?<") }
 
     public static func isValidAppName(_ app: String) -> Bool {
         let range = NSRange(app.startIndex..<app.endIndex, in: app)
@@ -102,8 +108,13 @@ public enum JoyAnalyticsSanitizer {
         String(String.UnicodeScalarView(input.unicodeScalars.prefix(max)))
     }
 
-    // shortcut: only the first 16 NUL runs are paired, so 153 views at most; raise it if PII hides behind more
-    private static let maxNulCuts = 16
+    // Start, 16 NUL runs and end: every pair of these cuts gives a view
+    private static let maxPairedCuts = 18
+    // shortcut: past those, a value NULs split needs <= 5 cuts between its bounds, or <= 16 within 64 chars; raise if PII hides behind more
+    private static let nearCuts = 5
+    private static let splitCuts = 16
+    private static let maxSplitLength = 64
+    private static let maxTailLength = 512
 
     private struct PiiView {
         let text: String
@@ -119,7 +130,8 @@ public enum JoyAnalyticsSanitizer {
     }
 
     /// The texts to scan for PII. A NUL can bound a match or split one, so besides the raw text
-    /// this has the NUL-stripped text between every two cuts (start, NULs, end).
+    /// this has the NUL-stripped text between cuts (start, NULs, end): every two of the first ones,
+    /// then only near ones, so the work stays linear in the number of NULs.
     private static func piiViews(_ input: String) -> [PiiView] {
         var views = [PiiView(text: input, regexes: piiValueRegexes, toRaw: { $0 })]
         guard input.utf16.contains(0) else { return views }
@@ -132,20 +144,33 @@ public enum JoyAnalyticsSanitizer {
         for (i, unit) in raw.enumerated() {
             if unit != 0 {
                 kept.append(i)
-            } else if cuts.count <= maxNulCuts && cuts.last != kept.count {
+            } else if cuts.last != kept.count {
                 cuts.append(kept.count)
             }
         }
         if cuts.last != kept.count { cuts.append(kept.count) }
 
         let clean = kept.map { raw[$0] }
-        for (n, start) in cuts.enumerated() {
-            for end in cuts[(n + 1)...] {
-                views.append(PiiView(
-                    text: String(decoding: clean[start..<end], as: UTF16.self),
-                    regexes: end - start == clean.count ? piiValueRegexes : boundaryRegexes,
-                    toRaw: { kept[start + $0] }
-                ))
+        func addView(_ start: Int, _ end: Int) {
+            views.append(PiiView(
+                text: String(decoding: clean[start..<end], as: UTF16.self),
+                regexes: end - start == clean.count ? piiValueRegexes : boundaryRegexes,
+                toRaw: { kept[start + $0] }
+            ))
+        }
+        for (n, start) in cuts.enumerated() where start < clean.count {
+            // To the end of the text, for a value that only its start needs a cut to bound
+            var tailEnd = clean.count
+            if n >= maxPairedCuts && start + maxTailLength < tailEnd {
+                tailEnd = start + maxTailLength
+                // Never split a surrogate pair
+                if UTF16.isLeadSurrogate(clean[tailEnd - 1]) { tailEnd -= 1 }
+            }
+            addView(start, tailEnd)
+
+            for m in cuts.indices.dropFirst(n + 1).prefix(max(splitCuts, maxPairedCuts - n - 1)) {
+                let isNear = m < maxPairedCuts || m - n <= nearCuts || cuts[m] - start <= maxSplitLength
+                if isNear && cuts[m] != tailEnd { addView(start, cuts[m]) }
             }
         }
         return views
@@ -215,37 +240,151 @@ public enum JoyAnalyticsSanitizer {
         return out.isEmpty ? nil : out
     }
 
+    /// Reads the `%HH` byte at `at`, or nil. NULs inside it are skipped, because they are stripped later.
+    private static func readEscape(_ input: [UInt8], at: Int) -> (byte: UInt8, end: Int)? {
+        guard let percent = input[at...].firstIndex(where: { $0 != 0 }),
+              input[percent] == UInt8(ascii: "%") else { return nil }
+        var digits = 0
+        var byte = 0
+        for i in (percent + 1)..<input.count where input[i] != 0 {
+            guard let digit = Character(Unicode.Scalar(input[i])).hexDigitValue else { return nil }
+            byte = byte << 4 | digit
+            digits += 1
+            if digits == 2 { return (UInt8(byte), i + 1) }
+        }
+        return nil
+    }
+
+    /// Reads the percent-encoded UTF-8 scalar at `at`, or nil when the bytes there are not strict UTF-8.
+    private static func readEncodedScalar(_ input: [UInt8], at: Int) -> (scalar: Unicode.Scalar, end: Int)? {
+        guard let (lead, leadEnd) = readEscape(input, at: at) else { return nil }
+        let size: Int
+        let minimum: UInt32
+        switch lead {
+        case 0x00...0x7F: (size, minimum) = (1, 0)
+        case 0xC2...0xDF: (size, minimum) = (2, 0x80)
+        case 0xE0...0xEF: (size, minimum) = (3, 0x800)
+        case 0xF0...0xF4: (size, minimum) = (4, 0x10000)
+        default: return nil
+        }
+        var value = UInt32(size == 1 ? lead : lead & (0x7F >> size))
+        var end = leadEnd
+        for _ in 1..<size {
+            guard let next = readEscape(input, at: end), next.byte & 0xC0 == 0x80 else { return nil }
+            value = value << 6 | UInt32(next.byte & 0x3F)
+            end = next.end
+        }
+        // Nil for a surrogate or a value past U+10FFFF
+        guard value >= minimum, let scalar = Unicode.Scalar(value) else { return nil }
+        return (scalar, end)
+    }
+
+    /// Decodes one level of percent-encoding, without `removingPercentEncoding`: an invalid byte stays as `%HH`
+    /// and never stops the rest.
+    private static func decodePercent(_ input: String) -> String {
+        let bytes = Array(input.utf8)
+        var out: [UInt8] = []
+        out.reserveCapacity(bytes.count)
+        var pos = 0
+        while pos < bytes.count {
+            guard bytes[pos] == UInt8(ascii: "%"), let (scalar, end) = readEncodedScalar(bytes, at: pos) else {
+                out.append(bytes[pos])
+                pos += 1
+                continue
+            }
+            // A NUL inside the escape can still bound PII
+            if bytes[pos..<end].contains(0) { out.append(0) }
+            out.append(contentsOf: UTF8.encode(scalar)!)
+            pos = end
+        }
+        return String(decoding: out, as: UTF8.self)
+    }
+
+    private static let maxDecodePasses = 8
+
+    /// Decodes every level of percent-encoding, or nil when some is left after the last pass.
+    private static func decodeFully(_ input: String) -> String? {
+        var value = input
+        for _ in 0...maxDecodePasses {
+            let decoded = decodePercent(value)
+            if decoded == value { return value }
+            value = decoded
+        }
+        return nil
+    }
+
+    /// Idempotent: a path that comes out of here goes through again unchanged.
     public static func sanitizePath(_ raw: String?) -> String? {
         guard let raw else { return nil }
-        // Inner NULs stay until redaction, because they can bound PII
-        var value = raw.trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: "\0")))
-        if value.isEmpty { return nil }
-
         // Delimiters are found as scalars: a combining mark after one hides it from a Character search
-        let fullRange = NSRange(value.startIndex..<value.endIndex, in: value)
-        if let match = schemeRegex.firstMatch(in: value, range: fullRange),
-           let swiftRange = Range(match.range, in: value) {
-            let afterScheme = value.unicodeScalars[swiftRange.upperBound...]
-            if let idx = afterScheme.firstIndex(where: { $0 == "/" || $0 == "?" || $0 == "#" }),
-               afterScheme[idx] == "/" {
-                value = String(afterScheme[idx...])
-            } else {
-                value = "/"
+        func isQueryStart(_ c: Unicode.Scalar) -> Bool { c == "?" || c == "#" }
+        func isDelimiter(_ c: Unicode.Scalar) -> Bool { c == "/" || isQueryStart(c) }
+        let head = raw.unicodeScalars.prefix { !isQueryStart($0) }
+
+        // Only an unencoded / ends the authority or a segment: a decoded one can be part of a password or a token
+        var text: [Unicode.Scalar] = []
+        var slashes: [Int] = []
+        for (n, segment) in head.split(separator: "/", omittingEmptySubsequences: false).enumerated() {
+            // It can hide anything, so keep nothing
+            guard let decoded = decodeFully(String(segment)) else { return "/" + redacted }
+            if n > 0 {
+                slashes.append(text.count)
+                text.append("/")
             }
+            text += decoded.unicodeScalars
+        }
+        guard var start = text.firstIndex(where: { !trimSet.contains($0) }) else {
+            return head.endIndex == raw.unicodeScalars.endIndex ? nil : "/"
         }
 
-        let view = value.unicodeScalars
-        if let cutIdx = view.firstIndex(where: { $0 == "?" || $0 == "#" }) {
-            value = String(view[..<cutIdx])
+        /// Index of the first match at or after `from`, or the end of the text.
+        func find(_ from: Int, _ matches: (Unicode.Scalar) -> Bool) -> Int {
+            text[from...].firstIndex(where: matches) ?? text.count
         }
-        if value.isEmpty {
-            value = "/"
+        /// Index after the `//` at `at`, or nil when there is none.
+        func authorityStart(_ at: Int) -> Int? {
+            guard at < text.count, text[at] == "/" else { return nil }
+            let slash = find(at + 1) { !["\0", "\t", "\r", "\n"].contains($0) }
+            return slash < text.count && text[slash] == "/" ? slash + 1 : nil
         }
 
-        let clean = redactSegments(value)
+        // Drop userinfo@host[:port]. The rest can start with // again.
+        let trimmed = String(String.UnicodeScalarView(text[start...]))
+        let fullRange = NSRange(location: 0, length: trimmed.utf16.count)
+        // The scheme is ASCII, so its UTF-16 length is its scalar count
+        var at = start + (schemeRegex.firstMatch(in: trimmed, range: fullRange)?.range.length ?? 0)
+        let lastAt = text.lastIndex(of: "@") ?? -1
+        var next = 0
+        while let from = authorityStart(at) {
+            while next < slashes.count && slashes[next] < from { next += 1 }
+            if next < slashes.count {
+                start = slashes[next]
+            } else if lastAt < from {
+                start = find(from, isDelimiter)
+            } else {
+                // Every / is encoded, so the password ends at the last @, unless that can be in a ?query: then keep nothing
+                start = find(from, isQueryStart) < lastAt ? text.count : find(lastAt, isDelimiter)
+            }
+            at = start
+        }
+        let end = find(start, isQueryStart)
+
+        // Redact per unencoded segment. Inner NULs stay until here, because they can bound PII.
+        func redactText(_ range: Range<Int>) -> String {
+            redactPiiString(String(String.UnicodeScalarView(text[range])))
+        }
+        var segments: [String] = []
+        for slash in slashes where slash >= start && slash < end {
+            segments.append(redactText(start..<slash))
+            start = slash + 1
+        }
+        segments.append(redactText(start..<end))
+        let clean = segments.joined(separator: "/").trimmingCharacters(in: trimSet)
+        if clean.isEmpty { return "/" }
         guard clean.unicodeScalars.count > maxPathLength else { return clean }
-        // The cut can drop the trailing text that kept a segment from matching
+        // The cut can drop the trailing text that kept a segment from matching, and can end in whitespace
         return truncateScalars(redactSegments(truncateScalars(clean, maxPathLength)), maxPathLength)
+            .trimmingCharacters(in: trimSet)
     }
 
     private static func redactSegments(_ path: String) -> String {
@@ -260,7 +399,7 @@ public enum JoyAnalyticsSanitizer {
         func clean(_ s: String?) -> String? {
             guard let s else { return nil }
             let v = redactPiiString(s, maxLength: maxPropValueLength)
-                .trimmingCharacters(in: .whitespacesAndNewlines)
+                .trimmingCharacters(in: trimSet)
             return v.isEmpty ? nil : v
         }
         let utm = UtmParams(
@@ -278,7 +417,7 @@ public enum JoyAnalyticsSanitizer {
 
     public static func sanitizeSubjectId(_ raw: String?) -> String? {
         guard let raw else { return nil }
-        let cleaned = stripNullBytes(raw).trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleaned = stripNullBytes(raw).trimmingCharacters(in: trimSet)
         if cleaned.isEmpty || containsPiiValue(raw) { return nil }
         let cut = truncateScalars(cleaned, maxSubjectIdLength)
         // The cut can drop the trailing text that kept a value from matching

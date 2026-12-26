@@ -37,6 +37,20 @@ class JoyAnalyticsClient(
     executor: ExecutorService? = null,
     private val sleepFn: (Long) -> Unit = { ms -> Thread.sleep(ms) }
 ) {
+    private var nowFn: () -> Long = { System.currentTimeMillis() }
+
+    /** For tests: a fixed clock, without a change to the public constructor. */
+    internal constructor(
+        nowFn: () -> Long,
+        app: String,
+        transports: List<AnalyticsTransport>,
+        initialConsent: ConsentState,
+        initialUserId: String?,
+        maxBatchBytes: Int = JoyAnalyticsSanitizer.SAFE_ENVELOPE_BYTES
+    ) : this(app, transports, initialConsent, initialUserId = initialUserId, maxBatchBytes = maxBatchBytes) {
+        this.nowFn = nowFn
+    }
+
     private val maxQueueSize: Int = maxQueueSize.coerceIn(1, JoyAnalyticsSanitizer.MAX_QUEUE_SIZE)
     private val maxBatchEvents: Int = maxBatchEvents.coerceIn(1, JoyAnalyticsSanitizer.MAX_EVENTS_PER_BATCH)
     private val maxBatchBytes: Int = maxBatchBytes.coerceIn(1, JoyAnalyticsSanitizer.SAFE_ENVELOPE_BYTES)
@@ -105,7 +119,7 @@ class JoyAnalyticsClient(
         name: String,
         props: Map<String, Any?>? = null,
         path: String? = null,
-        nowMs: Long = System.currentTimeMillis()
+        nowMs: Long = nowFn()
     ): AnalyticsEvent? {
         if (!JoyAnalyticsSanitizer.isValidEventName(name)) {
             return null
@@ -205,12 +219,16 @@ class JoyAnalyticsClient(
 
     private fun drainQueue() {
         synchronized(drainLock) {
-            while (true) {
-                val batch = takeNextBatch() ?: break
+            while (synchronized(lock) { queue.isNotEmpty() }) {
+                // null means only oversized items were dropped, up to a consent boundary or the end
+                val batch = takeNextBatch() ?: continue
                 for (transport in transports) {
                     try {
                         sendWithRetry(transport, batch)
-                    } catch (_: Throwable) {
+                    } catch (_: InterruptedException) {
+                        // Whoever interrupted the worker must still see it
+                        Thread.currentThread().interrupt()
+                    } catch (_: Exception) {
                         // Fail-silent: a throwing sleep drops this transport's batch, never its siblings
                     }
                 }
@@ -220,7 +238,7 @@ class JoyAnalyticsClient(
 
     private fun takeNextBatch(): TakenBatch? = synchronized(lock) {
         if (queue.isEmpty()) return null
-        val sentAt = JoyAnalyticsSanitizer.formatRfc3339()
+        val sentAt = JoyAnalyticsSanitizer.formatRfc3339(nowFn())
         val batchConsent = queue.first().consent
         val selected = ArrayList<AnalyticsEvent>()
 
@@ -265,6 +283,8 @@ class JoyAnalyticsClient(
             envelope = applyCurrentConsent(envelope, batch.revocationEpoch)
             val result = try {
                 transport.send(envelope)
+            } catch (e: InterruptedException) {
+                throw e
             } catch (_: Exception) {
                 // Fail-silent: a throwing transport drops this batch, never its siblings or later batches
                 return

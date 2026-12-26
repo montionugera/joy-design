@@ -160,6 +160,221 @@
       "id": "bc_r3_2_ipv6_six_groups",
       "input": "/nodes/1:2:3:4:5:6/status",
       "expected": "/nodes/[redacted]/status"
+    },
+    {
+      "id": "encoded_email",
+      "input": "/u/jane%40example.com",
+      "expected": "/u/[redacted]"
+    },
+    {
+      "id": "double_encoded_email",
+      "input": "/u/jane%2540example.com",
+      "expected": "/u/[redacted]"
+    },
+    {
+      "id": "triple_encoded_email",
+      "input": "/u/jane%252540example.com",
+      "expected": "/u/[redacted]"
+    },
+    {
+      "id": "encoded_intl_phone",
+      "input": "/p/%2B66812345678",
+      "expected": "/p/[redacted]"
+    },
+    {
+      "id": "invalid_byte_before_encoded_phone",
+      "input": "/u/%FF%2B66812345678",
+      "expected": "/u/%FF[redacted]"
+    },
+    {
+      "id": "invalid_byte_inside_encoded_email",
+      "input": "/u/jane%FF%40example.com",
+      "expected": "/u/[redacted]"
+    },
+    {
+      "id": "encoded_authority_query_fragment",
+      "input": "https:%2F%2Falice:pw@example.com/docs%3Ftoken=sample%23x",
+      "expected": "/docs"
+    },
+    {
+      "id": "triple_encoded_query",
+      "input": "/docs%25253Ftoken=sample",
+      "expected": "/docs"
+    },
+    {
+      "id": "encoded_slash_in_password",
+      "input": "https://alice:p%2Fw@localhost/x",
+      "expected": "/x"
+    },
+    {
+      "id": "encoded_space_before_scheme",
+      "input": "%20https://alice:pw@localhost/x",
+      "expected": "/x"
+    },
+    {
+      "id": "encoded_whitespace_only",
+      "input": "%20%09%00",
+      "expected": null
+    },
+    {
+      "id": "space_before_query",
+      "input": "/docs%20?token=sample",
+      "expected": "/docs"
+    },
+    {
+      "id": "nul_inside_escape",
+      "input": "/u/jane%\u000040example.com",
+      "expected": "/u/[redacted]"
+    },
+    {
+      "id": "nul_inside_utf8_sequence",
+      "input": "/docs/%E0\u0000%B8%\u000081",
+      "expected": "/docs/ก"
+    },
+    {
+      "id": "encoded_nul_bounds_phone",
+      "input": "/u/acct%000812345678",
+      "expected": "/u/acct[redacted]"
+    },
+    {
+      "id": "repeated_authority",
+      "input": "https://localhost//alice:pw@localhost/x",
+      "expected": "/x"
+    },
+    {
+      "id": "encoded_thai_text",
+      "input": "/docs/%E0%B8%81",
+      "expected": "/docs/ก"
+    },
+    {
+      "id": "clean_course",
+      "input": "/courses/math-101",
+      "expected": "/courses/math-101"
+    },
+    {
+      "id": "plus_is_not_a_space",
+      "input": "/docs/c++",
+      "expected": "/docs/c++"
+    },
+    {
+      "id": "bare_percent",
+      "input": "/docs/100%-off",
+      "expected": "/docs/100%-off"
+    },
+    {
+      "id": "truncated_utf8",
+      "input": "/docs/%E0%A4%A",
+      "expected": "/docs/%E0%A4%A"
+    },
+    {
+      "id": "overlong_utf8",
+      "input": "/docs/%C0%AF%E0%80%AF",
+      "expected": "/docs/%C0%AF%E0%80%AF"
+    },
+    {
+      "id": "encoded_surrogate",
+      "input": "/docs/%ED%A0%80",
+      "expected": "/docs/%ED%A0%80"
+    },
+    {
+      "id": "encoded_nbsp_in_bearer",
+      "input": "/cb/Bearer%C2%A0abc123",
+      "expected": "/cb/[redacted]"
+    },
+    {
+      "id": "encoded_bom_in_bearer",
+      "input": "/cb/Bearer%EF%BB%BFabc123",
+      "expected": "/cb/[redacted]"
+    },
+    {
+      "id": "encoded_nel_in_bearer",
+      "input": "/cb/Bearer%C2%85abc123",
+      "expected": "/cb/[redacted]"
+    },
+    {
+      "id": "jwt_after_thai_text",
+      "input": "/cb/%E0%B8%81eyJa.b.c",
+      "expected": "/cb/ก[redacted]"
+    },
+    {
+      "id": "jwt_before_thai_vowel_mark",
+      "input": "/cb/eyJa.b.c%E0%B8%B4",
+      "expected": "/cb/[redacted]ิ"
+    },
+    {
+      "id": "encoded_space_and_slash_in_password",
+      "input": "%20https://alice:p%2Fw@localhost/x",
+      "expected": "/x"
+    },
+    {
+      "id": "encoded_space_and_leading_slash_in_password",
+      "input": "%20https://alice:%2Fpw@localhost/x",
+      "expected": "/x"
+    },
+    {
+      "id": "encoded_authority_and_slash_in_password",
+      "input": "https:%2F%2Falice:p%2Fw@localhost/x",
+      "expected": "/x"
+    },
+    {
+      "id": "double_encoded_url_and_slash_in_password",
+      "input": "%2520https%253A%252F%252Falice:p%252Fw@localhost/x",
+      "expected": "/x"
+    },
+    {
+      "id": "authority_encoded_deeper_than_password",
+      "input": "https:%252F%252Falice:p%2Fw@localhost/x",
+      "expected": "/x"
+    },
+    {
+      "id": "encoded_question_mark_in_password",
+      "input": "%20https://alice:p%3Fw@localhost/x",
+      "expected": "/x"
+    },
+    {
+      "id": "fully_encoded_url",
+      "input": "https%3A%2F%2Falice%3Apw%40localhost%2Fx",
+      "expected": "/x"
+    },
+    {
+      "id": "fully_encoded_url_and_slash_in_password",
+      "input": "https%3A%2F%2Falice%3Ap%2Fw%40localhost%2Fx",
+      "expected": "/x"
+    },
+    {
+      "id": "fully_encoded_url_without_userinfo",
+      "input": "https%3A%2F%2Flocalhost%2Fdocs%3Ftoken%3Dsample",
+      "expected": "/docs"
+    },
+    {
+      "id": "fully_encoded_url_with_at_after_query",
+      "input": "https%3A%2F%2Flocalhost%2Fdocs%3Fnext%3Da%40b%2Fsample",
+      "expected": "/"
+    },
+    {
+      "id": "bearer_with_encoded_slash",
+      "input": "/cb/Bearer%20abc%2Fdef%3D%3D",
+      "expected": "/cb/[redacted]"
+    },
+    {
+      "id": "bearer_with_leading_encoded_slash",
+      "input": "/cb/Bearer%20%2Fabc",
+      "expected": "/cb/[redacted]"
+    },
+    {
+      "id": "bearer_with_double_encoded_slash",
+      "input": "/cb/Bearer%2520abc%252Fdef%253D%253D",
+      "expected": "/cb/[redacted]"
+    },
+    {
+      "id": "bearer_with_encoded_slash_before_segment",
+      "input": "/cb/Bearer%20abc%2Fdef/next",
+      "expected": "/cb/[redacted]/next"
+    },
+    {
+      "id": "encoded_slash_before_query",
+      "input": "/u/jane%2Fdoe?token=sample",
+      "expected": "/u/jane/doe"
     }
   ],
   "subject_cases": [
@@ -176,7 +391,14 @@
     { "id": "ipv6_six_groups", "input": "1:2:3:4:5:6", "expected": null },
     { "id": "clean_anon", "input": "anon_abc123", "expected": "anon_abc123" },
     { "id": "clean_user", "input": "usr_9f8e7d", "expected": "usr_9f8e7d" },
-    { "id": "clean_uuid_with_phone_like_digits", "input": "3f2504e0-4f89-41d3-9a0c-0812345678ab", "expected": "3f2504e0-4f89-41d3-9a0c-0812345678ab" }
+    { "id": "clean_uuid_with_phone_like_digits", "input": "3f2504e0-4f89-41d3-9a0c-0812345678ab", "expected": "3f2504e0-4f89-41d3-9a0c-0812345678ab" },
+    { "id": "late_nul_split_phone", "input": "a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000acct\u0000081\u00002345678", "expected": null },
+    { "id": "five_cut_phone_before_many_nuls", "input": "acct\u000008\u000012\u000034\u000056\u000078\u0000zx\u0000x\u0000x\u0000x\u0000x\u0000x\u0000x\u0000x\u0000x\u0000x\u0000x\u0000x\u0000x\u0000x\u0000x\u0000x\u0000x\u0000x\u0000x\u0000x\u0000x", "expected": null },
+    { "id": "eleven_nul_phone", "input": "acct\u00000\u00008\u00001\u00002\u00003\u00004\u00005\u00006\u00007\u00008\u0000xyz", "expected": null },
+    { "id": "late_eleven_nul_phone", "input": "a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000acct\u00000\u00008\u00001\u00002\u00003\u00004\u00005\u00006\u00007\u00008\u0000xyz", "expected": null },
+    { "id": "late_hyphenated_nul_split_phone", "input": "a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000acct\u00000\u00008\u00001\u0000-\u00002\u00003\u00004\u0000-\u00005\u00006\u00007\u00008\u0000xyz", "expected": null },
+    { "id": "late_phone_before_long_tail", "input": "a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000acct\u0000081\u00002345678 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "expected": null },
+    { "id": "clean_many_nuls", "input": "a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000z", "expected": "aaaaaaaaaaaaaaaaaaaaz" }
   ],
   "pii_value_cases": [
     { "id": "ipv6_compressed", "input": "2001:db8::1", "expected": true },
@@ -197,6 +419,14 @@
     { "id": "rust_path", "input": "std::collections", "expected": false },
     { "id": "ruby_path", "input": "Foo::bar", "expected": false },
     { "id": "clock_time", "input": "10:30:00", "expected": false },
-    { "id": "uuid_with_phone_like_digits", "input": "3f2504e0-4f89-41d3-9a0c-0812345678ab", "expected": false }
+    { "id": "uuid_with_phone_like_digits", "input": "3f2504e0-4f89-41d3-9a0c-0812345678ab", "expected": false },
+    { "id": "late_nul_split_phone", "input": "a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000acct\u0000081\u00002345678", "expected": true },
+    { "id": "five_cut_phone_before_many_nuls", "input": "acct\u000008\u000012\u000034\u000056\u000078\u0000zx\u0000x\u0000x\u0000x\u0000x\u0000x\u0000x\u0000x\u0000x\u0000x\u0000x\u0000x\u0000x\u0000x\u0000x\u0000x\u0000x\u0000x\u0000x\u0000x\u0000x", "expected": true },
+    { "id": "eleven_nul_phone", "input": "acct\u00000\u00008\u00001\u00002\u00003\u00004\u00005\u00006\u00007\u00008\u0000xyz", "expected": true },
+    { "id": "late_eleven_nul_phone", "input": "a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000acct\u00000\u00008\u00001\u00002\u00003\u00004\u00005\u00006\u00007\u00008\u0000xyz", "expected": true },
+    { "id": "late_hyphenated_nul_split_phone", "input": "a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000acct\u00000\u00008\u00001\u0000-\u00002\u00003\u00004\u0000-\u00005\u00006\u00007\u00008\u0000xyz", "expected": true },
+    { "id": "late_phone_before_long_tail", "input": "a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000acct\u0000081\u00002345678 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "expected": true },
+    { "id": "clean_many_nuls", "input": "a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000a\u0000z", "expected": false },
+    { "id": "bearer_after_thai_text", "input": "โทเคนBearer abc123", "expected": true }
   ]
 }

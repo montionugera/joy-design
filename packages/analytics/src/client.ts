@@ -205,7 +205,8 @@ export class JoyAnalyticsClient {
   private async drainQueue(): Promise<void> {
     while (this.queue.length > 0) {
       const batch = this.takeNextBatch();
-      if (!batch) break;
+      // null means only oversized items were dropped, up to a consent boundary or the end
+      if (!batch) continue;
       const batchRevocationEpoch = this.revocationEpoch;
       // Sequential, like Swift and Kotlin: a revoke during one transport's backoff also covers the next ones
       for (const transport of this.transports) {
