@@ -13,6 +13,8 @@ import {
   sanitizePath,
   sanitizeSubjectId,
   containsPiiValue,
+  redactPiiString,
+  isForbiddenKey,
   utf8ByteLength,
   SAFE_ENVELOPE_BYTES,
   MAX_QUEUE_SIZE,
@@ -753,4 +755,192 @@ test('R2-L1: a stale installAutoTrack teardown keeps the newer registration', ()
   stale();
   assert.equal(installAutoTrack(client, { root }), current);
   current();
+});
+
+test('R3-M1/BC1: revoke then re-grant during T1 backoff keeps the T1 retry, T2 and GA4 denied', async () => {
+  for (const revoked of ['denied', 'unknown']) {
+    const first = [];
+    const second = [];
+    const ga4Events = [];
+    const statuses = [503, 202];
+    const client = new JoyAnalyticsClient({
+      app: 'joy-portal',
+      consent: 'granted',
+      anonId: 'anon_abc',
+      userId: 'usr_1',
+      utm: { source: 'ads' },
+      transports: [
+        {
+          send: async (env) => {
+            first.push(env);
+            const status = statuses.shift() ?? 202;
+            return { ok: status < 300, status, retryable: status >= 500 };
+          },
+        },
+        { send: async (env) => (second.push(env), { ok: true }) },
+        new GA4Transport({ gtag: (cmd, target) => cmd === 'event' && ga4Events.push(target) }),
+      ],
+      sleep: async () => {
+        client.setConsent(revoked);
+        client.setConsent('granted');
+      },
+    });
+    client.track('page_view');
+    await client.flush();
+
+    assert.deepEqual(first.map((e) => e.consent), ['granted', 'denied']);
+    assert.deepEqual(second.map((e) => e.consent), ['denied']);
+    for (const env of [first[1], second[0]]) {
+      assertMatchesWireSchema(env);
+      assert.deepEqual(env.events[0].subject, { user_id: 'usr_1' });
+      assert.ok(!('utm' in env.events[0]));
+    }
+    assert.deepEqual(ga4Events, []);
+
+    // A batch tracked after the re-grant is delivered as granted again
+    client.track('cta_click');
+    await client.flush();
+    assert.equal(second[1].consent, 'granted');
+    assert.equal(second[1].events[0].subject.anon_id, 'anon_abc');
+    assert.deepEqual(second[1].events[0].utm, { source: 'ads' });
+    assert.deepEqual(ga4Events, ['cta_click']);
+  }
+});
+
+test("G1C-1: re-entrant props getter calling setConsent('denied') during track() never leaks anon_id or utm", async () => {
+  const sent = [];
+  const client = new JoyAnalyticsClient({
+    app: 'joy-portal',
+    consent: 'granted',
+    anonId: 'anon_abc',
+    userId: 'usr_1',
+    utm: { source: 'ads' },
+    transports: [{ send: async (env) => (sent.push(env), { ok: true }) }],
+  });
+  const returned = client.track('page_view', {
+    get plan() {
+      client.setConsent('denied');
+      return 'pro';
+    },
+  });
+  await client.flush();
+
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].consent, 'denied');
+  for (const ev of [returned, sent[0].events[0]]) {
+    assert.deepEqual(ev.subject, { user_id: 'usr_1' });
+    assert.ok(!('utm' in ev));
+    assert.deepEqual(ev.props, { plan: 'pro' });
+  }
+});
+
+test('G1C-3: BC3 exact NUL-boundary redaction and spanning Bearer token redaction', () => {
+  for (const [input, expected] of [
+    ['acct\u00000812345678', 'acct[redacted]'],
+    ['081\u00002345678', '[redacted]'],
+    ['Bearer tok\u0000ensecret', '[redacted]'],
+    ['081\u00002345678 or acct\u00000812345678', '[redacted] or acct[redacted]'],
+  ]) {
+    assert.equal(containsPiiValue(input), true, JSON.stringify(input));
+    assert.equal(redactPiiString(input), expected);
+    assert.deepEqual(sanitizeProps({ note: input }), { note: expected });
+    assert.equal(sanitizeSubjectId(input), undefined);
+  }
+  assert.equal(containsPiiValue('clean\u0000value'), false);
+  assert.equal(redactPiiString('clean\u0000value'), 'cleanvalue');
+  assert.equal(sanitizeSubjectId('usr\u0000_1'), 'usr_1');
+
+  // A raw key is checked before its NULs go; no surviving prop means undefined, not {}
+  assert.equal(isForbiddenKey('acct\u00000812345678'), true);
+  assert.equal(sanitizeProps({ 'acct\u00000812345678': 'ok' }), undefined);
+  assert.deepEqual(sanitizeProps({ 'acct\u00000812345678': 'ok', plan: 'pro' }), { plan: 'pro' });
+
+  for (const [input, expected] of [
+    ['/u/acct\u00000812345678', '/u/acct[redacted]'],
+    ['http\u0000s://alice:pw@evil.com/x', '/x'],
+    ['\u0000 https:\u0000/\u0000/alice:pw@evil.com/x \u0000', '/x'],
+    ['/a\u0000b?token=secret', '/ab'],
+    ['\u0000 \u0000', undefined],
+  ]) {
+    assert.equal(sanitizePath(input), expected, JSON.stringify(input));
+  }
+});
+
+test('G1C-4: sequential drainQueue isolates rejecting sleep from sibling transport', async () => {
+  const second = [];
+  let firstOk = false;
+  const client = new JoyAnalyticsClient({
+    app: 'joy-portal',
+    consent: 'granted',
+    transports: [
+      { send: async () => ({ ok: firstOk, retryable: true }) },
+      { send: async (env) => (second.push(env.events[0].name), { ok: true }) },
+    ],
+    sleep: () => Promise.reject(new Error('sleep_failed')),
+  });
+  client.track('page_view');
+  await client.flush();
+  assert.deepEqual(second, ['page_view'], 'T2 must receive the batch although T1 sleep rejected');
+
+  firstOk = true;
+  client.track('cta_click');
+  await client.flush();
+  assert.deepEqual(second, ['page_view', 'cta_click']);
+  assert.equal(client.getQueueLength(), 0);
+});
+
+test('R3-M6/BC6: a truncation that exposes PII is redacted again within the cap', () => {
+  const value = redactPiiString('x'.repeat(117) + ' 0812345678ext', 128);
+  assert.equal(value, 'x'.repeat(117) + ' [redacted]');
+  assert.equal(containsPiiValue(value), false);
+
+  const prop = sanitizeProps({ note: 'x'.repeat(245) + ' 0812345678ext' }).note;
+  assert.equal(prop, 'x'.repeat(245) + ' [redacted]');
+
+  const cleanPath = sanitizePath('/' + 'x'.repeat(500) + '/0812345678ext');
+  assert.equal(cleanPath, '/' + 'x'.repeat(500) + '/[redacted]');
+  assert.equal(containsPiiValue(cleanPath), false);
+
+  // The replacement is longer than the value here, so it must be capped again
+  const shortPii = redactPiiString('x'.repeat(120) + ' 1.2.3.4567', 128);
+  assert.equal(shortPii, 'x'.repeat(120) + ' [redact');
+});
+
+test('G1C-5: BC6 post-truncation sanitizeSubjectId rejection', () => {
+  assert.equal(sanitizeSubjectId('x'.repeat(117) + ' 0812345678ext'), undefined);
+  assert.equal(sanitizeSubjectId('x'.repeat(200)), 'x'.repeat(128));
+});
+
+test('R2-H1/M1: spans of every regex and NUL view merge before any redaction', () => {
+  for (const [input, expected] of [
+    // The JWT match inside the token must not stop the Bearer match
+    ['Bearer tok\u0000eyJa.b.c+tailvalue', '[redacted]'],
+    // One NUL bounds the number and another splits it
+    ['acct\u0000081\u00002345678', 'acct[redacted]'],
+    ['081\u00002345678\u0000abc', '[redacted]abc'],
+    ['acct\u0000081\u00002345678\u0000abc', 'acct[redacted]abc'],
+    ['\u0000'.repeat(40) + 'acct\u0000\u0000081\u00002345678', 'acct[redacted]'],
+    // The Thai number only matches once the +digits before it are redacted
+    ['+1234567890123450812345678', '[redacted][redacted]'],
+  ]) {
+    const label = JSON.stringify(input);
+    assert.equal(containsPiiValue(input), true, label);
+    assert.equal(redactPiiString(input), expected, label);
+    assert.deepEqual(sanitizeProps({ note: input }), { note: expected }, label);
+    assert.equal(sanitizeSubjectId(input), undefined, label);
+    assert.equal(isForbiddenKey(input), true, label);
+  }
+});
+
+test('R2-H2: tab, CR and LF never hide a URL scheme and its credentials', () => {
+  for (const input of [
+    'https:/\u0000\t/alice:pw@localhost/x',
+    'https:/\t/alice:pw@localhost/x',
+    'ht\ttps://alice:pw@localhost/x',
+    'https\r://alice:pw@localhost/x',
+    'https:\n//alice:pw@localhost/x',
+    '/\r\n/alice:pw@localhost/x',
+  ]) {
+    assert.equal(sanitizePath(input), '/x', JSON.stringify(input));
+  }
 });

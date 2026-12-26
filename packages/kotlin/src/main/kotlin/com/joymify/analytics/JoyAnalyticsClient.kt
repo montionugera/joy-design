@@ -15,6 +15,9 @@ private data class QueuedItem(
     var event: AnalyticsEvent
 )
 
+/** A batch with the revocation count at the time it was taken. */
+private class TakenBatch(val envelope: AnalyticsEnvelope, val revocationEpoch: Long)
+
 /** Copy without the fields that need granted consent. */
 private fun AnalyticsEvent.scrubbed(): AnalyticsEvent =
     copy(subject = subject.copy(anonId = null), utm = null)
@@ -56,6 +59,9 @@ class JoyAnalyticsClient(
     private var utm: UtmParams? = JoyAnalyticsSanitizer.sanitizeUtm(initialUtm)
     private val queue: ArrayDeque<QueuedItem> = ArrayDeque()
 
+    /** Counts revocations, so a batch taken before one stays downgraded after a re-grant. */
+    private var revocationEpoch = 0L
+
     init {
         require(JoyAnalyticsSanitizer.isValidAppName(app)) { "Invalid analytics app name: $app" }
     }
@@ -86,6 +92,7 @@ class JoyAnalyticsClient(
         synchronized(lock) {
             consent = next
             if (next != ConsentState.GRANTED) {
+                revocationEpoch++
                 for (item in queue) {
                     item.consent = next
                     item.event = item.event.scrubbed()
@@ -108,6 +115,8 @@ class JoyAnalyticsClient(
         val cleanProps = JoyAnalyticsSanitizer.sanitizeProps(props)
 
         return synchronized(lock) {
+            // Under the lock, so an in-flight drain never picks up an event tracked after shutdown()
+            if (isShutdown) return null
             val subject = EventSubject(
                 anonId = if (consent == ConsentState.GRANTED) anonId else null,
                 userId = userId
@@ -173,11 +182,11 @@ class JoyAnalyticsClient(
     }
 
     /**
-     * Makes later flushes a no-op; flushes accepted before it still finish.
+     * Makes later track() and flush() calls no-ops; flushes accepted before it still finish.
      * Stops the default executor; a caller-supplied one is left running.
      */
     fun shutdown() {
-        isShutdown = true
+        synchronized(lock) { isShutdown = true }
         if (ownsExecutor) {
             executor.shutdown()
         }
@@ -199,13 +208,17 @@ class JoyAnalyticsClient(
             while (true) {
                 val batch = takeNextBatch() ?: break
                 for (transport in transports) {
-                    sendWithRetry(transport, batch)
+                    try {
+                        sendWithRetry(transport, batch)
+                    } catch (_: Throwable) {
+                        // Fail-silent: a throwing sleep drops this transport's batch, never its siblings
+                    }
                 }
             }
         }
     }
 
-    private fun takeNextBatch(): AnalyticsEnvelope? = synchronized(lock) {
+    private fun takeNextBatch(): TakenBatch? = synchronized(lock) {
         if (queue.isEmpty()) return null
         val sentAt = JoyAnalyticsSanitizer.formatRfc3339()
         val batchConsent = queue.first().consent
@@ -228,21 +241,28 @@ class JoyAnalyticsClient(
             queue.removeFirst()
         }
 
-        if (selected.isEmpty()) null else buildEnvelopeLocked(batchConsent, selected, sentAt)
+        if (selected.isEmpty()) null
+        else TakenBatch(buildEnvelopeLocked(batchConsent, selected, sentAt), revocationEpoch)
     }
 
-    /** Downgrades and scrubs a granted envelope when consent was revoked after it was built. */
-    private fun applyCurrentConsent(envelope: AnalyticsEnvelope): AnalyticsEnvelope {
-        val current = getConsent()
-        if (envelope.consent != ConsentState.GRANTED || current == ConsentState.GRANTED) return envelope
-        return envelope.copy(consent = current, events = envelope.events.map { it.scrubbed() })
+    /** Downgrades and scrubs a granted envelope when consent was revoked after it was built, even if re-granted since. */
+    private fun applyCurrentConsent(envelope: AnalyticsEnvelope, batchRevocationEpoch: Long): AnalyticsEnvelope {
+        if (envelope.consent != ConsentState.GRANTED) return envelope
+        val downgraded = synchronized(lock) {
+            when {
+                consent != ConsentState.GRANTED -> consent
+                revocationEpoch != batchRevocationEpoch -> ConsentState.DENIED
+                else -> return envelope
+            }
+        }
+        return envelope.copy(consent = downgraded, events = envelope.events.map { it.scrubbed() })
     }
 
-    private fun sendWithRetry(transport: AnalyticsTransport, batch: AnalyticsEnvelope) {
-        var envelope = batch
+    private fun sendWithRetry(transport: AnalyticsTransport, batch: TakenBatch) {
+        var envelope = batch.envelope
         var attempt = 0
         while (true) {
-            envelope = applyCurrentConsent(envelope)
+            envelope = applyCurrentConsent(envelope, batch.revocationEpoch)
             val result = try {
                 transport.send(envelope)
             } catch (_: Exception) {

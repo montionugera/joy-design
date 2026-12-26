@@ -525,4 +525,338 @@ final class JoyAnalyticsTests: XCTestCase {
         let dropped = await tiny.track("page_view")
         XCTAssertNil(dropped)
     }
+
+    func testBCR3M1RevokeThenRegrantKeepsInFlightBatchDenied() async throws {
+        for revoked in [ConsentState.denied, .unknown] {
+            let first = RecordingTransport(statuses: [503, 202])
+            let second = RecordingTransport()
+            let client = JoyAnalyticsClient(
+                app: "joy-ios",
+                transports: [first, second],
+                consent: .granted,
+                anonId: "anon_abc",
+                userId: "usr-1",
+                utm: UtmParams(source: "ads"),
+                baseRetryDelayMs: 1
+            )
+            first.onSend = {
+                await client.setConsent(revoked)
+                await client.setConsent(.granted)
+            }
+            await client.track("page_view")
+            await client.flush()
+
+            XCTAssertEqual(first.envelopes.map(\.consent), [.granted, .denied])
+            XCTAssertEqual(second.envelopes.map(\.consent), [.denied])
+            for envelope in first.envelopes.dropFirst() + second.envelopes {
+                XCTAssertEqual(envelope.events[0].subject, EventSubject(user_id: "usr-1"))
+                XCTAssertNil(envelope.events[0].utm)
+            }
+
+            // A batch tracked after the re-grant is delivered as granted again
+            first.onSend = nil
+            await client.track("cta_click")
+            await client.flush()
+            XCTAssertEqual(second.envelopes.last?.consent, .granted)
+            XCTAssertEqual(second.envelopes.last?.events[0].subject.anon_id, "anon_abc")
+            XCTAssertEqual(second.envelopes.last?.events[0].utm, UtmParams(source: "ads"))
+        }
+    }
+
+    /// One persisted queue element; `overrides` replaces event fields.
+    private func diskItem(_ n: Int, consent: String = "granted", _ overrides: [String: Any] = [:]) -> [String: Any] {
+        let event: [String: Any] = [
+            "event_id": String(format: "019b5a00-0000-7000-8000-%012d", n),
+            "name": "page_view",
+            "occurred_at": "2026-12-26T10:00:00.000Z",
+            "subject": ["user_id": "usr-\(n)"]
+        ]
+        return ["consent": consent, "event": event.merging(overrides) { $1 }]
+    }
+
+    /// Starts a client on `items`; returns what it sends and what it left on disk before sending.
+    private func restore(
+        _ items: [Any],
+        consent: ConsentState = .granted,
+        maxQueueSize: Int = 200,
+        maxBatchBytes: Int = 60_000
+    ) async throws -> (sent: [AnalyticsEnvelope], disk: String) {
+        let file = FileManager.default.temporaryDirectory
+            .appendingPathComponent("joy-analytics-test-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        try JSONSerialization.data(withJSONObject: items).write(to: file)
+        let transport = RecordingTransport()
+        let client = JoyAnalyticsClient(
+            app: "joy-ios",
+            transports: [transport],
+            consent: consent,
+            maxQueueSize: maxQueueSize,
+            maxBatchBytes: maxBatchBytes,
+            queueFileURL: file
+        )
+        let disk = String(decoding: try Data(contentsOf: file), as: UTF8.self)
+        await client.flush()
+        return (transport.envelopes, disk)
+    }
+
+    func testBCR3M2PersistedQueueIsValidatedOnGrantedInit() async throws {
+        let consented: [String: Any] = [
+            "subject": ["anon_id": "anon_leak", "user_id": "usr-1"], "utm": ["source": "utm_leak"]
+        ]
+        let (sent, disk) = try await restore([
+            diskItem(1, consent: "denied", consented),
+            diskItem(2, ["occurred_at": "2026-12-26T10:00:00Z"]),
+            diskItem(3, ["occurred_at": "2026-12-26T17:00:00.5+07:00"]),
+            diskItem(4, ["name": "Bad-Name"]),
+            diskItem(5, ["name": "user_created"]),
+            diskItem(6, ["name": "page_view\n"]),
+            diskItem(7, ["occurred_at": "yesterday"]),
+            diskItem(8, ["occurred_at": "2026-12-26T10:00:00"]),
+            diskItem(9, ["occurred_at": "2026-02-30T10:00:00Z"]),
+            diskItem(10, ["occurred_at": "2026-12-26T10:00:00Zjunk"]),
+            diskItem(11, ["props": ["big": String(repeating: "ก", count: 250)]]),
+            diskItem(12, [
+                "subject": ["anon_id": "jane@example.com", "user_id": "usr-12"],
+                "utm": ["source": "jane@example.com"],
+                "path": "https://alice:pw@evil.com/p?token=secret",
+                "props": ["email": "jane@example.com", "plan": "pro"]
+            ])
+        ], maxBatchBytes: 700)
+
+        XCTAssertEqual(sent.first?.consent, .denied)
+        XCTAssertEqual(sent.first?.events.map(\.subject), [EventSubject(user_id: "usr-1")])
+        XCTAssertNil(sent.first?.events.first?.utm)
+        let granted = sent.dropFirst().flatMap(\.events)
+        XCTAssertEqual(granted.map(\.subject.user_id), ["usr-2", "usr-3", "usr-12"])
+        XCTAssertEqual(granted.map(\.occurred_at).first, "2026-12-26T10:00:00Z")
+        XCTAssertEqual(granted.last?.subject, EventSubject(user_id: "usr-12"))
+        XCTAssertEqual(granted.last?.utm, UtmParams(source: "[redacted]"))
+        XCTAssertEqual(granted.last?.path, "/p")
+        XCTAssertEqual(granted.last?.props, ["plan": .string("pro")])
+
+        for gone in ["anon_leak", "utm_leak", "Bad-Name", "user_created", "yesterday", "junk", "ก", "jane", "alice"] {
+            XCTAssertFalse(disk.contains(gone), "\(gone) left on disk: \(disk)")
+        }
+        XCTAssertTrue(disk.contains("usr-2"))
+    }
+
+    func testBCR3M2PersistedQueueRewritesDroppedAndTruncatedItems() async throws {
+        let allBad = try await restore([diskItem(1, ["name": "Bad-Name"]), diskItem(2, ["occurred_at": ""])])
+        XCTAssertEqual(allBad.disk, "[]")
+        XCTAssertTrue(allBad.sent.isEmpty)
+
+        let truncated = try await restore([diskItem(1), diskItem(2), diskItem(3)], maxQueueSize: 2)
+        XCTAssertEqual(truncated.sent.flatMap(\.events).map(\.subject.user_id), ["usr-2", "usr-3"])
+        XCTAssertFalse(truncated.disk.contains("usr-1"))
+    }
+
+    func testG1C2PersistedQueueLossyDecodeAndUuidV7Validation() async throws {
+        let good = "019b5a00-0000-7000-8000-000000000001"
+        let (sent, disk) = try await restore([
+            diskItem(1),
+            NSNull(),
+            "malformed",
+            ["consent": "granted"],
+            ["consent": "maybe", "event": diskItem(2)["event"]!],
+            diskItem(3, ["props": ["nested": ["a": 1]]]),
+            diskItem(4, ["event_id": good.uppercased().replacingOccurrences(of: "019B", with: "019C")]),
+            diskItem(5, ["event_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3301"]),
+            diskItem(6, ["event_id": "019b5a00-0000-7000-c000-000000000001"]),
+            diskItem(7, ["event_id": good + "\n"]),
+            diskItem(8)
+        ])
+        XCTAssertEqual(sent.flatMap(\.events).map(\.subject.user_id), ["usr-1", "usr-8"])
+        for n in 2...7 {
+            XCTAssertFalse(disk.contains("usr-\(n)"), "usr-\(n) left on disk: \(disk)")
+        }
+        XCTAssertFalse(disk.contains("malformed"))
+        XCTAssertTrue(disk.contains("usr-1") && disk.contains("usr-8"))
+    }
+
+    func testG1C3NulBoundaryAndSpanningTokenRedaction() {
+        typealias Sanitizer = JoyAnalyticsSanitizer
+        for (input, expected) in [
+            ("acct\u{0}0812345678", "acct[redacted]"),
+            ("081\u{0}2345678", "[redacted]"),
+            ("Bearer tok\u{0}ensecret", "[redacted]"),
+            ("081\u{0}2345678 or acct\u{0}0812345678", "[redacted] or acct[redacted]")
+        ] {
+            XCTAssertTrue(Sanitizer.containsPiiValue(input), expected)
+            XCTAssertEqual(Sanitizer.redactPiiString(input), expected)
+            XCTAssertEqual(Sanitizer.sanitizeProps(["note": .string(input)]), ["note": .string(expected)])
+            XCTAssertNil(Sanitizer.sanitizeSubjectId(input))
+        }
+        XCTAssertFalse(Sanitizer.containsPiiValue("clean\u{0}value"))
+        XCTAssertEqual(Sanitizer.redactPiiString("clean\u{0}value"), "cleanvalue")
+        XCTAssertEqual(Sanitizer.sanitizeSubjectId("usr\u{0}_1"), "usr_1")
+        // A combining mark after the NUL must not keep it in the output
+        XCTAssertEqual(
+            Array(Sanitizer.redactPiiString("081\u{0}2345678 a\u{0}\u{301}").unicodeScalars),
+            Array("[redacted] a\u{301}".unicodeScalars)
+        )
+
+        // A raw key is checked before its NULs go; no surviving prop means nil, not [:]
+        XCTAssertTrue(Sanitizer.isForbiddenKey("acct\u{0}0812345678"))
+        XCTAssertNil(Sanitizer.sanitizeProps(["acct\u{0}0812345678": .string("ok")]))
+        XCTAssertEqual(
+            Sanitizer.sanitizeProps(["acct\u{0}0812345678": .string("ok"), "plan": .string("pro")]),
+            ["plan": .string("pro")]
+        )
+
+        for (input, expected) in [
+            ("/u/acct\u{0}0812345678", "/u/acct[redacted]"),
+            ("http\u{0}s://alice:pw@evil.com/x", "/x"),
+            ("\u{0} https:\u{0}/\u{0}/alice:pw@evil.com/x \u{0}", "/x"),
+            ("/a\u{0}b?token=secret", "/ab"),
+            ("\u{0} \u{0}", nil)
+        ] as [(String, String?)] {
+            XCTAssertEqual(Sanitizer.sanitizePath(input), expected)
+        }
+    }
+
+    func testBCR3M5CombiningMarkNeverHidesUrlDelimiters() {
+        for (input, expected) in [
+            ("/profile?\u{301}token=secret123", "/profile"),
+            ("/profile#\u{301}frag", "/profile"),
+            ("https://alice:pw@evil.com?\u{301}next=/leaked/token=secret", "/"),
+            ("https://alice:pw@evil.com#\u{301}next=/leaked", "/"),
+            ("https://alice:pw@evil.com/\u{301}profile", "/\u{301}profile"),
+            ("https://\u{301}alice:pw@evil.com/x", "/x"),
+            ("/\u{301}profile", "/\u{301}profile")
+        ] {
+            XCTAssertEqual(JoyAnalyticsSanitizer.sanitizePath(input), expected)
+        }
+    }
+
+    func testBCR3M6TruncationThatExposesPiiIsRedactedAgain() {
+        func x(_ count: Int) -> String { String(repeating: "x", count: count) }
+        let value = JoyAnalyticsSanitizer.redactPiiString(x(117) + " 0812345678ext", maxLength: 128)
+        XCTAssertEqual(value, x(117) + " [redacted]")
+        XCTAssertFalse(JoyAnalyticsSanitizer.containsPiiValue(value))
+        // The replacement is longer than the value here, so it must be capped again
+        XCTAssertEqual(
+            JoyAnalyticsSanitizer.redactPiiString(x(120) + " 1.2.3.4567", maxLength: 128),
+            x(120) + " [redact"
+        )
+
+        let path = JoyAnalyticsSanitizer.sanitizePath("/" + x(500) + "/0812345678ext")
+        XCTAssertEqual(path, "/" + x(500) + "/[redacted]")
+    }
+
+    func testG1C5SubjectIdPostTruncationRejection() {
+        XCTAssertNil(JoyAnalyticsSanitizer.sanitizeSubjectId(String(repeating: "x", count: 117) + " 0812345678ext"))
+        XCTAssertEqual(
+            JoyAnalyticsSanitizer.sanitizeSubjectId(String(repeating: "x", count: 200)),
+            String(repeating: "x", count: 128)
+        )
+    }
+
+    func testR2H1M1SpansOfEveryRegexAndNulViewMergeBeforeRedaction() {
+        typealias Sanitizer = JoyAnalyticsSanitizer
+        for (input, expected) in [
+            // The JWT match inside the token must not stop the Bearer match
+            ("Bearer tok\u{0}eyJa.b.c+tailvalue", "[redacted]"),
+            // One NUL bounds the number and another splits it
+            ("acct\u{0}081\u{0}2345678", "acct[redacted]"),
+            ("081\u{0}2345678\u{0}abc", "[redacted]abc"),
+            ("acct\u{0}081\u{0}2345678\u{0}abc", "acct[redacted]abc"),
+            (String(repeating: "\u{0}", count: 40) + "acct\u{0}\u{0}081\u{0}2345678", "acct[redacted]"),
+            // The Thai number only matches once the +digits before it are redacted
+            ("+1234567890123450812345678", "[redacted][redacted]")
+        ] {
+            XCTAssertTrue(Sanitizer.containsPiiValue(input), input)
+            XCTAssertEqual(Sanitizer.redactPiiString(input), expected)
+            XCTAssertEqual(Sanitizer.sanitizeProps(["note": .string(input)]), ["note": .string(expected)])
+            XCTAssertNil(Sanitizer.sanitizeSubjectId(input), input)
+            XCTAssertTrue(Sanitizer.isForbiddenKey(input), input)
+        }
+    }
+
+    func testR2H2TabCrLfNeverHideSchemeAndCredentials() {
+        for input in [
+            "https:/\u{0}\t/alice:pw@localhost/x",
+            "https:/\t/alice:pw@localhost/x",
+            "ht\ttps://alice:pw@localhost/x",
+            "https\r://alice:pw@localhost/x",
+            "https:\n//alice:pw@localhost/x",
+            "/\r\n/alice:pw@localhost/x"
+        ] {
+            XCTAssertEqual(JoyAnalyticsSanitizer.sanitizePath(input), "/x", input)
+        }
+    }
+
+    /// Encoded size of `event` alone in an envelope whose `sent_at` has the format used for sending.
+    private func envelopeBytes(_ event: AnalyticsEvent, consent: ConsentState) throws -> Int {
+        try JSONEncoder().encode(AnalyticsEnvelope(
+            app: "joy-ios",
+            consent: consent,
+            sent_at: JoyAnalyticsSanitizer.formatRFC3339(Date()),
+            events: [event]
+        )).count
+    }
+
+    func testR2M2RestoreSizesWithTheSendTimestampFormat() async throws {
+        // `occurred_at` is shorter, then longer, than the `sent_at` used for sending
+        for (stamp, slack, sent) in [
+            ("2026-12-26T10:00:00Z", -1, ["usr-2"]),
+            ("2026-12-26T17:00:00.000+07:00", 0, ["usr-1", "usr-2"])
+        ] {
+            let item = diskItem(1, ["occurred_at": stamp])
+            let event = try JSONDecoder().decode(
+                AnalyticsEvent.self, from: JSONSerialization.data(withJSONObject: item["event"]!)
+            )
+            let result = try await restore(
+                [item, diskItem(2, consent: "denied", ["occurred_at": stamp])],
+                maxBatchBytes: envelopeBytes(event, consent: .granted) + slack
+            )
+            XCTAssertEqual(result.sent.flatMap(\.events).map(\.subject.user_id), sent, stamp)
+            XCTAssertEqual(result.disk.contains("usr-1"), sent.contains("usr-1"), stamp)
+        }
+    }
+
+    func testR2M2OversizedDropAtConsentBoundaryKeepsDraining() async throws {
+        let file = FileManager.default.temporaryDirectory
+            .appendingPathComponent("joy-analytics-test-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let props: [String: AnalyticsPropValue] = ["plan": .string("pro")]
+        let sizer = JoyAnalyticsClient(app: "joy-ios", transports: [], userId: "usr-1")
+        let tracked = await sizer.track("page_view", props: props)
+        let probe = try XCTUnwrap(tracked)
+
+        let transport = RecordingTransport()
+        let client = JoyAnalyticsClient(
+            app: "joy-ios",
+            transports: [transport],
+            consent: .denied,
+            userId: "usr-1",
+            maxBatchBytes: try envelopeBytes(probe, consent: .denied),
+            queueFileURL: file
+        )
+        await client.track("page_view", props: props)
+        // "unknown" is one byte longer than "denied", so the queued event no longer fits
+        await client.setConsent(.unknown)
+        await client.setConsent(.granted)
+        await client.track("cta_click")
+        let queued = await client.getQueueLength()
+        XCTAssertEqual(queued, 2)
+
+        await client.flush()
+        XCTAssertEqual(transport.envelopes.flatMap(\.events).map(\.name), ["cta_click"])
+        let left = await client.getQueueLength()
+        XCTAssertEqual(left, 0)
+        XCTAssertEqual(String(decoding: try Data(contentsOf: file), as: UTF8.self), "[]")
+
+        // With nothing after it, the dropped event must still leave the disk
+        await client.setConsent(.denied)
+        await client.track("page_view", props: props)
+        await client.setConsent(.unknown)
+        await client.flush()
+        XCTAssertEqual(transport.envelopes.count, 1)
+        XCTAssertEqual(String(decoding: try Data(contentsOf: file), as: UTF8.self), "[]")
+    }
+
+    func testR2L1AppNameRejectsTrailingNewline() {
+        XCTAssertTrue(JoyAnalyticsSanitizer.isValidAppName("joy-portal"))
+        XCTAssertFalse(JoyAnalyticsSanitizer.isValidAppName("joy-portal\n"))
+    }
 }
