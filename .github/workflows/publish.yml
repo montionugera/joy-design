@@ -99,6 +99,7 @@ jobs:
           # Read-only in this job (contents: read). precheck.sh passes it to
           # scripts/fetch-portal-docs.sh, which uses `gh release` to download the portal docs.
           GH_TOKEN: ${{ github.token }}
+          CLI_DOCS_READ_TOKEN: ${{ secrets.CLI_DOCS_READ_TOKEN }}
         run: ./scripts/integration.sh
 
       # Only icons, react and mascots are built here; their dist/ is untracked.

@@ -13,6 +13,8 @@ fail() { echo "::error::portal-docs: $*" >&2; exit 1; }
 repo_root=$(cd "$(dirname "$0")/.." && pwd)
 bundle_dir="${PORTAL_DOCS_BUNDLE_DIR:-$repo_root/apps/storybook-hub/portal-bundles/$name}"
 delay="${PORTAL_DOCS_RETRY_DELAY:-10}"
+# cli-state-handler is private, so the built-in github.token cannot read it; no other repo gets this token.
+if [ "$repo" = montionugera/cli-state-handler ] && [ -n "${CLI_DOCS_READ_TOKEN:-}" ]; then export GH_TOKEN="$CLI_DOCS_READ_TOKEN"; fi
 
 [ -n "${GH_TOKEN:-}" ] || fail 'GH_TOKEN is empty or missing (CI passes the built-in github.token; locally run: GH_TOKEN=$(gh auth token) bash scripts/fetch-portal-docs.sh $repo $name)'
 work=$(mktemp -d); trap 'rm -rf "$work" "$bundle_dir.new"' EXIT   # outside the repository: nothing may leak into apps/

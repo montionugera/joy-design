@@ -125,6 +125,7 @@ jobs:
         id: resolve
         env:
           GH_TOKEN: ${{ github.token }}
+          CLI_DOCS_READ_TOKEN: ${{ secrets.CLI_DOCS_READ_TOKEN }}
           PORTAL_DOCS_RESOLVE_ONLY: '1'
           CLI_DOCS_TAG: ${{ inputs.cli_docs_tag }}
           DECORATOR_DOCS_TAG: ${{ inputs.decorator_docs_tag }}
@@ -201,6 +202,7 @@ jobs:
       - name: Gate 1 (scripts/precheck.sh via scripts/integration.sh)
         env:
           GH_TOKEN: ${{ github.token }}   # precheck.sh downloads the portal docs it serves
+          CLI_DOCS_READ_TOKEN: ${{ secrets.CLI_DOCS_READ_TOKEN }}
           CLI_DOCS_TAG: ${{ needs.resolve-docs.outputs.cli_tag }}   # the tags resolved once for this run, same as the image
           DECORATOR_DOCS_TAG: ${{ needs.resolve-docs.outputs.decorator_tag }}
           SKIP_FLUTTER: ${{ github.event_name == 'pull_request' && needs.changes.outputs.flutter != 'true' && '1' || '' }}
@@ -256,6 +258,7 @@ jobs:
         id: docs
         env:
           GH_TOKEN: ${{ github.token }}
+          CLI_DOCS_READ_TOKEN: ${{ secrets.CLI_DOCS_READ_TOKEN }}
           CLI_DOCS_TAG: ${{ needs.resolve-docs.outputs.cli_tag }}
           DECORATOR_DOCS_TAG: ${{ needs.resolve-docs.outputs.decorator_tag }}
         run: |
