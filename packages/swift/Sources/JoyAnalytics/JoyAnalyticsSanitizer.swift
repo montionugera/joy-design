@@ -25,15 +25,15 @@ public enum JoyAnalyticsSanitizer {
         "authorization", "cookie"
     ]
 
-    private static let appNameRegex = try! NSRegularExpression(pattern: "^[a-z][a-z0-9-]{1,63}$")
+    private static let appNameRegex = try! NSRegularExpression(pattern: "^[a-z][a-z0-9-]{1,63}\\z")
     private static let eventNameRegex = try! NSRegularExpression(pattern: "^([a-z][a-z0-9_]{1,63}|\\$exposure)\\z")
     private static let compoundKeyRegex = try! NSRegularExpression(
         pattern: "(?:^|_)(?:ip|email|e_mail|phone|passw[a-z]*|token|secret)(?:_|$)",
         options: [.caseInsensitive]
     )
-    // NULs must not hide the scheme
+    // NULs and the tab, CR and LF that URL parsers skip must not hide the scheme
     private static let schemeRegex = try! NSRegularExpression(
-        pattern: "^(?:[a-zA-Z][a-zA-Z0-9+.\\u0000-]*:\\u0000*)?/\\u0000*/"
+        pattern: "^(?:[a-zA-Z][a-zA-Z0-9+.\\u0000\\t\\r\\n-]*:[\\u0000\\t\\r\\n]*)?/[\\u0000\\t\\r\\n]*/"
     )
     private static let uuidV7Regex = try! NSRegularExpression(
         pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\z"
@@ -60,6 +60,10 @@ public enum JoyAnalyticsSanitizer {
         try! NSRegularExpression(pattern: "\\+[1-9][0-9]{7,14}"),
         try! NSRegularExpression(pattern: "(?<![0-9A-Za-z])0[689][0-9]?[- ]?[0-9]{3}[- ]?[0-9]{4}(?![0-9A-Za-z])")
     ]
+    // Only these can match between two NULs without a match in the whole stripped text; the email one is too slow to repeat
+    private static let boundaryRegexes = piiValueRegexes.filter {
+        $0.pattern.contains("\\b") || $0.pattern.contains("(?<")
+    }
 
     public static func isValidAppName(_ app: String) -> Bool {
         let range = NSRange(app.startIndex..<app.endIndex, in: app)
@@ -98,49 +102,80 @@ public enum JoyAnalyticsSanitizer {
         String(String.UnicodeScalarView(input.unicodeScalars.prefix(max)))
     }
 
-    /// Checks the raw text (a NUL can bound a match) and the NUL-stripped text (a NUL can split one).
-    public static func containsPiiValue(_ input: String) -> Bool {
-        [input, stripNullBytes(input)].contains { text in
-            let range = NSRange(text.startIndex..<text.endIndex, in: text)
-            return piiValueRegexes.contains { $0.firstMatch(in: text, range: range) != nil }
+    // shortcut: only the first 16 NUL runs are paired, so 153 views at most; raise it if PII hides behind more
+    private static let maxNulCuts = 16
+
+    private struct PiiView {
+        let text: String
+        let regexes: [NSRegularExpression]
+        /// Index in the raw input of the UTF-16 unit at an index of `text`.
+        let toRaw: (Int) -> Int
+
+        /// Matches of every regex, as ranges of the raw input.
+        var spans: [Range<Int>] {
+            regexes.flatMap { $0.matches(in: text, range: NSRange(location: 0, length: text.utf16.count)) }
+                .map { toRaw($0.range.lowerBound)..<(toRaw($0.range.upperBound - 1) + 1) }
         }
     }
 
-    /// Redacts the union of the matches on the raw and the NUL-stripped text; other NULs stay for the next regex.
-    private static func redactAcrossNuls(_ input: String, _ regex: NSRegularExpression) -> String {
-        func matches(_ text: String) -> [Range<Int>] {
-            regex.matches(in: text, range: NSRange(text.startIndex..<text.endIndex, in: text))
-                .compactMap { Range($0.range) }
-        }
+    /// The texts to scan for PII. A NUL can bound a match or split one, so besides the raw text
+    /// this has the NUL-stripped text between every two cuts (start, NULs, end).
+    private static func piiViews(_ input: String) -> [PiiView] {
+        var views = [PiiView(text: input, regexes: piiValueRegexes, toRaw: { $0 })]
+        guard input.utf16.contains(0) else { return views }
+
         let raw = Array(input.utf16)
         // Raw index of each UTF-16 unit of the stripped text
-        let kept = raw.indices.filter { raw[$0] != 0 }
-        let spans = matches(input) + matches(stripNullBytes(input)).map {
-            kept[$0.lowerBound]..<(kept[$0.upperBound - 1] + 1)
-        }
-
-        var out = ""
-        var pos = 0
-        for span in spans.sorted(by: { $0.lowerBound < $1.lowerBound }) {
-            if span.lowerBound >= pos {
-                out += String(decoding: raw[pos..<span.lowerBound], as: UTF16.self) + redacted
+        var kept: [Int] = []
+        // Offsets in the stripped text, so a run of NULs is one cut
+        var cuts = [0]
+        for (i, unit) in raw.enumerated() {
+            if unit != 0 {
+                kept.append(i)
+            } else if cuts.count <= maxNulCuts && cuts.last != kept.count {
+                cuts.append(kept.count)
             }
-            pos = max(pos, span.upperBound)
         }
-        return out + String(decoding: raw[pos...], as: UTF16.self)
+        if cuts.last != kept.count { cuts.append(kept.count) }
+
+        let clean = kept.map { raw[$0] }
+        for (n, start) in cuts.enumerated() {
+            for end in cuts[(n + 1)...] {
+                views.append(PiiView(
+                    text: String(decoding: clean[start..<end], as: UTF16.self),
+                    regexes: end - start == clean.count ? piiValueRegexes : boundaryRegexes,
+                    toRaw: { kept[start + $0] }
+                ))
+            }
+        }
+        return views
     }
 
-    public static func redactPiiString(_ input: String, maxLength: Int? = nil) -> String {
-        var out = input
-        for regex in piiValueRegexes {
-            if out.unicodeScalars.contains("\0") {
-                out = redactAcrossNuls(out, regex)
-            } else {
-                let range = NSRange(out.startIndex..<out.endIndex, in: out)
-                out = regex.stringByReplacingMatches(in: out, range: range, withTemplate: redacted)
-            }
+    public static func containsPiiValue(_ input: String) -> Bool {
+        piiViews(input).contains { view in
+            let range = NSRange(location: 0, length: view.text.utf16.count)
+            return view.regexes.contains { $0.firstMatch(in: view.text, range: range) != nil }
         }
-        out = stripNullBytes(out)
+    }
+
+    /// Merges the matches of every regex on every view before it replaces any, so one never hides another.
+    public static func redactPiiString(_ input: String, maxLength: Int? = nil) -> String {
+        let spans = piiViews(input).flatMap(\.spans)
+        var out = ""
+        if spans.isEmpty {
+            out = stripNullBytes(input)
+        } else {
+            let raw = Array(input.utf16)
+            var pos = 0
+            for span in spans.sorted(by: { $0.lowerBound < $1.lowerBound }) {
+                if span.lowerBound >= pos {
+                    out += String(decoding: raw[pos..<span.lowerBound], as: UTF16.self) + redacted
+                }
+                pos = max(pos, span.upperBound)
+            }
+            // A replacement can give the text next to it the boundary it needs to match
+            out = redactPiiString(out + String(decoding: raw[pos...], as: UTF16.self))
+        }
         guard let maxLength, out.unicodeScalars.count > maxLength else { return out }
         // The cut can drop the trailing text that kept a value from matching
         return truncateScalars(redactPiiString(truncateScalars(out, maxLength)), maxLength)

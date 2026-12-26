@@ -126,7 +126,8 @@ public actor JoyAnalyticsClient {
         let probe = AnalyticsEnvelope(
             app: app,
             consent: restored.consent,
-            sent_at: event.occurred_at,
+            // Same format as takeNextBatch(): the length of a stored `occurred_at` varies
+            sent_at: JoyAnalyticsSanitizer.formatRFC3339(Date()),
             events: [restored.event]
         )
         guard let encoded = try? JSONEncoder().encode(probe), encoded.count <= maxBytes else { return nil }
@@ -234,9 +235,11 @@ public actor JoyAnalyticsClient {
 
     private func drainQueue() async {
         while !queue.isEmpty {
-            guard let batch = takeNextBatch() else { break }
+            let batch = takeNextBatch()
             let batchRevocationEpoch = revocationEpoch
             persistQueue()
+            // nil means only oversized items were dropped, up to a consent boundary or the end
+            guard let batch else { continue }
             for transport in transports {
                 await sendWithRetry(
                     transport: transport,

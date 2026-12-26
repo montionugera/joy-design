@@ -34,8 +34,8 @@ object JoyAnalyticsSanitizer {
         "(?:^|_)(?:ip|email|e_mail|phone|passw[a-z]*|token|secret)(?:_|$)",
         RegexOption.IGNORE_CASE
     )
-    // NULs must not hide the scheme
-    private val SCHEME_RE = Regex("^(?:[a-zA-Z][a-zA-Z0-9+.\\u0000-]*:\\u0000*)?/\\u0000*/")
+    // NULs and the tab, CR and LF that URL parsers skip must not hide the scheme
+    private val SCHEME_RE = Regex("^(?:[a-zA-Z][a-zA-Z0-9+.\\u0000\\t\\r\\n-]*:[\\u0000\\t\\r\\n]*)?/[\\u0000\\t\\r\\n]*/")
 
     private val PII_VALUE_REGEXES: List<Regex> = listOf(
         Regex("\\beyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\b"),
@@ -53,6 +53,8 @@ object JoyAnalyticsSanitizer {
         Regex("\\+[1-9][0-9]{7,14}"),
         Regex("(?<![0-9A-Za-z])0[689][0-9]?[- ]?[0-9]{3}[- ]?[0-9]{4}(?![0-9A-Za-z])")
     )
+    // Only these can match between two NULs without a match in the whole stripped text; the email one is too slow to repeat
+    private val BOUNDARY_REGEXES = PII_VALUE_REGEXES.filter { "\\b" in it.pattern || "(?<" in it.pattern }
 
     private val secureRandom = SecureRandom()
     private val hexChars = "0123456789abcdef".toCharArray()
@@ -69,34 +71,60 @@ object JoyAnalyticsSanitizer {
         if (input.codePointCount(0, input.length) <= max) input
         else input.substring(0, input.offsetByCodePoints(0, max))
 
-    /** Checks the raw text (a NUL can bound a match) and the NUL-stripped text (a NUL can split one). */
-    fun containsPiiValue(input: String): Boolean {
+    // shortcut: only the first 16 NUL runs are paired, so 153 views at most; raise it if PII hides behind more
+    private const val MAX_NUL_CUTS = 16
+
+    /** [toRaw] gives the index in the raw input of the char at an index of [text]. */
+    private class PiiView(val text: String, val regexes: List<Regex>, val toRaw: (Int) -> Int)
+
+    /**
+     * The texts to scan for PII. A NUL can bound a match or split one, so besides the raw text
+     * this has the NUL-stripped text between every two cuts (start, NULs, end).
+     */
+    private fun piiViews(input: String): List<PiiView> {
+        val views = mutableListOf(PiiView(input, PII_VALUE_REGEXES) { it })
+        if (!input.contains('\u0000')) return views
+
+        // Raw index of each char of the stripped text
+        val kept = ArrayList<Int>()
+        // Offsets in the stripped text, so a run of NULs is one cut
+        val cuts = mutableListOf(0)
+        for (i in input.indices) {
+            if (input[i] != '\u0000') kept.add(i)
+            else if (cuts.size <= MAX_NUL_CUTS && cuts.last() != kept.size) cuts.add(kept.size)
+        }
+        if (cuts.last() != kept.size) cuts.add(kept.size)
+
         val clean = stripNullBytes(input)
-        return PII_VALUE_REGEXES.any { it.containsMatchIn(input) || it.containsMatchIn(clean) }
+        for ((n, start) in cuts.withIndex()) {
+            for (end in cuts.drop(n + 1)) {
+                val regexes = if (end - start == clean.length) PII_VALUE_REGEXES else BOUNDARY_REGEXES
+                views.add(PiiView(clean.substring(start, end), regexes) { kept[start + it] })
+            }
+        }
+        return views
     }
 
-    /** Redacts the union of the matches on the raw and the NUL-stripped text; other NULs stay for the next regex. */
-    private fun redactAcrossNuls(input: String, re: Regex): String {
-        // Raw index of each char of the stripped text
-        val kept = input.indices.filter { input[it] != '\u0000' }
-        val spans = re.findAll(input).map { it.range } +
-            re.findAll(stripNullBytes(input)).map { kept[it.range.first]..kept[it.range.last] }
+    fun containsPiiValue(input: String): Boolean =
+        piiViews(input).any { view -> view.regexes.any { it.containsMatchIn(view.text) } }
 
-        val out = StringBuilder()
+    /** Merges the matches of every regex on every view before it replaces any, so one never hides another. */
+    fun redactPiiString(input: String, maxLength: Int? = null): String {
+        val spans = piiViews(input).flatMap { view ->
+            view.regexes.flatMap { re ->
+                re.findAll(view.text).map { view.toRaw(it.range.first)..view.toRaw(it.range.last) }
+            }
+        }
+        val merged = StringBuilder()
         var pos = 0
         for (span in spans.sortedBy { it.first }) {
-            if (span.first >= pos) out.append(input, pos, span.first).append(REDACTED)
+            if (span.first >= pos) merged.append(input, pos, span.first).append(REDACTED)
             pos = maxOf(pos, span.last + 1)
         }
-        return out.append(input, pos, input.length).toString()
-    }
+        merged.append(input, pos, input.length)
+        // A replacement can give the text next to it the boundary it needs to match
+        val out = if (spans.isEmpty()) stripNullBytes(input) else redactPiiString(merged.toString())
 
-    fun redactPiiString(input: String, maxLength: Int? = null): String {
-        var out = input
-        for (re in PII_VALUE_REGEXES) {
-            out = if (out.contains('\u0000')) redactAcrossNuls(out, re) else re.replace(out, REDACTED)
-        }
-        out = stripNullBytes(out)
         if (maxLength == null) return out
         val cut = truncateScalars(out, maxLength)
         // The cut can drop the trailing text that kept a value from matching

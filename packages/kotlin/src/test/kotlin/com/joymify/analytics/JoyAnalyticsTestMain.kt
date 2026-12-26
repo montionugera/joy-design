@@ -34,6 +34,9 @@ fun main() {
     testG1C3NulBoundaryAndSpanningTokenRedaction()
     testTruncationThatExposesPiiIsRedactedAgain()
     testG1C5SubjectIdPostTruncationRejection()
+    testSpansOfEveryRegexAndNulViewMergeBeforeRedaction()
+    testTabCrLfNeverHideSchemeAndCredentials()
+    testThrowingSleepIsIsolatedFromSiblingTransport()
     println("ALL KOTLIN JOY-ANALYTICS TESTS PASSED")
 }
 
@@ -743,4 +746,76 @@ private fun testG1C5SubjectIdPostTruncationRejection() {
         "A subject ID that becomes PII once cut must be rejected"
     )
     checkEq(JoyAnalyticsSanitizer.sanitizeSubjectId("x".repeat(200)), "x".repeat(128), "Clean IDs are only cut")
+}
+
+private fun testSpansOfEveryRegexAndNulViewMergeBeforeRedaction() {
+    for ((input, expected) in listOf(
+        // The JWT match inside the token must not stop the Bearer match
+        "Bearer tok\u0000eyJa.b.c+tailvalue" to "[redacted]",
+        // One NUL bounds the number and another splits it
+        "acct\u0000081\u00002345678" to "acct[redacted]",
+        "081\u00002345678\u0000abc" to "[redacted]abc",
+        "acct\u0000081\u00002345678\u0000abc" to "acct[redacted]abc",
+        "\u0000".repeat(40) + "acct\u0000\u0000081\u00002345678" to "acct[redacted]",
+        // The Thai number only matches once the +digits before it are redacted
+        "+1234567890123450812345678" to "[redacted][redacted]"
+    )) {
+        checkTrue(JoyAnalyticsSanitizer.containsPiiValue(input), "PII must be detected: $input")
+        checkEq(JoyAnalyticsSanitizer.redactPiiString(input), expected, "Merged redaction")
+        checkEq(
+            JoyAnalyticsSanitizer.sanitizeProps(mapOf("note" to input)),
+            mapOf("note" to AnalyticsPropValue.StringVal(expected)),
+            "Merged redaction of a prop"
+        )
+        checkEq(JoyAnalyticsSanitizer.sanitizeSubjectId(input), null, "Subject ID with PII: $input")
+        checkTrue(JoyAnalyticsSanitizer.isForbiddenKey(input), "Key with PII: $input")
+    }
+}
+
+private fun testTabCrLfNeverHideSchemeAndCredentials() {
+    for (input in listOf(
+        "https:/\u0000\t/alice:pw@localhost/x",
+        "https:/\t/alice:pw@localhost/x",
+        "ht\ttps://alice:pw@localhost/x",
+        "https\r://alice:pw@localhost/x",
+        "https:\n//alice:pw@localhost/x",
+        "/\r\n/alice:pw@localhost/x"
+    )) {
+        checkEq(JoyAnalyticsSanitizer.sanitizePath(input), "/x", "Obfuscated scheme: $input")
+    }
+}
+
+private fun testThrowingSleepIsIsolatedFromSiblingTransport() {
+    var firstOk = false
+    val second = mutableListOf<String>()
+    val client = JoyAnalyticsClient(
+        app = "joy-android",
+        transports = listOf(
+            object : AnalyticsTransport {
+                override fun send(envelope: AnalyticsEnvelope): TransportResult =
+                    TransportResult(ok = firstOk, status = if (firstOk) 202 else 503, retryable = !firstOk)
+            },
+            object : AnalyticsTransport {
+                override fun send(envelope: AnalyticsEnvelope): TransportResult {
+                    second.addAll(envelope.events.map { it.name })
+                    return TransportResult(ok = true, status = 202)
+                }
+            }
+        ),
+        initialConsent = ConsentState.GRANTED,
+        sleepFn = { throw IllegalStateException("sleep_failed") }
+    )
+    try {
+        client.track("page_view")
+        client.flush().get(5, TimeUnit.SECONDS)
+        checkEq(second, listOf("page_view"), "T2 must receive the batch although T1 sleep threw")
+
+        firstOk = true
+        client.track("cta_click")
+        client.flush().get(5, TimeUnit.SECONDS)
+        checkEq(second, listOf("page_view", "cta_click"), "Later batches still reach T2")
+        checkEq(client.getQueueLength(), 0, "The queue is drained")
+    } finally {
+        client.shutdown()
+    }
 }

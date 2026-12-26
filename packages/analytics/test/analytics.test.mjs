@@ -910,3 +910,37 @@ test('G1C-5: BC6 post-truncation sanitizeSubjectId rejection', () => {
   assert.equal(sanitizeSubjectId('x'.repeat(117) + ' 0812345678ext'), undefined);
   assert.equal(sanitizeSubjectId('x'.repeat(200)), 'x'.repeat(128));
 });
+
+test('R2-H1/M1: spans of every regex and NUL view merge before any redaction', () => {
+  for (const [input, expected] of [
+    // The JWT match inside the token must not stop the Bearer match
+    ['Bearer tok\u0000eyJa.b.c+tailvalue', '[redacted]'],
+    // One NUL bounds the number and another splits it
+    ['acct\u0000081\u00002345678', 'acct[redacted]'],
+    ['081\u00002345678\u0000abc', '[redacted]abc'],
+    ['acct\u0000081\u00002345678\u0000abc', 'acct[redacted]abc'],
+    ['\u0000'.repeat(40) + 'acct\u0000\u0000081\u00002345678', 'acct[redacted]'],
+    // The Thai number only matches once the +digits before it are redacted
+    ['+1234567890123450812345678', '[redacted][redacted]'],
+  ]) {
+    const label = JSON.stringify(input);
+    assert.equal(containsPiiValue(input), true, label);
+    assert.equal(redactPiiString(input), expected, label);
+    assert.deepEqual(sanitizeProps({ note: input }), { note: expected }, label);
+    assert.equal(sanitizeSubjectId(input), undefined, label);
+    assert.equal(isForbiddenKey(input), true, label);
+  }
+});
+
+test('R2-H2: tab, CR and LF never hide a URL scheme and its credentials', () => {
+  for (const input of [
+    'https:/\u0000\t/alice:pw@localhost/x',
+    'https:/\t/alice:pw@localhost/x',
+    'ht\ttps://alice:pw@localhost/x',
+    'https\r://alice:pw@localhost/x',
+    'https:\n//alice:pw@localhost/x',
+    '/\r\n/alice:pw@localhost/x',
+  ]) {
+    assert.equal(sanitizePath(input), '/x', JSON.stringify(input));
+  }
+});

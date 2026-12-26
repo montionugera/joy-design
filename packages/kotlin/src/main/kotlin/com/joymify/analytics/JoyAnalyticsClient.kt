@@ -208,7 +208,11 @@ class JoyAnalyticsClient(
             while (true) {
                 val batch = takeNextBatch() ?: break
                 for (transport in transports) {
-                    sendWithRetry(transport, batch)
+                    try {
+                        sendWithRetry(transport, batch)
+                    } catch (_: Throwable) {
+                        // Fail-silent: a throwing sleep drops this transport's batch, never its siblings
+                    }
                 }
             }
         }

@@ -73,6 +73,8 @@ const PII_VALUE_REGEXES = [
   INTL_PHONE_RE,
   THAI_PHONE_RE,
 ];
+// Only these can match between two NULs without a match in the whole stripped text; the email one is too slow to repeat
+const BOUNDARY_REGEXES = PII_VALUE_REGEXES.filter((re) => /\\b|\(\?</.test(re.source));
 
 export function stripNullBytes(input: string): string {
   return input.replace(/\0/g, '');
@@ -83,25 +85,58 @@ function truncateScalars(input: string, max: number): string {
   return input.length > max ? [...input].slice(0, max).join('') : input;
 }
 
-/** Checks the raw text (a NUL can bound a match) and the NUL-stripped text (a NUL can split one). */
-export function containsPiiValue(input: string): boolean {
-  const clean = stripNullBytes(input);
-  return PII_VALUE_REGEXES.some((re) => input.search(re) !== -1 || clean.search(re) !== -1);
+// shortcut: only the first 16 NUL runs are paired, so 153 views at most; raise it if PII hides behind more
+const MAX_NUL_CUTS = 16;
+
+interface PiiView {
+  text: string;
+  regexes: RegExp[];
+  /** Index in the raw input of the char at `i` in `text`. */
+  toRaw: (i: number) => number;
 }
 
-/** Redacts the union of the matches on the raw and the NUL-stripped text; other NULs stay for the next regex. */
-function redactAcrossNuls(input: string, re: RegExp): string {
+/**
+ * The texts to scan for PII. A NUL can bound a match or split one, so besides the raw text
+ * this has the NUL-stripped text between every two cuts (start, NULs, end).
+ */
+function piiViews(input: string): PiiView[] {
+  const views: PiiView[] = [{ text: input, regexes: PII_VALUE_REGEXES, toRaw: (i) => i }];
+  if (!input.includes('\0')) return views;
+
   // Raw index of each char of the stripped text
   const kept: number[] = [];
+  // Offsets in the stripped text, so a run of NULs is one cut
+  const cuts = [0];
   for (let i = 0; i < input.length; i++) {
     if (input[i] !== '\0') kept.push(i);
+    else if (cuts.length <= MAX_NUL_CUTS && cuts[cuts.length - 1] !== kept.length) cuts.push(kept.length);
   }
+  if (cuts[cuts.length - 1] !== kept.length) cuts.push(kept.length);
+
+  const clean = stripNullBytes(input);
+  for (const [n, start] of cuts.entries()) {
+    for (const end of cuts.slice(n + 1)) {
+      const text = clean.slice(start, end);
+      const regexes = text === clean ? PII_VALUE_REGEXES : BOUNDARY_REGEXES;
+      views.push({ text, regexes, toRaw: (i) => kept[start + i] });
+    }
+  }
+  return views;
+}
+
+export function containsPiiValue(input: string): boolean {
+  return piiViews(input).some(({ text, regexes }) => regexes.some((re) => text.search(re) !== -1));
+}
+
+/** Merges the matches of every regex on every view before it replaces any, so one never hides another. */
+export function redactPiiString(input: string, maxLength?: number): string {
   const spans: Array<[number, number]> = [];
-  for (const m of input.matchAll(re)) {
-    spans.push([m.index, m.index + m[0].length]);
-  }
-  for (const m of stripNullBytes(input).matchAll(re)) {
-    spans.push([kept[m.index], kept[m.index + m[0].length - 1] + 1]);
+  for (const { text, regexes, toRaw } of piiViews(input)) {
+    for (const re of regexes) {
+      for (const m of text.matchAll(re)) {
+        spans.push([toRaw(m.index), toRaw(m.index + m[0].length - 1) + 1]);
+      }
+    }
   }
   spans.sort((a, b) => a[0] - b[0]);
 
@@ -111,15 +146,10 @@ function redactAcrossNuls(input: string, re: RegExp): string {
     if (start >= pos) out += input.slice(pos, start) + REDACTED;
     pos = Math.max(pos, end);
   }
-  return out + input.slice(pos);
-}
+  out += input.slice(pos);
+  // A replacement can give the text next to it the boundary it needs to match
+  out = spans.length > 0 ? redactPiiString(out) : stripNullBytes(out);
 
-export function redactPiiString(input: string, maxLength?: number): string {
-  let out = input;
-  for (const re of PII_VALUE_REGEXES) {
-    out = out.includes('\0') ? redactAcrossNuls(out, re) : out.replace(re, REDACTED);
-  }
-  out = stripNullBytes(out);
   if (typeof maxLength !== 'number') return out;
   const cut = truncateScalars(out, maxLength);
   // The cut can drop the trailing text that kept a value from matching
@@ -171,8 +201,8 @@ export function sanitizePath(raw?: string): string | undefined {
   let value = raw.slice(0, end).replace(/^[\s\0]+/, '');
   if (value.length === 0) return undefined;
 
-  // Strip scheme:// or protocol-relative //, plus userinfo@host[:port]; NULs must not hide the scheme
-  const schemeMatch = /^(?:[a-zA-Z][a-zA-Z0-9+.\0-]*:\0*)?\/\0*\//.exec(value);
+  // Strip scheme:// or protocol-relative //, plus userinfo@host[:port]; NULs and the tab, CR and LF that URL parsers skip must not hide the scheme
+  const schemeMatch = /^(?:[a-zA-Z][a-zA-Z0-9+.\0\t\r\n-]*:[\0\t\r\n]*)?\/[\0\t\r\n]*\//.exec(value);
   if (schemeMatch) {
     const afterScheme = value.slice(schemeMatch[0].length);
     const pathStart = afterScheme.search(/[/?#]/);
