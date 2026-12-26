@@ -1,0 +1,3 @@
+# Synthetic RFC 7519 dummy JWT used in JoyAnalytics PII redaction fixtures
+bcff25e03c2957397faa45785f03167dbb4205d0:packages/contracts/schemas/analytics-pii-fixtures.json:jwt:70
+bcff25e03c2957397faa45785f03167dbb4205d0:packages/kotlin/src/test/kotlin/com/joymify/analytics/JoyAnalyticsTestMain.kt:jwt:62

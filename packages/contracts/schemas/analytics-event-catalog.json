@@ -1,0 +1,40 @@
+{
+  "version": "1.0.0",
+  "limits": {
+    "max_events_per_batch": 100,
+    "body_limit_bytes": 65536,
+    "safe_envelope_bytes": 60000,
+    "max_queue_size": 200,
+    "max_props": 20,
+    "max_prop_key_length": 64,
+    "max_prop_value_length": 256,
+    "max_path_length": 512,
+    "max_subject_id_length": 128
+  },
+  "server_only_events": [
+    "user_created",
+    "signup_completed",
+    "first_backtest_submitted",
+    "checkout_completed"
+  ],
+  "client_events": [
+    "page_view",
+    "screen_view",
+    "cta_click",
+    "button_click",
+    "nav_click",
+    "form_submit",
+    "search_submitted",
+    "filter_applied",
+    "tab_selected",
+    "modal_opened",
+    "modal_closed",
+    "share_clicked",
+    "download_clicked",
+    "error_shown",
+    "feature_used",
+    "session_started",
+    "consent_updated",
+    "$exposure"
+  ]
+}

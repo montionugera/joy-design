@@ -26,8 +26,8 @@ const PUBLISHED = [
   { dir: 'tokens', name: '@montionugera/joy-tokens', version: '0.3.4', sources: ['build.js', 'src', 'scripts'], license: 'MIT', sideEffects: ['**/*.css'], files: ['dist'] },
   { dir: 'icons', name: '@montionugera/joy-icons', version: '0.3.1', sources: ['src'], license: 'SEE LICENSE IN PROVENANCE.md', sideEffects: false, files: ['dist', 'src/index.ts', 'src/index.d.ts', 'src/*.svelte', 'PROVENANCE.md'] },
   { dir: 'brand', name: '@montionugera/joy-brand', version: '0.4.0', sources: ['src', 'assets', 'build.js'], license: 'SEE LICENSE IN PROVENANCE.md', sideEffects: false, files: ['src', 'assets', 'PROVENANCE.md'] },
-  { dir: 'react', name: '@montionugera/joy-react', version: '0.3.4', sources: ['src'], license: 'MIT', sideEffects: false, files: ['dist'] },
-  { dir: 'svelte', name: '@montionugera/joy-svelte', version: '0.3.4', sources: ['src/lib'], license: 'MIT', sideEffects: false, files: ['src/lib'] },
+  { dir: 'react', name: '@montionugera/joy-react', version: '0.3.5', sources: ['src'], license: 'MIT', sideEffects: false, files: ['dist'] },
+  { dir: 'svelte', name: '@montionugera/joy-svelte', version: '0.3.5', sources: ['src/lib'], license: 'MIT', sideEffects: false, files: ['src/lib'] },
   { dir: 'mascots', name: '@montionugera/joy-mascots', version: '0.4.3', sources: ['src', 'assets', 'assets-3d'], license: 'SEE LICENSE IN PROVENANCE.md', sideEffects: ['*.css'], files: ['assets', 'assets-3d', 'dist', 'src/index.ts', 'src/index.d.ts', 'src/data.js', 'src/data.d.ts', 'src/urls.js', 'src/assets.js', 'src/assets.d.ts', 'src/yoji-rig.js', 'src/yoji-rig.d.ts', 'src/yoji-motion.js', 'src/yoji-motion.d.ts', 'src/plush-urls.js', 'src/plush-urls.d.ts', 'src/plush-assets.js', 'src/plush-assets.d.ts', 'src/rig.js', 'src/rig.d.ts', 'src/yoji-3d.js', 'src/yoji-3d.d.ts', 'src/mascot.css', 'src/*.svelte', 'PROVENANCE.md'] },
 ];
 

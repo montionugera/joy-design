@@ -1,0 +1,202 @@
+{
+  "version": "1.0.0",
+  "redacted_placeholder": "[redacted]",
+  "forbidden_exact_keys": [
+    "email",
+    "e_mail",
+    "phone",
+    "tel",
+    "name",
+    "first_name",
+    "last_name",
+    "address",
+    "password",
+    "passwd",
+    "token",
+    "secret",
+    "ssn",
+    "card",
+    "credit_card",
+    "iban",
+    "ip",
+    "ua",
+    "user_agent",
+    "useragent",
+    "authorization",
+    "cookie"
+  ],
+  "forbidden_compound_keys": [
+    "client_ip",
+    "user_email",
+    "contact_e_mail",
+    "mobile_phone",
+    "admin_password",
+    "passwd_reset",
+    "api_token",
+    "client_secret",
+    "ip_address",
+    "email_hash",
+    "secret_key",
+    "token_id"
+  ],
+  "allowed_keys": [
+    "plan",
+    "tier",
+    "step",
+    "count",
+    "enabled",
+    "cta_id",
+    "variant",
+    "surface",
+    "equipment_type",
+    "snippet_id"
+  ],
+  "prop_cases": [
+    {
+      "id": "bc1_full_pii_matrix",
+      "input": {
+        "first_name": "Jane",
+        "last_name": "Doe",
+        "client_ip": "192.168.1.42",
+        "Tel": "+66812345678",
+        "Email": "jane@example.com",
+        "user_agent": "Mozilla/5.0",
+        "api_token": "tok_12345",
+        "client_secret": "sec_abc",
+        "contact_note": "Call 081-234-5678",
+        "host_v6": "2001:0db8:85a3:0000:0000:8a2e:0370:7334",
+        "host_v6_short": "2001:db8::1",
+        "host_v4": "10.0.0.42",
+        "auth_blob": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U",
+        "header_val": "Bearer abc123.def456-xyz",
+        "mail_text": "Reach jane.doe+1@example.co.th today",
+        "dial_text": "+14155552671",
+        "null_byte_val": "clean\u0000value",
+        "jane@example.com": "should_drop_key_with_pii",
+        "equipment_type": "racket",
+        "plan": "pro",
+        "count": 3,
+        "enabled": true
+      },
+      "expected": {
+        "contact_note": "Call [redacted]",
+        "host_v6": "[redacted]",
+        "host_v6_short": "[redacted]",
+        "host_v4": "[redacted]",
+        "auth_blob": "[redacted]",
+        "header_val": "[redacted]",
+        "mail_text": "Reach [redacted] today",
+        "dial_text": "[redacted]",
+        "null_byte_val": "cleanvalue",
+        "equipment_type": "racket",
+        "plan": "pro",
+        "count": 3,
+        "enabled": true
+      }
+    }
+  ],
+  "path_cases": [
+    {
+      "id": "bc1_userinfo_email_query_frag",
+      "input": "https://u:p@h/u/jane@x.com?k=1#f",
+      "expected": "/u/[redacted]"
+    },
+    {
+      "id": "bc1_thai_phone_segment",
+      "input": "https://app.joymify.com/users/081-234-5678/profile?email=a@b.com#sec",
+      "expected": "/users/[redacted]/profile"
+    },
+    {
+      "id": "bc1_ipv4_segment",
+      "input": "/nodes/192.168.1.42/status",
+      "expected": "/nodes/[redacted]/status"
+    },
+    {
+      "id": "bc1_ipv6_segment",
+      "input": "/nodes/2001:db8::1/status",
+      "expected": "/nodes/[redacted]/status"
+    },
+    {
+      "id": "bc1_jwt_segment",
+      "input": "/auth/eyJhbGciOiJIUzI1NiJ9.eyJ1IjoxfQ.sig12345/callback",
+      "expected": "/auth/[redacted]/callback"
+    },
+    {
+      "id": "bc1_null_byte_path",
+      "input": "/clean/path\u0000/ok",
+      "expected": "/clean/path/ok"
+    },
+    {
+      "id": "bc1_clean_path",
+      "input": "/pricing",
+      "expected": "/pricing"
+    },
+    {
+      "id": "bc_r2_4_protocol_relative_userinfo",
+      "input": "//alice:pw@host.com/x?token=secret#frag",
+      "expected": "/x"
+    },
+    {
+      "id": "bc_r2_4_protocol_relative_host_only",
+      "input": "//alice:pw@host.com",
+      "expected": "/"
+    },
+    {
+      "id": "bc_r3_2_intl_phone_underscore_bounds",
+      "input": "/u/acct_+66812345678_ext/x",
+      "expected": "/u/acct_[redacted]_ext/x"
+    },
+    {
+      "id": "bc_r3_2_intl_phone_trailing_letters",
+      "input": "/call +66812345678ext",
+      "expected": "/call [redacted]ext"
+    },
+    {
+      "id": "bc_r3_2_ipv4_leading_zero",
+      "input": "/nodes/01.2.3.4/status",
+      "expected": "/nodes/[redacted]/status"
+    },
+    {
+      "id": "bc_r3_2_ipv6_six_groups",
+      "input": "/nodes/1:2:3:4:5:6/status",
+      "expected": "/nodes/[redacted]/status"
+    }
+  ],
+  "subject_cases": [
+    { "id": "email", "input": "jane.doe@example.com", "expected": null },
+    { "id": "intl_phone", "input": "+66812345678", "expected": null },
+    { "id": "thai_phone", "input": "081-234-5678", "expected": null },
+    { "id": "ipv4", "input": "203.0.113.9", "expected": null },
+    { "id": "ipv6", "input": "2001:db8::1", "expected": null },
+    { "id": "jwt", "input": "eyJhbGciOiJIUzI1NiJ9.eyJ1IjoxfQ.sig12345", "expected": null },
+    { "id": "embedded_email", "input": "usr:jane.doe@example.com", "expected": null },
+    { "id": "intl_phone_underscore_bounds", "input": "acct_+66812345678_ext", "expected": null },
+    { "id": "intl_phone_trailing_letters", "input": "call +66812345678ext", "expected": null },
+    { "id": "ipv4_leading_zero", "input": "01.2.3.4", "expected": null },
+    { "id": "ipv6_six_groups", "input": "1:2:3:4:5:6", "expected": null },
+    { "id": "clean_anon", "input": "anon_abc123", "expected": "anon_abc123" },
+    { "id": "clean_user", "input": "usr_9f8e7d", "expected": "usr_9f8e7d" },
+    { "id": "clean_uuid_with_phone_like_digits", "input": "3f2504e0-4f89-41d3-9a0c-0812345678ab", "expected": "3f2504e0-4f89-41d3-9a0c-0812345678ab" }
+  ],
+  "pii_value_cases": [
+    { "id": "ipv6_compressed", "input": "2001:db8::1", "expected": true },
+    { "id": "ipv6_loopback", "input": "::1", "expected": true },
+    { "id": "ipv6_link_local", "input": "fe80::1", "expected": true },
+    { "id": "ipv6_full", "input": "2001:0db8:85a3:0000:0000:8a2e:0370:7334", "expected": true },
+    { "id": "ipv6_bracketed_port", "input": "http://[2001:db8::1]:443", "expected": true },
+    { "id": "ipv6_label_prefix", "input": "IPv6:2001:db8::1", "expected": true },
+    { "id": "thai_phone_after_thai_text", "input": "โทร0812345678", "expected": true },
+    { "id": "intl_phone_underscore_bounds", "input": "acct_+66812345678_ext", "expected": true },
+    { "id": "intl_phone_trailing_letters", "input": "call +66812345678ext", "expected": true },
+    { "id": "intl_phone_after_digit", "input": "1+66812345678", "expected": true },
+    { "id": "ipv4_leading_zero", "input": "01.2.3.4", "expected": true },
+    { "id": "ipv4_after_thai_text", "input": "ไอพี10.0.0.42", "expected": true },
+    { "id": "ipv6_six_groups", "input": "1:2:3:4:5:6", "expected": true },
+    { "id": "ipv6_six_groups_trailing_colon", "input": "1:2:3:4:5:6:", "expected": true },
+    { "id": "ipv6_compressed_before_word", "input": "abc::foo", "expected": true },
+    { "id": "rust_path", "input": "std::collections", "expected": false },
+    { "id": "ruby_path", "input": "Foo::bar", "expected": false },
+    { "id": "clock_time", "input": "10:30:00", "expected": false },
+    { "id": "uuid_with_phone_like_digits", "input": "3f2504e0-4f89-41d3-9a0c-0812345678ab", "expected": false }
+  ]
+}

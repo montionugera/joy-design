@@ -1,0 +1,528 @@
+import Foundation
+import XCTest
+#if canImport(AppKit)
+import AppKit
+import SwiftUI
+#endif
+@testable import JoyAnalytics
+
+private final class RecordingTransport: AnalyticsTransport, @unchecked Sendable {
+    private let lock = NSLock()
+    private var _envelopes: [AnalyticsEnvelope] = []
+    private var _statuses: [Int]
+    /// Runs inside every send, before its result is returned.
+    var onSend: (@Sendable () async -> Void)?
+
+    init(statuses: [Int] = []) {
+        self._statuses = statuses
+    }
+
+    var envelopes: [AnalyticsEnvelope] {
+        lock.withLock { _envelopes }
+    }
+
+    func send(_ envelope: AnalyticsEnvelope) async -> TransportResult {
+        let status = lock.withLock {
+            _envelopes.append(envelope)
+            return _statuses.isEmpty ? 202 : _statuses.removeFirst()
+        }
+        await onSend?()
+        if (200...299).contains(status) {
+            return TransportResult(ok: true, status: status, retryable: false)
+        }
+        if status == 429 || status >= 500 {
+            return TransportResult(ok: false, status: status, retryable: true)
+        }
+        return TransportResult(ok: false, status: status, retryable: false)
+    }
+}
+
+private final class StubURLProtocol: URLProtocol, @unchecked Sendable {
+    nonisolated(unsafe) static var handler: ((URLRequest) throws -> (HTTPURLResponse, Data))?
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        guard let handler = StubURLProtocol.handler else {
+            client?.urlProtocol(self, didFailWithError: URLError(.badURL))
+            return
+        }
+        do {
+            let (response, data) = try handler(request)
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: data)
+            client?.urlProtocolDidFinishLoading(self)
+        } catch {
+            client?.urlProtocol(self, didFailWithError: error)
+        }
+    }
+
+    override func stopLoading() {}
+}
+
+private struct PiiFixtures: Decodable {
+    struct PropCase: Decodable {
+        let id: String
+        let input: [String: AnalyticsPropValue]
+        let expected: [String: AnalyticsPropValue]
+    }
+    struct PathCase: Decodable {
+        let id: String
+        let input: String
+        let expected: String
+    }
+    struct SubjectCase: Decodable {
+        let id: String
+        let input: String
+        let expected: String?
+    }
+    struct PiiValueCase: Decodable {
+        let id: String
+        let input: String
+        let expected: Bool
+    }
+    let forbidden_exact_keys: [String]
+    let forbidden_compound_keys: [String]
+    let allowed_keys: [String]
+    let prop_cases: [PropCase]
+    let path_cases: [PathCase]
+    let subject_cases: [SubjectCase]
+    let pii_value_cases: [PiiValueCase]
+}
+
+private struct EventCatalog: Decodable {
+    let server_only_events: [String]
+}
+
+final class JoyAnalyticsTests: XCTestCase {
+    private func loadSchema<T: Decodable>(_ type: T.Type, _ name: String) throws -> T {
+        // #filePath -> packages/swift/Tests/JoyAnalyticsTests/JoyAnalyticsTests.swift
+        let fileURL = URL(fileURLWithPath: #filePath)
+        let repoRoot = fileURL
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let fixtureURL = repoRoot.appendingPathComponent("packages/contracts/schemas/\(name)")
+        let data = try Data(contentsOf: fixtureURL)
+        return try JSONDecoder().decode(type, from: data)
+    }
+
+    func testBC1SharedPiiFixtures() throws {
+        let fixtures = try loadSchema(PiiFixtures.self, "analytics-pii-fixtures.json")
+
+        for c in fixtures.prop_cases {
+            let sanitized = JoyAnalyticsSanitizer.sanitizeProps(c.input)
+            XCTAssertEqual(sanitized, c.expected, "prop case \(c.id)")
+        }
+
+        for k in fixtures.forbidden_exact_keys + fixtures.forbidden_compound_keys {
+            let out = JoyAnalyticsSanitizer.sanitizeProps([k: .string("safe"), "plan": .string("pro")])
+            XCTAssertEqual(out, ["plan": .string("pro")], "expected forbidden key \(k) dropped")
+        }
+
+        for k in fixtures.allowed_keys {
+            let out = JoyAnalyticsSanitizer.sanitizeProps([k: .string("ok")])
+            XCTAssertEqual(out, [k: .string("ok")], "expected allowed key \(k) preserved")
+        }
+
+        for pc in fixtures.path_cases {
+            XCTAssertEqual(JoyAnalyticsSanitizer.sanitizePath(pc.input), pc.expected, "path case \(pc.id)")
+        }
+
+        for sc in fixtures.subject_cases {
+            XCTAssertEqual(JoyAnalyticsSanitizer.sanitizeSubjectId(sc.input), sc.expected, "subject case \(sc.id)")
+        }
+
+        for vc in fixtures.pii_value_cases {
+            XCTAssertEqual(JoyAnalyticsSanitizer.containsPiiValue(vc.input), vc.expected, "pii value case \(vc.id)")
+        }
+    }
+
+    func testServerOnlyEventsAreDropped() async throws {
+        let catalog = try loadSchema(EventCatalog.self, "analytics-event-catalog.json")
+        XCTAssertFalse(catalog.server_only_events.isEmpty)
+
+        let transport = RecordingTransport()
+        let client = JoyAnalyticsClient(app: "joy-ios", transports: [transport], consent: .granted)
+        for name in catalog.server_only_events {
+            let ev = await client.track(name)
+            XCTAssertNil(ev, "server-only \(name) must be dropped")
+        }
+        let exposure = await client.track("$exposure")
+        XCTAssertNotNil(exposure)
+        await client.flush()
+        XCTAssertEqual(transport.envelopes.flatMap { $0.events.map(\.name) }, ["$exposure"])
+    }
+
+    #if canImport(AppKit)
+    @MainActor
+    func testSwiftUITrackScreenAndTrackTap() async throws {
+        let transport = RecordingTransport()
+        let client = JoyAnalyticsClient(app: "joy-ios", transports: [transport], consent: .granted)
+        let window = showWindow(
+            Color.clear
+                .frame(width: 200, height: 200)
+                .contentShape(Rectangle())
+                .trackTap("cta_click", props: ["cta": .string("hero")], path: "/home?x=1", client: client)
+                .trackScreen("pricing", props: ["plan": .string("pro")], client: client)
+        )
+        defer { window.close() }
+        try await waitForQueue(client, count: 1)
+
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            let event = try XCTUnwrap(NSEvent.mouseEvent(
+                with: type,
+                location: NSPoint(x: 100, y: 100),
+                modifierFlags: [],
+                timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: window.windowNumber,
+                context: nil,
+                eventNumber: 0,
+                clickCount: 1,
+                pressure: type == .leftMouseDown ? 1 : 0
+            ))
+            window.sendEvent(event)
+        }
+        try await waitForQueue(client, count: 2)
+
+        await client.flush()
+        let events = transport.envelopes.flatMap(\.events)
+        XCTAssertEqual(events.map(\.name), ["screen_view", "cta_click"])
+        XCTAssertEqual(events.first?.path, "pricing")
+        XCTAssertEqual(events.first?.props, ["plan": .string("pro"), "screen": .string("pricing")])
+        XCTAssertEqual(events.last?.path, "/home")
+        XCTAssertEqual(events.last?.props, ["cta": .string("hero")])
+    }
+
+    @MainActor
+    func testBCR34TrackScreenNeverLeaksUrlSecrets() async throws {
+        let transport = RecordingTransport()
+        let client = JoyAnalyticsClient(app: "joy-ios", transports: [transport], consent: .granted)
+        let window = showWindow(
+            Color.clear.trackScreen("//alice:pw@localhost/profile?token=secret123#frag", client: client)
+        )
+        defer { window.close() }
+        try await waitForQueue(client, count: 1)
+        await client.flush()
+
+        XCTAssertEqual(transport.envelopes.first?.events.first?.props, ["screen": .string("/profile")])
+        let json = String(decoding: try JSONEncoder().encode(transport.envelopes), as: UTF8.self)
+        for secret in ["alice", "pw", "localhost", "token", "secret123", "frag"] {
+            XCTAssertFalse(json.contains(secret), "\(secret) leaked in \(json)")
+        }
+    }
+
+    @MainActor
+    private func showWindow(_ view: some View) -> NSWindow {
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 200, height: 200),
+            styleMask: [.borderless],
+            backing: .buffered,
+            defer: false
+        )
+        window.isReleasedWhenClosed = false
+        window.contentView = NSHostingView(rootView: view)
+        window.orderFrontRegardless()
+        return window
+    }
+
+    @MainActor
+    private func waitForQueue(_ client: JoyAnalyticsClient, count: Int) async throws {
+        for _ in 0..<200 {
+            if await client.getQueueLength() >= count { return }
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+        XCTFail("timed out waiting for \(count) queued event(s)")
+    }
+    #endif
+
+    func testBC2ByteCapSplitsUnicodeBatchAndDropsOversizedSingleEvent() async throws {
+        let transport = RecordingTransport()
+        let client = JoyAnalyticsClient(
+            app: "joy-coach",
+            transports: [transport],
+            consent: .granted,
+            anonId: "anon-swift"
+        )
+
+        let thaiVal = String(repeating: "ก", count: 250)
+        var bigProps: [String: AnalyticsPropValue] = [:]
+        for i in 0..<20 {
+            bigProps["prop_\(i)"] = .string(thaiVal)
+        }
+
+        var rawTotalBytes = 0
+        for i in 0..<15 {
+            var props = bigProps
+            props["prop_0"] = .string("\(i)_" + String(repeating: "ก", count: 240))
+            let ev = await client.track("feature_used", props: props, path: "/th/coach")
+            XCTAssertNotNil(ev)
+            if let ev, let data = try? JSONEncoder().encode(ev) {
+                rawTotalBytes += data.count
+            }
+        }
+        XCTAssertGreaterThan(rawTotalBytes, 65_536)
+
+        await client.flush()
+        let envelopes = transport.envelopes
+        XCTAssertGreaterThan(envelopes.count, 1)
+
+        var delivered = 0
+        for env in envelopes {
+            let bytes = try JSONEncoder().encode(env).count
+            XCTAssertLessThanOrEqual(bytes, JoyAnalyticsSanitizer.safeEnvelopeBytes)
+            delivered += env.events.count
+        }
+        XCTAssertEqual(delivered, 15)
+
+        // Single event exceeding cap dropped fail-silent
+        let smallTransport = RecordingTransport()
+        let smallClient = JoyAnalyticsClient(
+            app: "joy-coach",
+            transports: [smallTransport],
+            consent: .granted,
+            maxBatchBytes: 500
+        )
+        let dropped = await smallClient.track("feature_used", props: bigProps)
+        XCTAssertNil(dropped)
+        await smallClient.flush()
+        XCTAssertTrue(smallTransport.envelopes.isEmpty)
+    }
+
+    func testBC3ConsentScrubsQueuedAnonIdAndNeverMixesStates() async throws {
+        let transport = RecordingTransport()
+        let client = JoyAnalyticsClient(
+            app: "joy-portal",
+            transports: [transport],
+            consent: .unknown,
+            anonId: "anon-secret",
+            userId: "usr-1",
+            utm: UtmParams(source: "ios", medium: "app")
+        )
+
+        // unknown == denied
+        _ = await client.track("page_view", props: ["step": .number(1)], path: "/")
+        await client.flush()
+        XCTAssertEqual(transport.envelopes.count, 1)
+        XCTAssertEqual(transport.envelopes[0].consent, .unknown)
+        XCTAssertNil(transport.envelopes[0].events[0].utm)
+        XCTAssertNil(transport.envelopes[0].events[0].subject.anon_id)
+        XCTAssertEqual(transport.envelopes[0].events[0].subject.user_id, "usr-1")
+
+        // granted -> queue -> denied scrubs anon_id/utm
+        await client.setConsent(.granted)
+        _ = await client.track("cta_click", props: ["cta": .string("hero")], path: "/home")
+        await client.setConsent(.denied)
+        await client.flush()
+        XCTAssertEqual(transport.envelopes.count, 2)
+        XCTAssertEqual(transport.envelopes[1].consent, .denied)
+        XCTAssertNil(transport.envelopes[1].events[0].utm)
+        XCTAssertNil(transport.envelopes[1].events[0].subject.anon_id)
+
+        // Never mix denied & granted; identify(nil) clears user_id
+        await client.identify(nil)
+        _ = await client.track("page_view", props: ["p": .string("a")], path: "/a")
+        await client.setConsent(.granted)
+        _ = await client.track("page_view", props: ["p": .string("b")], path: "/b")
+        await client.flush()
+
+        XCTAssertEqual(transport.envelopes.count, 4)
+        XCTAssertEqual(transport.envelopes[2].consent, .denied)
+        XCTAssertNil(transport.envelopes[2].events[0].subject.user_id)
+        XCTAssertEqual(transport.envelopes[3].consent, .granted)
+        XCTAssertEqual(transport.envelopes[3].events[0].utm, UtmParams(source: "ios", medium: "app"))
+        XCTAssertEqual(transport.envelopes[3].events[0].subject.anon_id, "anon-secret")
+
+        // joy-signal rejects any other root key with HTTP 422
+        for env in transport.envelopes {
+            let json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(env)) as? [String: Any]
+            XCTAssertEqual(json?.keys.sorted(), ["app", "consent", "events", "sent_at"])
+        }
+    }
+
+    func testBC4RetryQueueCapAndHTTPTransportNoSpoofedOrigin() async throws {
+        // Retry 503 -> 429 -> 202 preserves event_id
+        let retryTransport = RecordingTransport(statuses: [503, 429, 202])
+        let retryClient = JoyAnalyticsClient(
+            app: "joy-portal",
+            transports: [retryTransport],
+            consent: .granted,
+            baseRetryDelayMs: 1
+        )
+        let ev = await retryClient.track("button_click", props: ["id": .string("go")])
+        await retryClient.flush()
+        XCTAssertEqual(retryTransport.envelopes.count, 3)
+        XCTAssertEqual(retryTransport.envelopes[0].events[0].event_id, ev?.event_id)
+        XCTAssertEqual(retryTransport.envelopes[1].events[0].event_id, ev?.event_id)
+        XCTAssertEqual(retryTransport.envelopes[2].events[0].event_id, ev?.event_id)
+
+        // Drop non-retryable 400/403/413/422
+        for code in [400, 403, 413, 422] {
+            let t = RecordingTransport(statuses: [code])
+            let c = JoyAnalyticsClient(app: "joy-portal", transports: [t], consent: .granted, baseRetryDelayMs: 1)
+            _ = await c.track("button_click")
+            await c.flush()
+            XCTAssertEqual(t.envelopes.count, 1, "HTTP \(code) must not retry")
+        }
+
+        // Queue overflow 350 -> capped <= 200
+        let capTransport = RecordingTransport()
+        let tempFile = FileManager.default.temporaryDirectory
+            .appendingPathComponent("joy-analytics-test-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: tempFile) }
+
+        let capClient = JoyAnalyticsClient(
+            app: "joy-portal",
+            transports: [capTransport],
+            consent: .granted,
+            queueFileURL: tempFile
+        )
+        for i in 0..<350 {
+            _ = await capClient.track("button_click", props: ["idx": .number(Double(i))])
+        }
+        let qLen = await capClient.getQueueLength()
+        XCTAssertEqual(qLen, 200)
+        await capClient.flush()
+        let total = capTransport.envelopes.reduce(0) { $0 + $1.events.count }
+        XCTAssertEqual(total, 200)
+
+        // URLProtocol HTTP transport test: checks X-Signal-Key and NO spoofed Origin header
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [StubURLProtocol.self]
+        let endpoint = URL(string: "https://signal.joymify.com/v1/events")!
+        var seenKey: String?
+        var seenOrigin: String?
+        StubURLProtocol.handler = { req in
+            seenKey = req.value(forHTTPHeaderField: "X-Signal-Key")
+            seenOrigin = req.value(forHTTPHeaderField: "Origin")
+            let resp = HTTPURLResponse(url: endpoint, statusCode: 202, httpVersion: nil, headerFields: nil)!
+            return (resp, Data())
+        }
+        let httpTransport = JoySignalHTTPTransport(
+            endpoint: endpoint,
+            signalKey: "sk_swift_test",
+            configuration: config
+        )
+        let httpClient = JoyAnalyticsClient(app: "joy-ios", transports: [httpTransport], consent: .granted)
+        _ = await httpClient.track("screen_view", path: "/home")
+        await httpClient.flush()
+        XCTAssertEqual(seenKey, "sk_swift_test")
+        XCTAssertNil(seenOrigin, "Native Swift transport must never send a spoofed Origin header")
+    }
+
+    func testBCR31TimestampsCarryUtcOffset() async throws {
+        XCTAssertEqual(
+            JoyAnalyticsSanitizer.formatRFC3339(Date(timeIntervalSince1970: 0)),
+            "1970-01-01T00:00:00.000Z"
+        )
+
+        let transport = RecordingTransport()
+        let client = JoyAnalyticsClient(app: "joy-ios", transports: [transport])
+        await client.track("page_view")
+        await client.flush()
+        let envelope = try XCTUnwrap(transport.envelopes.first)
+        // joy-signal parses with chrono parse_from_rfc3339, which requires the offset
+        let rfc3339 = #"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$"#
+        for stamp in [envelope.events[0].occurred_at, try XCTUnwrap(envelope.sent_at)] {
+            XCTAssertNotNil(stamp.range(of: rfc3339, options: .regularExpression), "\(stamp) is not RFC 3339")
+        }
+    }
+
+    func testBCR33PersistedQueueFollowsInitConsent() async throws {
+        for consent in [ConsentState.denied, .unknown, .granted] {
+            let file = FileManager.default.temporaryDirectory
+                .appendingPathComponent("joy-analytics-test-\(UUID().uuidString).json")
+            defer { try? FileManager.default.removeItem(at: file) }
+            let previousRun = JoyAnalyticsClient(
+                app: "joy-ios",
+                transports: [],
+                consent: .granted,
+                anonId: "old_123",
+                userId: "usr-1",
+                utm: UtmParams(source: "news"),
+                queueFileURL: file
+            )
+            await previousRun.track("page_view")
+
+            let transport = RecordingTransport()
+            let client = JoyAnalyticsClient(
+                app: "joy-ios",
+                transports: [transport],
+                consent: consent,
+                queueFileURL: file
+            )
+            let onDisk = String(decoding: try Data(contentsOf: file), as: UTF8.self)
+            for value in ["old_123", "news", "granted"] {
+                XCTAssertEqual(onDisk.contains(value), consent == .granted, "\(consent): \(value) in \(onDisk)")
+            }
+
+            await client.flush()
+            let envelope = try XCTUnwrap(transport.envelopes.first)
+            XCTAssertEqual(envelope.consent, consent)
+            XCTAssertEqual(envelope.events[0].subject.anon_id, consent == .granted ? "old_123" : nil)
+            XCTAssertEqual(envelope.events[0].subject.user_id, "usr-1")
+            XCTAssertEqual(envelope.events[0].utm, consent == .granted ? UtmParams(source: "news") : nil)
+        }
+    }
+
+    func testBCR33RevokeMidDeliveryScrubsLaterAttemptsAndTransports() async throws {
+        let first = RecordingTransport(statuses: [503, 202])
+        let second = RecordingTransport()
+        let client = JoyAnalyticsClient(
+            app: "joy-ios",
+            transports: [first, second],
+            consent: .granted,
+            anonId: "anon_abc",
+            userId: "usr-1",
+            utm: UtmParams(source: "ads"),
+            baseRetryDelayMs: 1
+        )
+        first.onSend = { await client.setConsent(.denied) }
+        let event = await client.track("page_view")
+        await client.flush()
+
+        XCTAssertEqual(first.envelopes.map(\.consent), [.granted, .denied])
+        XCTAssertEqual(second.envelopes.map(\.consent), [.denied])
+        XCTAssertEqual(first.envelopes.first?.events.first?.subject.anon_id, "anon_abc")
+        for envelope in first.envelopes.dropFirst() + second.envelopes {
+            XCTAssertEqual(envelope.events.map(\.event_id), [event?.event_id])
+            XCTAssertEqual(envelope.events[0].subject, EventSubject(user_id: "usr-1"))
+            XCTAssertNil(envelope.events[0].utm)
+        }
+    }
+
+    func testTruncationCountsUnicodeScalars() {
+        // One grapheme cluster, two scalars
+        let accented = "e\u{301}"
+        func scalars(_ s: String?) -> Int? { s?.unicodeScalars.count }
+        let props = JoyAnalyticsSanitizer.sanitizeProps(["note": .string(String(repeating: accented, count: 300))])
+        XCTAssertEqual(props, ["note": .string(String(repeating: accented, count: 128))])
+        XCTAssertEqual(scalars(JoyAnalyticsSanitizer.sanitizePath("/" + String(repeating: accented, count: 600))), 512)
+        XCTAssertEqual(scalars(JoyAnalyticsSanitizer.sanitizeSubjectId(String(repeating: accented, count: 128))), 128)
+        XCTAssertTrue(JoyAnalyticsSanitizer.isForbiddenKey(String(repeating: accented, count: 33)))
+        XCTAssertFalse(JoyAnalyticsSanitizer.isForbiddenKey(String(repeating: accented, count: 32)))
+    }
+
+    func testLimitsAreClampedAtConstruction() async {
+        for (limit, queued, batches) in [(500, 200, [100, 100]), (0, 1, [1]), (-5, 1, [1])] {
+            let transport = RecordingTransport()
+            let client = JoyAnalyticsClient(
+                app: "joy-ios",
+                transports: [transport],
+                maxQueueSize: limit,
+                maxBatchEvents: limit
+            )
+            for _ in 0..<350 { await client.track("page_view") }
+            let length = await client.getQueueLength()
+            XCTAssertEqual(length, queued, "maxQueueSize \(limit)")
+            await client.flush()
+            XCTAssertEqual(transport.envelopes.map(\.events.count), batches, "maxBatchEvents \(limit)")
+        }
+        let tiny = JoyAnalyticsClient(app: "joy-ios", transports: [], maxBatchBytes: -5)
+        let dropped = await tiny.track("page_view")
+        XCTAssertNil(dropped)
+    }
+}
