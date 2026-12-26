@@ -44,6 +44,7 @@ fun main() {
     testBC5InterruptIsRestoredAndErrorsPropagate()
     testG1C1SanitizePathIdempotencyAndEncodedWhitespace()
     testG1C2LateMultiSplitPhoneAfter20NulRuns()
+    testPublicConstructorKeepsItsPositionalParameters()
     println("ALL KOTLIN JOY-ANALYTICS TESTS PASSED")
 }
 
@@ -999,4 +1000,33 @@ private fun testG1C2LateMultiSplitPhoneAfter20NulRuns() {
     checkEq(JoyAnalyticsSanitizer.redactPiiString(big), "x".repeat(63 * 64), "4 KB with 64 NULs")
     val ms = (System.nanoTime() - started) / 1_000_000
     checkTrue(ms < 500, "4 KB with 64 NULs took $ms ms")
+}
+
+private fun testPublicConstructorKeepsItsPositionalParameters() {
+    val exec = Executors.newSingleThreadExecutor()
+    try {
+        val slept = AtomicInteger()
+        val statuses = ArrayDeque(listOf(503, 202))
+        val sent = mutableListOf<AnalyticsEnvelope>()
+        val transport = object : AnalyticsTransport {
+            override fun send(envelope: AnalyticsEnvelope): TransportResult {
+                sent.add(envelope)
+                val status = statuses.removeFirst()
+                return TransportResult(ok = status < 300, status = status, retryable = status >= 500)
+            }
+        }
+        // Positional on purpose: app, transports, consent, anonId, userId, utm, limits, retries, executor, sleepFn
+        val client = JoyAnalyticsClient(
+            "joy-android", listOf(transport), ConsentState.GRANTED, "anon_abc", "usr-1", UtmParams(source = "ads"),
+            10, 5, 5_000, 1, 1L, exec, { _: Long -> slept.incrementAndGet(); Unit }
+        )
+        client.track("page_view")
+        client.flush().get(5, TimeUnit.SECONDS)
+        checkEq(sent.size, 2, "One retry")
+        checkEq(slept.get(), 1, "The last positional argument is sleepFn")
+        checkEq(sent[0].events[0].subject, EventSubject("anon_abc", "usr-1"), "Positional IDs")
+        checkEq(sent[0].events[0].utm, UtmParams(source = "ads"), "Positional utm")
+    } finally {
+        exec.shutdownNow()
+    }
 }

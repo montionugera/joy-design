@@ -300,54 +300,87 @@ public enum JoyAnalyticsSanitizer {
         return String(decoding: out, as: UTF8.self)
     }
 
-    /// Trims, then drops the authority (userinfo@host[:port]), ?query and #fragment.
-    /// Empty only when there is nothing but whitespace.
-    private static func stripUrl(_ input: String) -> String {
-        let trimmed = input.trimmingCharacters(in: trimSet)
-        if trimmed.isEmpty { return "" }
-        // Delimiters are found as scalars: a combining mark after one hides it from a Character search
-        let value = Array(trimmed.unicodeScalars)
-
-        /// End of the `//authority` at `at`, or nil when there is none.
-        func authorityEnd(at: Int) -> Int? {
-            guard at < value.count, value[at] == "/",
-                  let slash = value[(at + 1)...].firstIndex(where: { !["\0", "\t", "\r", "\n"].contains($0) }),
-                  value[slash] == "/" else { return nil }
-            return value[(slash + 1)...].firstIndex { $0 == "/" || $0 == "?" || $0 == "#" } ?? value.count
-        }
-        // The scheme is ASCII, so its UTF-16 length is its scalar count
-        let fullRange = NSRange(location: 0, length: trimmed.utf16.count)
-        var next = schemeRegex.firstMatch(in: trimmed, range: fullRange)?.range.length ?? 0
-        var start = 0
-        // The rest can start with // again
-        while let end = authorityEnd(at: next) {
-            start = end
-            next = end
-        }
-
-        let path = value[start...].prefix { $0 != "?" && $0 != "#" }
-        let clean = String(String.UnicodeScalarView(path)).trimmingCharacters(in: trimSet)
-        return clean.isEmpty ? "/" : clean
-    }
-
     private static let maxDecodePasses = 8
+
+    /// Decodes every level of percent-encoding, or nil when some is left after the last pass.
+    private static func decodeFully(_ input: String) -> String? {
+        var value = input
+        for _ in 0...maxDecodePasses {
+            let decoded = decodePercent(value)
+            if decoded == value { return value }
+            value = decoded
+        }
+        return nil
+    }
 
     /// Idempotent: a path that comes out of here goes through again unchanged.
     public static func sanitizePath(_ raw: String?) -> String? {
         guard let raw else { return nil }
-        // Inner NULs stay until redaction, because they can bound PII
-        var value = stripUrl(raw)
-        // Strip before each decode, so an encoded / in a password is not taken for the end of the authority
-        for pass in 0... {
-            if value.isEmpty { return nil }
-            let decoded = decodePercent(value)
-            if decoded == value { break }
-            // Still encoded after every pass: it can hide anything, so keep nothing
-            if pass == maxDecodePasses { return "/" + redacted }
-            value = stripUrl(decoded)
+        // Delimiters are found as scalars: a combining mark after one hides it from a Character search
+        func isQueryStart(_ c: Unicode.Scalar) -> Bool { c == "?" || c == "#" }
+        func isDelimiter(_ c: Unicode.Scalar) -> Bool { c == "/" || isQueryStart(c) }
+        let head = raw.unicodeScalars.prefix { !isQueryStart($0) }
+
+        // Only an unencoded / ends the authority or a segment: a decoded one can be part of a password or a token
+        var text: [Unicode.Scalar] = []
+        var slashes: [Int] = []
+        for (n, segment) in head.split(separator: "/", omittingEmptySubsequences: false).enumerated() {
+            // It can hide anything, so keep nothing
+            guard let decoded = decodeFully(String(segment)) else { return "/" + redacted }
+            if n > 0 {
+                slashes.append(text.count)
+                text.append("/")
+            }
+            text += decoded.unicodeScalars
+        }
+        guard var start = text.firstIndex(where: { !trimSet.contains($0) }) else {
+            return head.endIndex == raw.unicodeScalars.endIndex ? nil : "/"
         }
 
-        let clean = redactSegments(value)
+        /// Index of the first match at or after `from`, or the end of the text.
+        func find(_ from: Int, _ matches: (Unicode.Scalar) -> Bool) -> Int {
+            text[from...].firstIndex(where: matches) ?? text.count
+        }
+        /// Index after the `//` at `at`, or nil when there is none.
+        func authorityStart(_ at: Int) -> Int? {
+            guard at < text.count, text[at] == "/" else { return nil }
+            let slash = find(at + 1) { !["\0", "\t", "\r", "\n"].contains($0) }
+            return slash < text.count && text[slash] == "/" ? slash + 1 : nil
+        }
+
+        // Drop userinfo@host[:port]. The rest can start with // again.
+        let trimmed = String(String.UnicodeScalarView(text[start...]))
+        let fullRange = NSRange(location: 0, length: trimmed.utf16.count)
+        // The scheme is ASCII, so its UTF-16 length is its scalar count
+        var at = start + (schemeRegex.firstMatch(in: trimmed, range: fullRange)?.range.length ?? 0)
+        let lastAt = text.lastIndex(of: "@") ?? -1
+        var next = 0
+        while let from = authorityStart(at) {
+            while next < slashes.count && slashes[next] < from { next += 1 }
+            if next < slashes.count {
+                start = slashes[next]
+            } else if lastAt < from {
+                start = find(from, isDelimiter)
+            } else {
+                // Every / is encoded, so the password ends at the last @, unless that can be in a ?query: then keep nothing
+                start = find(from, isQueryStart) < lastAt ? text.count : find(lastAt, isDelimiter)
+            }
+            at = start
+        }
+        let end = find(start, isQueryStart)
+
+        // Redact per unencoded segment. Inner NULs stay until here, because they can bound PII.
+        func redactText(_ range: Range<Int>) -> String {
+            redactPiiString(String(String.UnicodeScalarView(text[range])))
+        }
+        var segments: [String] = []
+        for slash in slashes where slash >= start && slash < end {
+            segments.append(redactText(start..<slash))
+            start = slash + 1
+        }
+        segments.append(redactText(start..<end))
+        let clean = segments.joined(separator: "/").trimmingCharacters(in: trimSet)
+        if clean.isEmpty { return "/" }
         guard clean.unicodeScalars.count > maxPathLength else { return clean }
         // The cut can drop the trailing text that kept a segment from matching, and can end in whitespace
         return truncateScalars(redactSegments(truncateScalars(clean, maxPathLength)), maxPathLength)

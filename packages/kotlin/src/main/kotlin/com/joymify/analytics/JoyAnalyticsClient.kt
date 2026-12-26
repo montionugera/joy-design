@@ -35,9 +35,22 @@ class JoyAnalyticsClient(
     private val maxRetries: Int = 3,
     private val baseRetryDelayMs: Long = 250L,
     executor: ExecutorService? = null,
-    private val nowFn: () -> Long = { System.currentTimeMillis() },
     private val sleepFn: (Long) -> Unit = { ms -> Thread.sleep(ms) }
 ) {
+    private var nowFn: () -> Long = { System.currentTimeMillis() }
+
+    /** For tests: a fixed clock, without a change to the public constructor. */
+    internal constructor(
+        nowFn: () -> Long,
+        app: String,
+        transports: List<AnalyticsTransport>,
+        initialConsent: ConsentState,
+        initialUserId: String?,
+        maxBatchBytes: Int = JoyAnalyticsSanitizer.SAFE_ENVELOPE_BYTES
+    ) : this(app, transports, initialConsent, initialUserId = initialUserId, maxBatchBytes = maxBatchBytes) {
+        this.nowFn = nowFn
+    }
+
     private val maxQueueSize: Int = maxQueueSize.coerceIn(1, JoyAnalyticsSanitizer.MAX_QUEUE_SIZE)
     private val maxBatchEvents: Int = maxBatchEvents.coerceIn(1, JoyAnalyticsSanitizer.MAX_EVENTS_PER_BATCH)
     private val maxBatchBytes: Int = maxBatchBytes.coerceIn(1, JoyAnalyticsSanitizer.SAFE_ENVELOPE_BYTES)

@@ -300,6 +300,81 @@
       "id": "jwt_before_thai_vowel_mark",
       "input": "/cb/eyJa.b.c%E0%B8%B4",
       "expected": "/cb/[redacted]ิ"
+    },
+    {
+      "id": "encoded_space_and_slash_in_password",
+      "input": "%20https://alice:p%2Fw@localhost/x",
+      "expected": "/x"
+    },
+    {
+      "id": "encoded_space_and_leading_slash_in_password",
+      "input": "%20https://alice:%2Fpw@localhost/x",
+      "expected": "/x"
+    },
+    {
+      "id": "encoded_authority_and_slash_in_password",
+      "input": "https:%2F%2Falice:p%2Fw@localhost/x",
+      "expected": "/x"
+    },
+    {
+      "id": "double_encoded_url_and_slash_in_password",
+      "input": "%2520https%253A%252F%252Falice:p%252Fw@localhost/x",
+      "expected": "/x"
+    },
+    {
+      "id": "authority_encoded_deeper_than_password",
+      "input": "https:%252F%252Falice:p%2Fw@localhost/x",
+      "expected": "/x"
+    },
+    {
+      "id": "encoded_question_mark_in_password",
+      "input": "%20https://alice:p%3Fw@localhost/x",
+      "expected": "/x"
+    },
+    {
+      "id": "fully_encoded_url",
+      "input": "https%3A%2F%2Falice%3Apw%40localhost%2Fx",
+      "expected": "/x"
+    },
+    {
+      "id": "fully_encoded_url_and_slash_in_password",
+      "input": "https%3A%2F%2Falice%3Ap%2Fw%40localhost%2Fx",
+      "expected": "/x"
+    },
+    {
+      "id": "fully_encoded_url_without_userinfo",
+      "input": "https%3A%2F%2Flocalhost%2Fdocs%3Ftoken%3Dsample",
+      "expected": "/docs"
+    },
+    {
+      "id": "fully_encoded_url_with_at_after_query",
+      "input": "https%3A%2F%2Flocalhost%2Fdocs%3Fnext%3Da%40b%2Fsample",
+      "expected": "/"
+    },
+    {
+      "id": "bearer_with_encoded_slash",
+      "input": "/cb/Bearer%20abc%2Fdef%3D%3D",
+      "expected": "/cb/[redacted]"
+    },
+    {
+      "id": "bearer_with_leading_encoded_slash",
+      "input": "/cb/Bearer%20%2Fabc",
+      "expected": "/cb/[redacted]"
+    },
+    {
+      "id": "bearer_with_double_encoded_slash",
+      "input": "/cb/Bearer%2520abc%252Fdef%253D%253D",
+      "expected": "/cb/[redacted]"
+    },
+    {
+      "id": "bearer_with_encoded_slash_before_segment",
+      "input": "/cb/Bearer%20abc%2Fdef/next",
+      "expected": "/cb/[redacted]/next"
+    },
+    {
+      "id": "encoded_slash_before_query",
+      "input": "/u/jane%2Fdoe?token=sample",
+      "expected": "/u/jane/doe"
     }
   ],
   "subject_cases": [

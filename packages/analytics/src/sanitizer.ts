@@ -273,41 +273,75 @@ function trimSpace(input: string): string {
   return input.slice(start, end);
 }
 
-// scheme:// or protocol-relative //, then userinfo@host[:port]; NULs and the tab, CR and LF that URL parsers skip must not hide the scheme
-const AUTHORITY_RE = /(?:[a-zA-Z][a-zA-Z0-9+.\0\t\r\n-]*:[\0\t\r\n]*)?\/[\0\t\r\n]*\/[^/?#]*/y;
+const MAX_DECODE_PASSES = 8;
 
-/** Trims, then drops the authority, ?query and #fragment. Empty only when there is nothing but whitespace. */
-function stripUrl(input: string): string {
-  const value = trimSpace(input);
-  if (value.length === 0) return '';
-  let start = 0;
-  // The rest can start with // again
-  AUTHORITY_RE.lastIndex = 0;
-  while (AUTHORITY_RE.test(value)) start = AUTHORITY_RE.lastIndex;
-  const end = value.slice(start).search(/[?#]/);
-  const path = end === -1 ? value.slice(start) : value.slice(start, start + end);
-  return trimSpace(path) || '/';
+/** Decodes every level of percent-encoding, or undefined when some is left after the last pass. */
+function decodeFully(input: string): string | undefined {
+  let value = input;
+  for (let pass = 0; pass <= MAX_DECODE_PASSES; pass++) {
+    const decoded = decodePercent(value);
+    if (decoded === value) return value;
+    value = decoded;
+  }
+  return undefined;
 }
 
-const MAX_DECODE_PASSES = 8;
+// scheme:// or protocol-relative //; NULs and the tab, CR and LF that URL parsers skip must not hide the scheme
+const AUTHORITY_START_RE = /(?:[a-zA-Z][a-zA-Z0-9+.\0\t\r\n-]*:[\0\t\r\n]*)?\/[\0\t\r\n]*\//y;
+const DELIMITER_RE = /[/?#]/g;
+const QUERY_RE = /[?#]/g;
+
+/** Index of the first match of a global `re` at or after `from`, or the end of the text. */
+function findFrom(text: string, re: RegExp, from: number): number {
+  re.lastIndex = from;
+  return re.exec(text)?.index ?? text.length;
+}
 
 /** Idempotent: a path that comes out of here goes through again unchanged. */
 export function sanitizePath(raw?: string): string | undefined {
   if (typeof raw !== 'string') return undefined;
-  // Inner NULs stay until redaction, because they can bound PII
-  let value = stripUrl(raw);
-  // Strip before each decode, so an encoded / in a password is not taken for the end of the authority
-  for (let pass = 0; ; pass++) {
-    if (value.length === 0) return undefined;
-    const decoded = decodePercent(value);
-    if (decoded === value) break;
-    // Still encoded after every pass: it can hide anything, so keep nothing
-    if (pass === MAX_DECODE_PASSES) return `/${REDACTED}`;
-    value = stripUrl(decoded);
-  }
+  const head = raw.slice(0, findFrom(raw, QUERY_RE, 0));
 
-  // Redact PII per segment
-  const clean = redactSegments(value);
+  // Only an unencoded / ends the authority or a segment: a decoded one can be part of a password or a token
+  let text = '';
+  const slashes: number[] = [];
+  for (const [n, segment] of head.split('/').entries()) {
+    const decoded = decodeFully(segment);
+    // It can hide anything, so keep nothing
+    if (decoded === undefined) return `/${REDACTED}`;
+    if (n > 0) {
+      slashes.push(text.length);
+      text += '/';
+    }
+    text += decoded;
+  }
+  let start = text.search(/[^\s\x85\0]/);
+  if (start === -1) return head === raw ? undefined : '/';
+
+  // Drop userinfo@host[:port]. The rest can start with // again.
+  const lastAt = text.lastIndexOf('@');
+  let next = 0;
+  AUTHORITY_START_RE.lastIndex = start;
+  while (AUTHORITY_START_RE.test(text)) {
+    const from = AUTHORITY_START_RE.lastIndex;
+    while (next < slashes.length && slashes[next] < from) next++;
+    if (next < slashes.length) start = slashes[next];
+    else if (lastAt < from) start = findFrom(text, DELIMITER_RE, from);
+    // Every / is encoded, so the password ends at the last @, unless that can be in a ?query: then keep nothing
+    else start = findFrom(text, QUERY_RE, from) < lastAt ? text.length : findFrom(text, DELIMITER_RE, lastAt);
+    AUTHORITY_START_RE.lastIndex = start;
+  }
+  const end = findFrom(text, QUERY_RE, start);
+
+  // Redact per unencoded segment. Inner NULs stay until here, because they can bound PII.
+  const segments: string[] = [];
+  for (const slash of slashes) {
+    if (slash < start || slash >= end) continue;
+    segments.push(redactPiiString(text.slice(start, slash)));
+    start = slash + 1;
+  }
+  segments.push(redactPiiString(text.slice(start, end)));
+  const clean = trimSpace(segments.join('/')) || '/';
   const cut = truncateScalars(clean, MAX_PATH_LENGTH);
   if (cut === clean) return clean;
   // The cut can drop the trailing text that kept a segment from matching, and can end in whitespace

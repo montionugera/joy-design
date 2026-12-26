@@ -34,9 +34,9 @@ object JoyAnalyticsSanitizer {
         "(?:^|_)(?:ip|email|e_mail|phone|passw[a-z]*|token|secret)(?:_|$)",
         RegexOption.IGNORE_CASE
     )
-    // scheme:// or protocol-relative //, then userinfo@host[:port]; NULs and the tab, CR and LF that URL parsers skip must not hide the scheme
-    private val AUTHORITY_RE = Regex(
-        "(?:[a-zA-Z][a-zA-Z0-9+.\\u0000\\t\\r\\n-]*:[\\u0000\\t\\r\\n]*)?/[\\u0000\\t\\r\\n]*/[^/?#]*"
+    // scheme:// or protocol-relative //; NULs and the tab, CR and LF that URL parsers skip must not hide the scheme
+    private val AUTHORITY_START_RE = Regex(
+        "(?:[a-zA-Z][a-zA-Z0-9+.\\u0000\\t\\r\\n-]*:[\\u0000\\t\\r\\n]*)?/[\\u0000\\t\\r\\n]*/"
     )
 
     /** JavaScript `\s` and U+0085, because `\s` and `isWhitespace()` differ between the SDKs. */
@@ -264,38 +264,76 @@ object JoyAnalyticsSanitizer {
         return out.append(input, pos, input.length).toString()
     }
 
-    private fun trimSpace(input: String): String = input.trim { TRIM_RE.matches(it.toString()) }
+    private fun isSpace(c: Char): Boolean = TRIM_RE.matches(c.toString())
 
-    /** Trims, then drops the authority, ?query and #fragment. Empty only when there is nothing but whitespace. */
-    private fun stripUrl(input: String): String {
-        val value = trimSpace(input)
-        if (value.isEmpty()) return ""
-        var start = 0
-        // The rest can start with // again
-        while (true) start = (AUTHORITY_RE.matchAt(value, start) ?: break).range.last + 1
-        val end = value.indexOfAny(charArrayOf('?', '#'), start)
-        return trimSpace(value.substring(start, if (end == -1) value.length else end)).ifEmpty { "/" }
-    }
+    private fun trimSpace(input: String): String = input.trim(::isSpace)
 
     private const val MAX_DECODE_PASSES = 8
+
+    /** Decodes every level of percent-encoding, or null when some is left after the last pass. */
+    private fun decodeFully(input: String): String? {
+        var value = input
+        repeat(MAX_DECODE_PASSES + 1) {
+            val decoded = decodePercent(value)
+            if (decoded == value) return value
+            value = decoded
+        }
+        return null
+    }
+
+    private val DELIMITERS = charArrayOf('/', '?', '#')
+    private val QUERY_STARTS = charArrayOf('?', '#')
+
+    /** Index of the first of [chars] at or after [from], or the end of the text. */
+    private fun findFrom(text: String, chars: CharArray, from: Int): Int =
+        text.indexOfAny(chars, from).let { if (it == -1) text.length else it }
 
     /** Idempotent: a path that comes out of here goes through again unchanged. */
     fun sanitizePath(raw: String?): String? {
         if (raw == null) return null
-        // Inner NULs stay until redaction, because they can bound PII
-        var value = stripUrl(raw)
-        var pass = 0
-        // Strip before each decode, so an encoded / in a password is not taken for the end of the authority
-        while (true) {
-            if (value.isEmpty()) return null
-            val decoded = decodePercent(value)
-            if (decoded == value) break
-            // Still encoded after every pass: it can hide anything, so keep nothing
-            if (pass++ == MAX_DECODE_PASSES) return "/$REDACTED"
-            value = stripUrl(decoded)
-        }
+        val head = raw.substring(0, findFrom(raw, QUERY_STARTS, 0))
 
-        val clean = redactSegments(value)
+        // Only an unencoded / ends the authority or a segment: a decoded one can be part of a password or a token
+        val decodedText = StringBuilder()
+        val slashes = ArrayList<Int>()
+        for ((n, segment) in head.split('/').withIndex()) {
+            // It can hide anything, so keep nothing
+            val decoded = decodeFully(segment) ?: return "/$REDACTED"
+            if (n > 0) {
+                slashes.add(decodedText.length)
+                decodedText.append('/')
+            }
+            decodedText.append(decoded)
+        }
+        val text = decodedText.toString()
+        var start = text.indexOfFirst { !isSpace(it) }
+        if (start == -1) return if (head == raw) null else "/"
+
+        // Drop userinfo@host[:port]. The rest can start with // again.
+        val lastAt = text.lastIndexOf('@')
+        var next = 0
+        while (true) {
+            val from = (AUTHORITY_START_RE.matchAt(text, start) ?: break).range.last + 1
+            while (next < slashes.size && slashes[next] < from) next++
+            start = when {
+                next < slashes.size -> slashes[next]
+                lastAt < from -> findFrom(text, DELIMITERS, from)
+                // Every / is encoded, so the password ends at the last @, unless that can be in a ?query: then keep nothing
+                findFrom(text, QUERY_STARTS, from) < lastAt -> text.length
+                else -> findFrom(text, DELIMITERS, lastAt)
+            }
+        }
+        val end = findFrom(text, QUERY_STARTS, start)
+
+        // Redact per unencoded segment. Inner NULs stay until here, because they can bound PII.
+        val segments = ArrayList<String>()
+        for (slash in slashes) {
+            if (slash < start || slash >= end) continue
+            segments.add(redactPiiString(text.substring(start, slash)))
+            start = slash + 1
+        }
+        segments.add(redactPiiString(text.substring(start, end)))
+        val clean = trimSpace(segments.joinToString("/")).ifEmpty { "/" }
         val cut = truncateScalars(clean, MAX_PATH_LENGTH)
         if (cut == clean) return clean
         // The cut can drop the trailing text that kept a segment from matching, and can end in whitespace
