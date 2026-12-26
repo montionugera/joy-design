@@ -34,12 +34,20 @@ object JoyAnalyticsSanitizer {
         "(?:^|_)(?:ip|email|e_mail|phone|passw[a-z]*|token|secret)(?:_|$)",
         RegexOption.IGNORE_CASE
     )
-    // NULs and the tab, CR and LF that URL parsers skip must not hide the scheme
-    private val SCHEME_RE = Regex("^(?:[a-zA-Z][a-zA-Z0-9+.\\u0000\\t\\r\\n-]*:[\\u0000\\t\\r\\n]*)?/[\\u0000\\t\\r\\n]*/")
+    // scheme:// or protocol-relative //, then userinfo@host[:port]; NULs and the tab, CR and LF that URL parsers skip must not hide the scheme
+    private val AUTHORITY_RE = Regex(
+        "(?:[a-zA-Z][a-zA-Z0-9+.\\u0000\\t\\r\\n-]*:[\\u0000\\t\\r\\n]*)?/[\\u0000\\t\\r\\n]*/[^/?#]*"
+    )
 
+    /** JavaScript `\s` and U+0085, because `\s` and `isWhitespace()` differ between the SDKs. */
+    private const val SPACE =
+        "\\t-\\r \\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF"
+    private val TRIM_RE = Regex("[$SPACE\\u0000]")
+
+    // Not `\b`: next to non-ASCII text it differs between the SDKs
     private val PII_VALUE_REGEXES: List<Regex> = listOf(
-        Regex("\\beyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\b"),
-        Regex("\\bBearer\\s+[A-Za-z0-9._~+/-]+=*", RegexOption.IGNORE_CASE),
+        Regex("(?<![A-Za-z0-9_])eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]*[A-Za-z0-9_]"),
+        Regex("(?<![A-Za-z0-9_])Bearer[$SPACE]+[A-Za-z0-9._~+/-]+=*", RegexOption.IGNORE_CASE),
         Regex("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}"),
         // Alphanumeric bounds (like joy-signal's \b) keep `std::collections` and `Foo::bar` non-PII; the Thai phone one keeps UUIDs.
         Regex(
@@ -54,7 +62,7 @@ object JoyAnalyticsSanitizer {
         Regex("(?<![0-9A-Za-z])0[689][0-9]?[- ]?[0-9]{3}[- ]?[0-9]{4}(?![0-9A-Za-z])")
     )
     // Only these can match between two NULs without a match in the whole stripped text; the email one is too slow to repeat
-    private val BOUNDARY_REGEXES = PII_VALUE_REGEXES.filter { "\\b" in it.pattern || "(?<" in it.pattern }
+    private val BOUNDARY_REGEXES = PII_VALUE_REGEXES.filter { "(?<" in it.pattern }
 
     private val secureRandom = SecureRandom()
     private val hexChars = "0123456789abcdef".toCharArray()
@@ -71,15 +79,21 @@ object JoyAnalyticsSanitizer {
         if (input.codePointCount(0, input.length) <= max) input
         else input.substring(0, input.offsetByCodePoints(0, max))
 
-    // shortcut: only the first 16 NUL runs are paired, so 153 views at most; raise it if PII hides behind more
-    private const val MAX_NUL_CUTS = 16
+    // Start, 16 NUL runs and end: every pair of these cuts gives a view
+    private const val MAX_PAIRED_CUTS = 18
+    // shortcut: past those, a value NULs split needs <= 5 cuts between its bounds, or <= 16 within 64 chars; raise if PII hides behind more
+    private const val NEAR_CUTS = 5
+    private const val SPLIT_CUTS = 16
+    private const val MAX_SPLIT_LENGTH = 64
+    private const val MAX_TAIL_LENGTH = 512
 
     /** [toRaw] gives the index in the raw input of the char at an index of [text]. */
     private class PiiView(val text: String, val regexes: List<Regex>, val toRaw: (Int) -> Int)
 
     /**
      * The texts to scan for PII. A NUL can bound a match or split one, so besides the raw text
-     * this has the NUL-stripped text between every two cuts (start, NULs, end).
+     * this has the NUL-stripped text between cuts (start, NULs, end): every two of the first ones,
+     * then only near ones, so the work stays linear in the number of NULs.
      */
     private fun piiViews(input: String): List<PiiView> {
         val views = mutableListOf(PiiView(input, PII_VALUE_REGEXES) { it })
@@ -91,15 +105,31 @@ object JoyAnalyticsSanitizer {
         val cuts = mutableListOf(0)
         for (i in input.indices) {
             if (input[i] != '\u0000') kept.add(i)
-            else if (cuts.size <= MAX_NUL_CUTS && cuts.last() != kept.size) cuts.add(kept.size)
+            else if (cuts.last() != kept.size) cuts.add(kept.size)
         }
         if (cuts.last() != kept.size) cuts.add(kept.size)
 
         val clean = stripNullBytes(input)
+        fun addView(start: Int, end: Int) {
+            val regexes = if (end - start == clean.length) PII_VALUE_REGEXES else BOUNDARY_REGEXES
+            views.add(PiiView(clean.substring(start, end), regexes) { kept[start + it] })
+        }
         for ((n, start) in cuts.withIndex()) {
-            for (end in cuts.drop(n + 1)) {
-                val regexes = if (end - start == clean.length) PII_VALUE_REGEXES else BOUNDARY_REGEXES
-                views.add(PiiView(clean.substring(start, end), regexes) { kept[start + it] })
+            if (start == clean.length) break
+            // To the end of the text, for a value that only its start needs a cut to bound
+            var tailEnd = clean.length
+            if (n >= MAX_PAIRED_CUTS && start + MAX_TAIL_LENGTH < tailEnd) {
+                tailEnd = start + MAX_TAIL_LENGTH
+                // Never split a surrogate pair
+                if (clean[tailEnd - 1].isHighSurrogate()) tailEnd--
+            }
+            addView(start, tailEnd)
+
+            var m = n + 1
+            while (m < cuts.size && (m < MAX_PAIRED_CUTS || m - n <= SPLIT_CUTS)) {
+                val isNear = m < MAX_PAIRED_CUTS || m - n <= NEAR_CUTS || cuts[m] - start <= MAX_SPLIT_LENGTH
+                if (isNear && cuts[m] != tailEnd) addView(start, cuts[m])
+                m++
             }
         }
         return views
@@ -168,33 +198,108 @@ object JoyAnalyticsSanitizer {
         return if (out.isEmpty()) null else out
     }
 
+    /** A decoded byte or scalar, with the index after its last escape. */
+    private class Escape(val value: Int, val end: Int)
+
+    /** Reads the `%HH` byte at [at], or null. NULs inside it are skipped, because they are stripped later. */
+    private fun readEscape(input: String, at: Int): Escape? {
+        var value = 0
+        var length = 0
+        for (i in at until input.length) {
+            val c = input[i]
+            if (c == '\u0000') continue
+            if (length == 0) {
+                if (c != '%') return null
+            } else {
+                // Not digitToInt(16), which also takes non-ASCII digits
+                val digit = "0123456789abcdef".indexOf(c.lowercaseChar())
+                if (digit == -1) return null
+                value = value * 16 + digit
+            }
+            if (++length == 3) return Escape(value, i + 1)
+        }
+        return null
+    }
+
+    /** Reads the percent-encoded UTF-8 scalar at [at], or null when the bytes there are not strict UTF-8. */
+    private fun readEncodedScalar(input: String, at: Int): Escape? {
+        val first = readEscape(input, at) ?: return null
+        val lead = first.value
+        if (lead < 0x80) return first
+        val size = when (lead) {
+            in 0xC2..0xDF -> 2
+            in 0xE0..0xEF -> 3
+            in 0xF0..0xF4 -> 4
+            else -> return null
+        }
+        var scalar = lead and (0x7F shr size)
+        var end = first.end
+        repeat(size - 1) {
+            val next = readEscape(input, end) ?: return null
+            if (next.value and 0xC0 != 0x80) return null
+            scalar = (scalar shl 6) or (next.value and 0x3F)
+            end = next.end
+        }
+        val isOverlong = (size == 3 && scalar < 0x800) || (size == 4 && scalar < 0x10000)
+        if (isOverlong || scalar in 0xD800..0xDFFF || scalar > 0x10FFFF) return null
+        return Escape(scalar, end)
+    }
+
+    /** Decodes one level of percent-encoding, without `URLDecoder`: an invalid byte stays as `%HH` and never stops the rest. */
+    private fun decodePercent(input: String): String {
+        val out = StringBuilder()
+        var pos = 0
+        var i = input.indexOf('%')
+        while (i != -1) {
+            val scalar = readEncodedScalar(input, i)
+            if (scalar != null) {
+                out.append(input, pos, i)
+                // A NUL inside the escape can still bound PII
+                if ((i until scalar.end).any { input[it] == '\u0000' }) out.append('\u0000')
+                out.appendCodePoint(scalar.value)
+                pos = scalar.end
+            }
+            i = input.indexOf('%', maxOf(pos, i + 1))
+        }
+        return out.append(input, pos, input.length).toString()
+    }
+
+    private fun trimSpace(input: String): String = input.trim { TRIM_RE.matches(it.toString()) }
+
+    /** Trims, then drops the authority, ?query and #fragment. Empty only when there is nothing but whitespace. */
+    private fun stripUrl(input: String): String {
+        val value = trimSpace(input)
+        if (value.isEmpty()) return ""
+        var start = 0
+        // The rest can start with // again
+        while (true) start = (AUTHORITY_RE.matchAt(value, start) ?: break).range.last + 1
+        val end = value.indexOfAny(charArrayOf('?', '#'), start)
+        return trimSpace(value.substring(start, if (end == -1) value.length else end)).ifEmpty { "/" }
+    }
+
+    private const val MAX_DECODE_PASSES = 8
+
+    /** Idempotent: a path that comes out of here goes through again unchanged. */
     fun sanitizePath(raw: String?): String? {
         if (raw == null) return null
         // Inner NULs stay until redaction, because they can bound PII
-        var value = raw.trim { it.isWhitespace() || it == '\u0000' }
-        if (value.isEmpty()) return null
-
-        val schemeMatch = SCHEME_RE.find(value)
-        if (schemeMatch != null) {
-            val afterScheme = value.substring(schemeMatch.range.last + 1)
-            val idx = afterScheme.indexOfFirst { it == '/' || it == '?' || it == '#' }
-            value = when {
-                idx == -1 -> "/"
-                afterScheme[idx] == '/' -> afterScheme.substring(idx)
-                else -> "/"
-            }
+        var value = stripUrl(raw)
+        var pass = 0
+        // Strip before each decode, so an encoded / in a password is not taken for the end of the authority
+        while (true) {
+            if (value.isEmpty()) return null
+            val decoded = decodePercent(value)
+            if (decoded == value) break
+            // Still encoded after every pass: it can hide anything, so keep nothing
+            if (pass++ == MAX_DECODE_PASSES) return "/$REDACTED"
+            value = stripUrl(decoded)
         }
-
-        val qIdx = value.indexOf('?')
-        if (qIdx != -1) value = value.substring(0, qIdx)
-        val hIdx = value.indexOf('#')
-        if (hIdx != -1) value = value.substring(0, hIdx)
-        if (value.isEmpty()) value = "/"
 
         val clean = redactSegments(value)
         val cut = truncateScalars(clean, MAX_PATH_LENGTH)
-        // The cut can drop the trailing text that kept a segment from matching
-        return if (cut == clean) clean else truncateScalars(redactSegments(cut), MAX_PATH_LENGTH)
+        if (cut == clean) return clean
+        // The cut can drop the trailing text that kept a segment from matching, and can end in whitespace
+        return trimSpace(truncateScalars(redactSegments(cut), MAX_PATH_LENGTH))
     }
 
     private fun redactSegments(path: String): String =
@@ -204,7 +309,7 @@ object JoyAnalyticsSanitizer {
         if (raw == null) return null
         fun clean(s: String?): String? {
             if (s == null) return null
-            val v = redactPiiString(s, MAX_PROP_VALUE_LENGTH).trim()
+            val v = trimSpace(redactPiiString(s, MAX_PROP_VALUE_LENGTH))
             return v.ifEmpty { null }
         }
         val utm = UtmParams(
@@ -223,7 +328,7 @@ object JoyAnalyticsSanitizer {
 
     fun sanitizeSubjectId(raw: String?): String? {
         if (raw == null) return null
-        val cleaned = stripNullBytes(raw).trim()
+        val cleaned = trimSpace(stripNullBytes(raw))
         if (cleaned.isEmpty() || containsPiiValue(raw)) return null
         val cut = truncateScalars(cleaned, MAX_SUBJECT_ID_LENGTH)
         // The cut can drop the trailing text that kept a value from matching

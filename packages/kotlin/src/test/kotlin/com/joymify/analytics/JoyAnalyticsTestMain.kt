@@ -2,6 +2,7 @@ package com.joymify.analytics
 
 import java.io.File
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
@@ -37,6 +38,12 @@ fun main() {
     testSpansOfEveryRegexAndNulViewMergeBeforeRedaction()
     testTabCrLfNeverHideSchemeAndCredentials()
     testThrowingSleepIsIsolatedFromSiblingTransport()
+    testBC2EncodedPathsAndIdempotency()
+    testBC3OversizedHeadAtConsentBoundaryKeepsDraining()
+    testBC4PiiBehindManyNulRuns()
+    testBC5InterruptIsRestoredAndErrorsPropagate()
+    testG1C1SanitizePathIdempotencyAndEncodedWhitespace()
+    testG1C2LateMultiSplitPhoneAfter20NulRuns()
     println("ALL KOTLIN JOY-ANALYTICS TESTS PASSED")
 }
 
@@ -701,6 +708,7 @@ private fun testG1C3NulBoundaryAndSpanningTokenRedaction() {
     checkTrue(!JoyAnalyticsSanitizer.containsPiiValue("clean\u0000value"), "A NUL alone is not PII")
     checkEq(JoyAnalyticsSanitizer.redactPiiString("clean\u0000value"), "cleanvalue", "NULs are stripped")
     checkEq(JoyAnalyticsSanitizer.sanitizeSubjectId("usr\u0000_1"), "usr_1", "NULs are stripped from a clean ID")
+    checkEq(JoyAnalyticsSanitizer.sanitizeSubjectId("\uFEFF usr_1\u0085"), "usr_1", "Subject ID trim")
 
     // A raw key is checked before its NULs go; no surviving prop means null, not an empty map
     checkTrue(JoyAnalyticsSanitizer.isForbiddenKey("acct\u00000812345678"), "Raw key with PII is forbidden")
@@ -818,4 +826,177 @@ private fun testThrowingSleepIsIsolatedFromSiblingTransport() {
     } finally {
         client.shutdown()
     }
+}
+
+/** Sanitizes twice, because Swift sanitizes a stored path again when it restores its queue. */
+private fun checkPath(input: String, expected: String?) {
+    checkEq(JoyAnalyticsSanitizer.sanitizePath(input), expected, "Path: $input")
+    checkEq(JoyAnalyticsSanitizer.sanitizePath(expected), expected, "Second pass of path: $input")
+}
+
+private fun testBC2EncodedPathsAndIdempotency() {
+    val fixtures = File("packages/contracts/schemas/analytics-pii-fixtures.json").readText(Charsets.UTF_8)
+    for ((input, expected) in fixtureCases(fixtures, "path_cases")) checkPath(input, expected)
+    // Every UTF-8 length decodes
+    checkPath("/%41%C3%A9%E0%B8%81%F0%9F%98%80", "/A\u00E9\u0E01\uD83D\uDE00")
+    checkPath("/%F5%80%80%80%F4%90%80%80", "/%F5%80%80%80%F4%90%80%80")
+    for (input in listOf(
+        "/%FF%2B66812345678/" + "x".repeat(600),
+        "/" + "%20".repeat(600) + "x",
+        "/" + "x ".repeat(400)
+    )) {
+        val once = JoyAnalyticsSanitizer.sanitizePath(input)!!
+        checkTrue(once.length <= 512, "Path cap")
+        checkEq(JoyAnalyticsSanitizer.sanitizePath(once), once, "Second pass of a cut path")
+    }
+}
+
+private fun testBC3OversizedHeadAtConsentBoundaryKeepsDraining() {
+    val now = 1_798_279_200_123L // Fixed, because whole seconds have a shorter timestamp
+    val props = mapOf("plan" to "pro")
+    val sizer = JoyAnalyticsClient(
+        app = "joy-android", transports = emptyList(), initialConsent = ConsentState.DENIED,
+        initialUserId = "usr-1", nowFn = { now }
+    )
+    val probe = sizer.track("page_view", props)!!
+    sizer.shutdown()
+    val bytes = JoyAnalyticsSanitizer.utf8ByteLength(
+        JoyAnalyticsJson.encodeEnvelope(
+            AnalyticsEnvelope("joy-android", ConsentState.DENIED, probe.occurredAt, listOf(probe))
+        )
+    )
+    val transport = RecordingTransport()
+    val client = JoyAnalyticsClient(
+        app = "joy-android", transports = listOf(transport), initialConsent = ConsentState.DENIED,
+        initialUserId = "usr-1", maxBatchBytes = bytes, nowFn = { now }
+    )
+    try {
+        client.track("page_view", props)
+        // "unknown" is one byte longer than "denied", so the queued event no longer fits
+        client.setConsent(ConsentState.UNKNOWN)
+        client.setConsent(ConsentState.GRANTED)
+        client.track("cta_click")
+        checkEq(client.getQueueLength(), 2, "BC3 queue before the flush")
+        client.flush().get(5, TimeUnit.SECONDS)
+        checkEq(transport.events.map { it.name }, listOf("cta_click"), "BC3 one flush must send the tail")
+        checkEq(client.getQueueLength(), 0, "BC3 queue after the flush")
+    } finally {
+        client.shutdown()
+    }
+}
+
+private val LATE = "a\u0000".repeat(20)
+
+private fun testBC4PiiBehindManyNulRuns() {
+    val a20 = "a".repeat(20)
+    val emoji = "\uD83D\uDE00".repeat(300)
+    for ((input, expected) in listOf(
+        LATE + "acct\u0000081\u00002345678" to a20 + "acct[redacted]",
+        listOf("acct", "08", "12", "34", "56", "78", "z").joinToString("\u0000") + "x\u0000".repeat(20) + "x" to
+            "acct[redacted]z" + "x".repeat(21),
+        "acct\u0000" + "0812345678".toList().joinToString("\u0000") + "\u0000xyz" to "acct[redacted]xyz",
+        LATE + "acct\u0000081\u00002345678 " + "x".repeat(600) to a20 + "acct[redacted] " + "x".repeat(600),
+        // The 512 cap of a tail view falls inside a surrogate pair
+        LATE + "acct\u0000081\u00002345678 " + emoji to a20 + "acct[redacted] " + emoji,
+        // A token longer than the 512 cap that starts at one of the first cuts
+        "acct\u0000Bearer " + "t".repeat(600) + " x\u0000".repeat(20) to "acct[redacted]" + " x".repeat(20)
+    )) {
+        checkTrue(JoyAnalyticsSanitizer.containsPiiValue(input), "BC4 PII must be detected: $input")
+        checkEq(JoyAnalyticsSanitizer.redactPiiString(input), expected, "BC4 redaction")
+        checkEq(JoyAnalyticsSanitizer.sanitizeSubjectId(input), null, "BC4 subject ID")
+    }
+}
+
+private fun testBC5InterruptIsRestoredAndErrorsPropagate() {
+    /** Fails once, from send() or from the backoff sleep, then delivers a second event. */
+    fun run(failure: Throwable, inSleep: Boolean, check: (JoyAnalyticsClient, List<String>, List<Boolean>) -> Unit) {
+        var failing = true
+        val delivered = mutableListOf<String>()
+        val interrupted = mutableListOf<Boolean>()
+        val exec = Executors.newSingleThreadExecutor()
+        try {
+            val client = JoyAnalyticsClient(
+                app = "joy-android",
+                transports = listOf(
+                    object : AnalyticsTransport {
+                        override fun send(envelope: AnalyticsEnvelope): TransportResult {
+                            if (failing && !inSleep) throw failure
+                            return TransportResult(ok = !failing, status = if (failing) 503 else 202, retryable = failing)
+                        }
+                    },
+                    object : AnalyticsTransport {
+                        override fun send(envelope: AnalyticsEnvelope): TransportResult {
+                            // Reads the flag of the worker, and clears it
+                            interrupted.add(Thread.interrupted())
+                            delivered.addAll(envelope.events.map { it.name })
+                            return TransportResult(ok = true, status = 202)
+                        }
+                    }
+                ),
+                executor = exec
+            ) { throw failure } // A trailing lambda is sleepFn
+            client.track("page_view")
+            check(client, delivered, interrupted)
+            failing = false
+            client.track("cta_click")
+            client.flush().get(5, TimeUnit.SECONDS)
+            checkEq(delivered.last(), "cta_click", "BC5 a later flush must still deliver")
+            checkEq(interrupted.last(), false, "BC5 the flag must not stick")
+        } finally {
+            exec.shutdownNow()
+        }
+    }
+
+    for (inSleep in listOf(false, true)) {
+        val where = if (inSleep) "sleepFn" else "send()"
+        for (failure in listOf(InterruptedException("stop"), IllegalStateException("broken"))) {
+            run(failure, inSleep) { client, delivered, interrupted ->
+                client.flush().get(5, TimeUnit.SECONDS)
+                checkEq(delivered, listOf("page_view"), "BC5 the sibling must receive the batch: $failure in $where")
+                checkEq(
+                    interrupted, listOf(failure is InterruptedException), "BC5 interrupt flag after $failure in $where"
+                )
+            }
+        }
+        run(AssertionError("fatal"), inSleep) { client, _, _ ->
+            val cause = try {
+                client.flush().get(5, TimeUnit.SECONDS)
+                null
+            } catch (e: ExecutionException) {
+                e.cause
+            }
+            checkTrue(cause is AssertionError && cause.message == "fatal", "BC5 an Error in $where must reach get()")
+        }
+    }
+}
+
+private fun testG1C1SanitizePathIdempotencyAndEncodedWhitespace() {
+    val tail = "x".repeat(520)
+    checkPath("%20https://alice:pw@localhost/x", "/x")
+    checkPath("%20%09%00", null)
+    checkPath("/u/jane%252540example.com", "/u/[redacted]")
+    checkPath("/docs%25253Ftoken=sample", "/docs")
+    checkPath("/docs%25253Ftoken=sample$tail", "/docs")
+    checkPath("/u/jane%252540example.com/$tail", "/u/[redacted]/" + tail.take(498))
+    checkPath("/u/jane%\u000040example.com", "/u/[redacted]")
+    // 8 passes decode this; one more level is not decoded, so nothing of it is kept
+    checkPath("/u/jane%" + "25".repeat(7) + "40example.com", "/u/[redacted]")
+    checkPath("/u/jane%" + "25".repeat(8) + "40example.com", "/[redacted]")
+    checkPath("https:%" + "25".repeat(8) + "2F/alice:pw@localhost/x", "/[redacted]")
+    // A long run of authorities must not overflow the stack
+    checkPath("/".repeat(100_000), "/")
+}
+
+private fun testG1C2LateMultiSplitPhoneAfter20NulRuns() {
+    for (phone in listOf("0812345678", "081-234-5678")) {
+        val input = LATE + "acct\u0000" + phone.toList().joinToString("\u0000") + "\u0000xyz"
+        checkTrue(JoyAnalyticsSanitizer.containsPiiValue(input), "G1C-2 late split phone must be detected: $phone")
+        checkEq(JoyAnalyticsSanitizer.redactPiiString(input), "a".repeat(20) + "acct[redacted]xyz", "G1C-2 redaction")
+        checkEq(JoyAnalyticsSanitizer.sanitizeSubjectId(input), null, "G1C-2 subject ID")
+    }
+    val big = ("x".repeat(63) + "\u0000").repeat(64)
+    val started = System.nanoTime()
+    checkEq(JoyAnalyticsSanitizer.redactPiiString(big), "x".repeat(63 * 64), "4 KB with 64 NULs")
+    val ms = (System.nanoTime() - started) / 1_000_000
+    checkTrue(ms < 500, "4 KB with 64 NULs took $ms ms")
 }

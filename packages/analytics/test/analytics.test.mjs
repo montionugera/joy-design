@@ -110,7 +110,7 @@ test('BC1: PII sanitizer matches shared analytics-pii-fixtures.json across JoySi
 
   // Path cases
   for (const pc of piiFixtures.path_cases) {
-    assert.equal(sanitizePath(pc.input), pc.expected, `path case ${pc.id}`);
+    assert.equal(sanitizePath(pc.input), pc.expected ?? undefined, `path case ${pc.id}`);
   }
 
   // Subject IDs carrying PII are dropped whole; clean IDs pass through
@@ -849,6 +849,7 @@ test('G1C-3: BC3 exact NUL-boundary redaction and spanning Bearer token redactio
   assert.equal(containsPiiValue('clean\u0000value'), false);
   assert.equal(redactPiiString('clean\u0000value'), 'cleanvalue');
   assert.equal(sanitizeSubjectId('usr\u0000_1'), 'usr_1');
+  assert.equal(sanitizeSubjectId('\uFEFF usr_1\u0085'), 'usr_1');
 
   // A raw key is checked before its NULs go; no surviving prop means undefined, not {}
   assert.equal(isForbiddenKey('acct\u00000812345678'), true);
@@ -943,4 +944,101 @@ test('R2-H2: tab, CR and LF never hide a URL scheme and its credentials', () => 
   ]) {
     assert.equal(sanitizePath(input), '/x', JSON.stringify(input));
   }
+});
+
+/** Sanitizes twice, because Swift sanitizes a stored path again when it restores its queue. */
+function assertPath(input, expected) {
+  const label = JSON.stringify(input);
+  assert.equal(sanitizePath(input), expected, label);
+  assert.equal(sanitizePath(expected), expected, `second pass of ${label}`);
+}
+
+test('BC2: percent-encoded PII, queries and credentials never survive sanitizePath', () => {
+  for (const { input, expected } of piiFixtures.path_cases) assertPath(input, expected ?? undefined);
+  // Every UTF-8 length decodes
+  assertPath('/%41%C3%A9%E0%B8%81%F0%9F%98%80', '/A\u00E9\u0E01\u{1F600}');
+  assertPath('/%F5%80%80%80%F4%90%80%80', '/%F5%80%80%80%F4%90%80%80');
+  for (const input of ['/%FF%2B66812345678/' + 'x'.repeat(600), '/' + '%20'.repeat(600) + 'x', '/' + 'x '.repeat(400)]) {
+    const once = sanitizePath(input);
+    assert.ok(once.length <= 512);
+    assert.equal(sanitizePath(once), once);
+  }
+});
+
+test('G1C-1: sanitizePath idempotency on triple-encoded, NUL-reconstructed, and encoded-whitespace URLs', () => {
+  const tail = 'x'.repeat(520);
+  assertPath('%20https://alice:pw@localhost/x', '/x');
+  assertPath('%20%09%00', undefined);
+  assertPath('/u/jane%252540example.com', '/u/[redacted]');
+  assertPath('/docs%25253Ftoken=sample', '/docs');
+  assertPath('/docs%25253Ftoken=sample' + tail, '/docs');
+  assertPath('/u/jane%252540example.com/' + tail, '/u/[redacted]/' + tail.slice(0, 498));
+  assertPath('/u/jane%\u000040example.com', '/u/[redacted]');
+  // 8 passes decode this; one more level is not decoded, so nothing of it is kept
+  assertPath('/u/jane%' + '25'.repeat(7) + '40example.com', '/u/[redacted]');
+  assertPath('/u/jane%' + '25'.repeat(8) + '40example.com', '/[redacted]');
+  assertPath('https:%' + '25'.repeat(8) + '2F/alice:pw@localhost/x', '/[redacted]');
+});
+
+const LATE = 'a\u0000'.repeat(20);
+
+test('BC4: PII behind more than 16 NUL runs is redacted', () => {
+  for (const [input, expected] of [
+    [LATE + 'acct\u0000081\u00002345678', 'a'.repeat(20) + 'acct[redacted]'],
+    [['acct', '08', '12', '34', '56', '78', 'z'].join('\0') + 'x\0'.repeat(20) + 'x', 'acct[redacted]z' + 'x'.repeat(21)],
+    [['acct', ...'0812345678', 'xyz'].join('\0'), 'acct[redacted]xyz'],
+    [LATE + 'acct\u0000081\u00002345678 ' + 'x'.repeat(600), 'a'.repeat(20) + 'acct[redacted] ' + 'x'.repeat(600)],
+    // The 512 cap of a tail view falls inside a surrogate pair
+    [
+      LATE + 'acct\u0000081\u00002345678 ' + '\u{1F600}'.repeat(300),
+      'a'.repeat(20) + 'acct[redacted] ' + '\u{1F600}'.repeat(300),
+    ],
+    // A token longer than the 512 cap that starts at one of the first cuts
+    ['acct\0Bearer ' + 't'.repeat(600) + ' x\0'.repeat(20), 'acct[redacted]' + ' x'.repeat(20)],
+  ]) {
+    assert.equal(containsPiiValue(input), true, JSON.stringify(input));
+    assert.equal(redactPiiString(input), expected);
+    assert.equal(sanitizeSubjectId(input), undefined);
+  }
+});
+
+test('G1C-2: late 11-NUL multi-split phone redaction and subject rejection', () => {
+  for (const phone of ['0812345678', '081-234-5678']) {
+    const input = LATE + ['acct', ...phone, 'xyz'].join('\0');
+    assert.equal(containsPiiValue(input), true, phone);
+    assert.equal(redactPiiString(input), 'a'.repeat(20) + 'acct[redacted]xyz');
+    assert.equal(sanitizeSubjectId(input), undefined);
+  }
+  const big = ('x'.repeat(63) + '\0').repeat(64);
+  const started = performance.now();
+  assert.equal(redactPiiString(big), 'x'.repeat(63 * 64));
+  const ms = performance.now() - started;
+  assert.ok(ms < 500, `4 KB with 64 NULs took ${ms} ms`);
+});
+
+test('R2-M1/BC3: an oversized head at a consent boundary never strands the tail in the queue', async () => {
+  const sent = [];
+  const config = {
+    app: 'joy-portal',
+    userId: 'usr-1',
+    consent: 'denied',
+    now: () => Date.UTC(2026, 11, 26, 10),
+  };
+  const probe = new JoyAnalyticsClient({ ...config, transports: [] }).track('page_view', { plan: 'pro' });
+  const envelope = { app: config.app, consent: 'denied', sent_at: probe.occurred_at, events: [probe] };
+  const client = new JoyAnalyticsClient({
+    ...config,
+    maxBatchBytes: utf8ByteLength(JSON.stringify(envelope)),
+    transports: [{ send: async (env) => (sent.push(env), { ok: true }) }],
+  });
+  client.track('page_view', { plan: 'pro' });
+  // "unknown" is one byte longer than "denied", so the queued event no longer fits
+  client.setConsent('unknown');
+  client.setConsent('granted');
+  client.track('cta_click');
+  assert.equal(client.getQueueLength(), 2);
+
+  await client.flush();
+  assert.deepEqual(sent.map((env) => [env.consent, env.events.map((ev) => ev.name)]), [['granted', ['cta_click']]]);
+  assert.equal(client.getQueueLength(), 0);
 });

@@ -47,6 +47,8 @@ public actor JoyAnalyticsClient {
     /// Counts revocations, so a batch taken before one stays downgraded after a re-grant.
     private var revocationEpoch = 0
     private var activeFlushTask: Task<Void, Never>?
+    /// Test seam: runs after each drain, before the flushes that wait for it resume.
+    private var onDrainFinished: (@Sendable () async -> Void)?
 
     public init(
         app: String,
@@ -142,6 +144,12 @@ public actor JoyAnalyticsClient {
         queue.count
     }
 
+    var hasActiveFlushTask: Bool { activeFlushTask != nil }
+
+    func setOnDrainFinished(_ hook: (@Sendable () async -> Void)?) {
+        onDrainFinished = hook
+    }
+
     public func identify(_ userId: String?) {
         self.userId = JoyAnalyticsSanitizer.sanitizeSubjectId(userId)
     }
@@ -205,19 +213,20 @@ public actor JoyAnalyticsClient {
     }
 
     public func flush() async {
-        if let existing = activeFlushTask {
-            await existing.value
-            if !queue.isEmpty {
-                await flush()
+        while true {
+            if let existing = activeFlushTask {
+                await existing.value
+            } else if !queue.isEmpty {
+                let task = Task {
+                    await self.drainQueue()
+                    await self.onDrainFinished?()
+                }
+                activeFlushTask = task
+                await task.value
             }
-            return
+            // An event tracked after the drain needs another one
+            if queue.isEmpty { return }
         }
-        let task = Task {
-            await self.drainQueue()
-        }
-        activeFlushTask = task
-        await task.value
-        activeFlushTask = nil
     }
 
     private func buildEnvelope(
@@ -234,6 +243,8 @@ public actor JoyAnalyticsClient {
     }
 
     private func drainQueue() async {
+        // Cleared here, not by a waiting flush: another one could resume first and wait for the finished task forever
+        defer { activeFlushTask = nil }
         while !queue.isEmpty {
             let batch = takeNextBatch()
             let batchRevocationEpoch = revocationEpoch
